@@ -6,7 +6,7 @@ type Repository struct {
 	DB *sql.DB
 }
 
-// +ioc:bean:name=repository
+// +at:ioc:Bean:name=repository
 func New(db *sql.DB) *Repository {
 	return &Repository{
 		DB: db,

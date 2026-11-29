@@ -57,3 +57,18 @@ func TestOwnedOverlayIgnoresGoIgnoredFiles(t *testing.T) {
 		t.Fatalf("ignored files entered owned overlay: %v, %v", got, err)
 	}
 }
+
+func TestGeneratedOwnershipRequiresCanonicalLeadingComment(t *testing.T) {
+	user := []byte("//go:build custom\n\npackage fixture\nconst notice = `" + generatedHeader + "`\n")
+	if generatedSource(user) {
+		t.Fatal("header text inside source literal claimed as generator ownership")
+	}
+	owned := []byte(generatedHeader + "\n//go:build special\n\npackage fixture\n")
+	if !generatedSource(owned) {
+		t.Fatal("canonical tagged source lost generator ownership")
+	}
+	misplaced := []byte("//go:build special\n\n" + generatedHeader + "\npackage fixture\n")
+	if generatedSource(misplaced) {
+		t.Fatal("misplaced notice claimed canonical generator ownership")
+	}
+}

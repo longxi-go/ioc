@@ -31,9 +31,9 @@ type OrderPlaced struct {
 }
 
 // OrderService depends only on publication; it does not locate its receivers.
-// +ioc:component
+// +at:ioc:Component
 type OrderService struct {
-	// +ioc:inject
+	// +at:ioc:Inject
 	events event.Publisher
 }
 
@@ -45,8 +45,8 @@ func (s *OrderService) Place(ctx context.Context, id string) error {
 }
 
 // Audit is a managed typed listener whose instance supplies relative order.
-// +ioc:component:name=orderAudit
-// +ioc:listener
+// +at:ioc:Component:name=orderAudit
+// +at:ioc:Listener
 type Audit struct{}
 
 // Order leaves an insertion point before ordinary notification observers.
@@ -61,11 +61,11 @@ func (*Audit) OnEvent(_ context.Context, placed OrderPlaced) error {
 }
 
 // Notifications demonstrates a private, explicitly annotated method.
-// +ioc:component
+// +at:ioc:Component
 type Notifications struct{}
 
-// +ioc:listen
-// +ioc:order=200
+// +at:ioc:Listen
+// +at:ioc:Order=200
 func (*Notifications) onPlaced(_ context.Context, placed OrderPlaced) error {
 	fmt.Println("notify", placed.ID)
 	return nil

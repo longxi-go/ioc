@@ -34,19 +34,19 @@ func TestInvalidRecipeSemanticsFailBeforeOutput(t *testing.T) {
 		},
 		{
 			"empty property key",
-			"// +ioc:conditional:on-property:name=\"\"",
+			"// +at:ioc:ConditionalOnProperty:name={\"\"}",
 			"recipe-validation/property.go.tmpl",
 			"nonblank unique names",
 		},
 		{
 			"missing property name",
-			"// +ioc:conditional:on-property:havingValue=enabled",
+			"// +at:ioc:ConditionalOnProperty:havingValue=enabled",
 			"recipe-validation/property.go.tmpl",
-			"missing argument",
+			"required attribute",
 		},
 		{
 			"blank property key",
-			"// +ioc:conditional:on-property:name=\" \"",
+			"// +at:ioc:ConditionalOnProperty:name={\" \"}",
 			"recipe-validation/property.go.tmpl",
 			"nonblank unique names",
 		},
@@ -54,29 +54,29 @@ func TestInvalidRecipeSemanticsFailBeforeOutput(t *testing.T) {
 			"legacy property marker",
 			"// +ioc:property=mode=user",
 			"recipe-validation/property.go.tmpl",
-			"unknown or misplaced marker",
+			"unsupported annotation syntax",
 		},
 		{
 			"lazy start",
-			"// +ioc:lazy",
+			"// +at:ioc:Lazy",
 			"recipe-validation/lifecycle.go.tmpl",
 			"Start requires eager singleton",
 		},
 		{
 			"request start",
-			"// +ioc:scope=request",
+			"// +at:ioc:Scope=request",
 			"recipe-validation/lifecycle.go.tmpl",
 			"Start requires eager singleton",
 		},
 		{
 			"prototype start",
-			"// +ioc:scope=prototype",
+			"// +at:ioc:Scope=prototype",
 			"recipe-validation/lifecycle.go.tmpl",
 			"Start requires eager singleton",
 		},
 		{
 			"custom scoped start",
-			"// +ioc:scope=session",
+			"// +at:ioc:Scope=session",
 			"recipe-validation/lifecycle.go.tmpl",
 			"Start requires eager singleton",
 		},
@@ -101,7 +101,7 @@ func TestInvalidRecipeSemanticsFailBeforeOutput(t *testing.T) {
 func TestValidRecipeSemanticsAllowEmptyPropertyValuesAndEagerStart(t *testing.T) {
 	for _, name := range []string{"property", "lifecycle"} {
 		t.Run(name, func(t *testing.T) {
-			source := strings.ReplaceAll(fixtureSource(t, "recipe-validation/"+name+".go.tmpl"), "// RECIPE_SUPPLEMENT", "// +ioc:conditional:on-property:name=mode,havingValue=\"\"")
+			source := strings.ReplaceAll(fixtureSource(t, "recipe-validation/"+name+".go.tmpl"), "// RECIPE_SUPPLEMENT", "// +at:ioc:ConditionalOnProperty:name={mode},havingValue=\"\"")
 			dir := fixture(t, source)
 			if _, err := Run(context.Background(), Options{
 				Dir: dir,

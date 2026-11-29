@@ -9,14 +9,14 @@ type Concrete struct{}
 func (Concrete) M() {
 }
 
-// +ioc:bean
+// +at:ioc:Bean
 func New() interface {
 	Port
 } {
 	return Concrete{}
 }
 
-// +ioc:bean
+// +at:ioc:Bean
 func Use(interface {
 	M()
 },

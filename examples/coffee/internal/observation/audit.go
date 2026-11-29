@@ -37,9 +37,9 @@ type ConciseSink struct {
 }
 
 // NewConciseSink supplies audit logging when no other eligible AuditSink exists.
-// +ioc:bean
-// +ioc:conditional:on-missing-bean:type=AuditSink
-// +ioc:param:parameter=logger,qualifiers={audit}
+// +at:ioc:Bean
+// +at:ioc:ConditionalOnMissingBean:type=AuditSink
+// +at:ioc:Param:parameter=logger,qualifiers={audit}
 func NewConciseSink(logger *slog.Logger) AuditSink {
 	return &ConciseSink{
 		logger: logger,
@@ -57,9 +57,9 @@ type VerboseSink struct {
 }
 
 // NewVerboseSink records complete order snapshots when the dev Profile is active.
-// +ioc:bean
-// +ioc:profile={dev}
-// +ioc:param:parameter=logger,name=auditLogger
+// +at:ioc:Bean
+// +at:ioc:Profile={dev}
+// +at:ioc:Param:parameter=logger,name=auditLogger
 func NewVerboseSink(logger *slog.Logger) AuditSink {
 	return &VerboseSink{
 		logger: logger,
@@ -72,10 +72,10 @@ func (s *VerboseSink) Record(ctx context.Context, fact model.OrderChanged) error
 }
 
 // AuditListener has a singleton sink, while each callback receives its own Context.
-// +ioc:component
-// +ioc:listener
+// +at:ioc:Component
+// +at:ioc:Listener
 type AuditListener struct {
-	// +ioc:inject
+	// +at:ioc:Inject
 	sink AuditSink
 }
 

@@ -33,13 +33,19 @@ The hello program prints `hello from static IoC (request-1)`; the event program
 prints `audit order-42`, then `notify order-42`. They demonstrate startup and
 cleanup, private injected interfaces, caller-scoped providers and typed events.
 
+Source annotations use `+at:<namespace>:<Definition>`. Gosr's portable IoC
+and HTTP definitions support builtin shorthand,
+including `+at:ioc:Bean` and `+at:http:Controller`. Explicit file-local aliases
+and full package/type references remain valid. The [annotation reference](docs/design/docs/annotations.md) lists every
+definition, attribute, target and repetition rule.
+
 ```go
-// +ioc:component
-// +ioc:expose=contracts.Greeter
+// +at:ioc:Component
+// +at:ioc:Expose=contracts.Greeter
 type Greeting struct {
-    // +ioc:inject
+    // +at:ioc:Inject
     repository contracts.Repository
-    // +ioc:inject
+    // +at:ioc:Inject
     request gs.Provider[*Request]
 }
 ```
@@ -64,7 +70,7 @@ directories. The [example index](docs/design/docs/examples/index.md) lists all a
 ## Container capabilities
 
 The [quick start](docs/design/docs/quick-start.md) builds a complete application.
-The [annotation reference](docs/design/docs/annotations.md) covers all markers,
+The [annotation reference](docs/design/docs/annotations.md) covers all annotations,
 including targets, defaults, repeatability and invalid combinations.
 
 | Capability | Supported behavior |
@@ -82,33 +88,33 @@ including targets, defaults, repeatability and invalid combinations.
 Conditional registrations use explicit attributes:
 
 ```go
-// +ioc:bean
-// +ioc:conditional:on-missing-bean:type=ordercontracts.Repository
+// +at:ioc:Bean
+// +at:ioc:ConditionalOnMissingBean:type=ordercontracts.Repository
 func DefaultRepository() ordercontracts.Repository {
     return &MemoryRepository{}
 }
 ```
 
-`on-missing-bean` keeps this definition only when no accepted definition
+`ConditionalOnMissingBean` keeps this definition only when no accepted definition
 exposes `ordercontracts.Repository`; with no `type` or `name`, the declared
-result type is inferred. `on-bean` requires each specified type or name to exist.
-`on-property` evaluates structured property predicates on the startup
-Environment snapshot. `profile` selects definitions using bootstrap-selected
+result type is inferred. `ConditionalOnBean` requires each specified type or name to exist.
+`ConditionalOnProperty` evaluates structured property predicates on the startup
+Environment snapshot. `Profile` selects definitions using bootstrap-selected
 profiles. Nemo prepares the default Environment before ordinary Bean creation.
 Property sources, precedence, injection and refresh rules are described in the
 [Environment guide](docs/design/docs/environment.md). These conditions select definitions before construction;
 they do not test instance readiness. `app.ConditionReport()` inspects selection
 without constructing Beans. The [condition reference](docs/design/docs/annotations.md)
-defines marker effects, value matching, ordering and diagnostics.
+defines annotation effects, value matching, ordering and diagnostics.
 
-Use `+ioc:depends-on=databaseMigration` when another Bean must finish construction
+Use `+at:ioc:DependsOn=databaseMigration` when another Bean must finish construction
 and Init before this factory runs, without injecting that Bean. Targets use
-names or aliases; repeat the marker for multiple targets. See the runnable
+names or aliases; repeat the annotation for multiple targets. See the runnable
 [prerequisites example](examples/prerequisites) and
 [scope and lifecycle rules](docs/design/docs/annotations.md#initialization-prerequisites).
 `Primary` resolves single-valued dependency ambiguity; it does not arbitrate
 condition cycles. `BeanDefinition.Order` sorts collections. Event ordering uses
-listener instances and method-level `+ioc:order`; neither controls conditional registration.
+listener instances and method-level `+at:ioc:Order`; neither controls conditional registration.
 
 Libraries run `ioctl generate --library` and publish their generated adapters,
 `ioc/module.json` and importable index with module source. Applications compose
@@ -144,11 +150,12 @@ Declare Controllers and HTTP routes in source comments. The adapter-enabled
 `ginctl` generates typed route registration:
 
 ```go
-// +ioc:controller:name=healthController
-// +ioc:http:route=/api/v1/
+
+// +at:http:Controller:name=healthController
+// +at:http:Request:path=/api/v1/
 type HealthController struct{}
 
-// +ioc:http:get=/healthz
+// +at:http:Get=/healthz
 func (*HealthController) health(ctx *gin.Context) {
     ctx.Status(http.StatusOK)
 }

@@ -1,0 +1,8 @@
+package main
+
+// +at:http:Controller
+// +at:http:RequestMapping:path=/api
+type HealthController struct{}
+
+// +at:http:GetMapping=/healthz
+func (*HealthController) Health() {}

@@ -11,16 +11,16 @@ func (*Migration) Init(context.Context) error {
 	return nil
 }
 
-// +ioc:bean:name=migration,aliases={schema}
-// +ioc:lazy
+// +at:ioc:Bean:name=migration,aliases={schema}
+// +at:ioc:Lazy
 func newMigration() *Migration {
 	return &Migration{}
 }
 
 type Repository struct{}
 
-// +ioc:bean
-// +ioc:depends-on=schema
+// +at:ioc:Bean
+// +at:ioc:DependsOn=schema
 func newRepository() *Repository {
 	calls = append(calls, "repository factory")
 	return &Repository{}

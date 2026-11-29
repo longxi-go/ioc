@@ -64,7 +64,7 @@ func TestPublicationVersionBoundaries(t *testing.T) {
 				t.Fatal(err)
 			}
 			write(t, filepath.Join(mod.Dir, "ioc/module.json"), string(data))
-			_, _, err = readPublication(mod, target{}, nil)
+			_, _, err = readPublication(mod, target{}, nil, nil)
 			if err == nil || !strings.Contains(err.Error(), "schema, recipe ABI or module identity mismatch") {
 				t.Fatalf("unsupported %s must fail before artifact loading: %v", test.name, err)
 			}
@@ -86,7 +86,7 @@ func TestLegacyPublicationFieldsRequireRegeneration(t *testing.T) {
 		"Module": "example.org/legacy",
 		"Recipes": [{"Auto": true, "Before": ["service"]}]
 	}`)
-	_, _, err := readPublication(mod, target{}, nil)
+	_, _, err := readPublication(mod, target{}, nil, nil)
 	if err == nil || !strings.Contains(err.Error(), "regenerate") {
 		t.Fatalf("old fields must produce an actionable compatibility error: %v", err)
 	}

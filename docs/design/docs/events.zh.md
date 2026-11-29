@@ -6,19 +6,19 @@
 保留的主候选；其他发布器必须按名称选择，不能替换默认主候选。
 
 ```go
-// +ioc:component:name=orderAudit
-// +ioc:listener
+// +at:ioc:Component:name=orderAudit
+// +at:ioc:Listener
 type Audit struct{}
 
 func (*Audit) OnEvent(ctx context.Context, placed OrderPlaced) error {
     return nil
 }
 
-// +ioc:component
+// +at:ioc:Component
 type Notifications struct{}
 
-// +ioc:listen
-// +ioc:order=200
+// +at:ioc:Listen
+// +at:ioc:Order=200
 func (*Notifications) onPlaced(ctx context.Context, placed OrderPlaced) error {
     return nil
 }
@@ -26,8 +26,8 @@ func (*Notifications) onPlaced(ctx context.Context, placed OrderPlaced) error {
 
 此声明片段假定 `OrderPlaced` 实现 `event.Event`。
 [可执行示例](https://github.com/longxi-go/ioc/tree/main/examples/events) 包含完整生产者、
-监听器、启动和清理。`listener` 为显式注册的 Bean 订阅类型化 OnEvent；
-`listen` 订阅
+监听器、启动和清理。`Listener` 为显式注册的 Bean 订阅类型化 OnEvent；
+`Listen` 订阅
 受管具体类型上标注的方法，普通 OnEvent 不会隐式订阅。二者都要求
 `(context.Context, E) error`，生成时校验并产生同包直接调用。同一 OnEvent 使用
 两种注解仍只有一个监听器 ID，只投递一次。
@@ -67,10 +67,10 @@ sequenceDiagram
 分派器在每次投递时，对每个监听器实例读取一次 `ordered.Ordered.Order()`。
 先排列实现 `PriorityOrdered` 的实例，再按排序值升序，最后按稳定的监听器声明
 ID 排序。未实现排序接口的实例使用 `ordered.LowestPrecedence`。listen 方法的
-`+ioc:order` 覆盖该方法的排序值，不改变实例所属的优先组。排序不需要创建无关
+`+at:ioc:Order` 覆盖该方法的排序值，不改变实例所属的优先组。排序不需要创建无关
 监听器实例。
 
-`BeanDefinition.Order`，即声明级 `+ioc:order`，控制注入集合顺序，不控制条件或构造顺序，不提供
+`BeanDefinition.Order`，即声明级 `+at:ioc:Order`，控制注入集合顺序，不控制条件或构造顺序，不提供
 事件顺序。事件实例顺序和方法覆盖不会改变 Bean 选择或集合顺序。
 
 ## 生命周期屏障

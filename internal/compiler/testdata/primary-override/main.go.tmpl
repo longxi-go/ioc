@@ -2,9 +2,9 @@ package main
 
 import lib "example.org/library"
 
-// +ioc:component
-// +ioc:primary
-// +ioc:expose=lib.Port
+// +at:ioc:Component
+// +at:ioc:Primary
+// +at:ioc:Expose=lib.Port
 type Override struct{}
 
 func (*Override) Value() string {

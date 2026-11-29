@@ -44,13 +44,13 @@ func TestHTTPFragmentImportComposition(t *testing.T) {
 		},
 		{
 			"shared path",
-			"package main\nimport \"time\"\n// +ioc:bean\nfunc Clock() time.Time {return time.Time{}}\n",
+			"package main\nimport \"time\"\n// +at:ioc:Bean\nfunc Clock() time.Time {return time.Time{}}\n",
 			fixtureSource(t, "http-imports/shared.go.tmpl"),
 			"1970",
 		},
 		{
 			"cross-path and local shadow",
-			"package main\nimport \"time\"\n// +ioc:bean\nfunc Clock() time.Time {return time.Time{}}\n",
+			"package main\nimport \"time\"\n// +at:ioc:Bean\nfunc Clock() time.Time {return time.Time{}}\n",
 			fixtureSource(t, "http-imports/collision.go.tmpl"),
 			"okshadow",
 		},
@@ -68,7 +68,7 @@ func TestHTTPFragmentImportComposition(t *testing.T) {
 		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			dir := fixture(t, tt.source+"// +ioc:http:get=/x\nfunc route() {}\nfunc main() {}\n")
+			dir := fixture(t, httpAnnotationImport+tt.source+"// +at:http:web.GetMapping=/x\nfunc route() {}\nfunc main() {}\n")
 			write(t, filepath.Join(dir, "version/v3/value.go"), "package declared\nconst Value=\"target\"\n")
 			options := Options{
 				Dir: dir,

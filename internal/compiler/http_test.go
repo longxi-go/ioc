@@ -21,10 +21,10 @@ import (
 )
 
 func TestHTTPRequiresBackend(t *testing.T) {
-	dir := fixture(t, `package main
-// +ioc:controller
+	dir := fixture(t, httpAnnotationImport+`package main
+// +at:http:web.Controller
 type Controller struct{}
-// +ioc:http:get=/healthz
+// +at:http:web.GetMapping=/healthz
 func (*Controller) health() {}
 func main() {}
 `)
@@ -37,7 +37,7 @@ func main() {}
 }
 
 func TestControllerWithoutEndpointsNeedsNoBackend(t *testing.T) {
-	dir := fixture(t, "package main\n// +ioc:controller\ntype C struct{}\nfunc main() {}\n")
+	dir := fixture(t, httpAnnotationImport+"package main\n// +at:http:web.Controller\ntype C struct{}\nfunc main() {}\n")
 	report, err := Run(context.Background(), Options{
 		Dir: dir,
 	})

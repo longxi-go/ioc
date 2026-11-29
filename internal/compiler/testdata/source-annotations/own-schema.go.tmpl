@@ -1,0 +1,12 @@
+// +annotation:import:alias=self,path="example.org/library"
+package library
+
+// +at:annotation:Definition
+// +at:annotation:Target={function}
+type Audited struct{}
+
+// +at:self.Audited
+// +at:ioc:Bean:name=audited
+func New() int {
+	return 1
+}

@@ -14,7 +14,7 @@ var _ context.Context
 
 type A struct{}
 
-// +ioc:listen
+// +at:ioc:Listen
 func (*A) Observe(context.Context, E) error {
 	return nil
 }

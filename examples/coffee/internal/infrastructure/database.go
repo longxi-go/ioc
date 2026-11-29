@@ -46,7 +46,7 @@ type Database struct {
 }
 
 // NewDatabase defers opening until the container runs Init.
-// +ioc:bean
+// +at:ioc:Bean
 func NewDatabase(settings *configuration.Settings) *Database {
 	return &Database{
 		settings: settings,

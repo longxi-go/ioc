@@ -109,7 +109,7 @@ func TestGenerateAndCheckApplication(t *testing.T) {
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("generated compilation: %v\n%s", err, out)
 	}
-	write(t, filepath.Join(dir, "main.go"), strings.ReplaceAll(string(mustRead(t, filepath.Join(dir, "main.go"))), "+ioc:primary", "+ioc:lazy"))
+	write(t, filepath.Join(dir, "main.go"), strings.ReplaceAll(string(mustRead(t, filepath.Join(dir, "main.go"))), "+at:ioc:Primary", "+at:ioc:Lazy"))
 	if _, err := Run(context.Background(), Options{
 		Dir:   dir,
 		Check: true,

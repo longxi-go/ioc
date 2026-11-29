@@ -1,14 +1,15 @@
+// +annotation:import:alias=web,path="github.com/longxi-go/gosr/pkg/annotation/http"
 package main
 
-// +ioc:controller:name=health,aliases={probe}
-// +ioc:scope=request
-// +ioc:http:route=/api/v1/
+// +at:http:web.Controller:name=health,aliases={probe}
+// +at:ioc:Scope=request
+// +at:http:web.RequestMapping:path=/api/v1/
 type HealthController struct{}
 
 // {{.Route}}
 func (*HealthController) health() {}
 
-// +ioc:http:post=/standalone
+// +at:http:web.PostMapping=/standalone
 func submit() {}
 
 func main() {}

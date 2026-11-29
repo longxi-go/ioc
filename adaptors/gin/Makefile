@@ -2,10 +2,26 @@
 
 GO ?= go
 GOLANGCI_LINT ?= golangci-lint
+export GO GOLANGCI_LINT
+WORKSPACE ?=
+ifeq ($(strip $(WORKSPACE)),)
+override export GOWORK := off
+override export IOC_TEST_WORKSPACE :=
+else
+override export GOWORK := $(abspath $(WORKSPACE))
+override export IOC_TEST_WORKSPACE := $(abspath $(WORKSPACE))
+endif
+override export GOTOOLCHAIN := local
 GO_LANGUAGE = $(shell $(GO) list -m -f '{{.GoVersion}}' github.com/longxi-go/ioc/adaptors/gin)
 GO_SOURCES = $(shell rg --files -g '*.go' -g '**/testdata/**/*.go.tmpl' -g '!vendor/**' -g '!.tmp/**')
 
 .PHONY: help setup format check-format license-headers check-license-headers test race vet lint verify-mod build check
+.PHONY: verify-environment
+verify-environment:
+	@python3 ../../scripts/go_environment.py
+
+setup format check-format license-headers check-license-headers test race vet lint verify-mod build: verify-environment
+
 help:
 	@printf '%s\n' \
 	  'ioc Gin adapter targets:' \
@@ -37,8 +53,7 @@ vet:
 lint:
 	$(GOLANGCI_LINT) run --timeout=10m
 verify-mod:
-	$(GO) mod tidy -diff
-	$(GO) mod verify
+	python3 ../../scripts/workspace_modules.py $(if $(strip $(WORKSPACE)),--workspace "$(abspath $(WORKSPACE))",)
 build:
 	$(GO) build -o .tmp/bin/ginctl ./cmd/ginctl
 check: setup check-license-headers check-format verify-mod vet test race lint

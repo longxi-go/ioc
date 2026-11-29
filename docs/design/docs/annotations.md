@@ -1,73 +1,121 @@
 # Annotation reference
 
-All annotations below are parsed with controller-tools marker syntax and
-validated with Go AST/type information. Put each marker on its own `//` line in
-the doc comment immediately above the declaration or field. Markers in package
-comments, trailing comments or fields of unmanaged structs are rejected. Unknown
-markers and unsupported targets also produce source diagnostics. Marker names
-are case-sensitive.
+Annotations use Gosr's source-defined Schema system. Framework builtins support
+namespace/name shorthand: `+at:ioc:Bean` refers to Gosr's portable definition,
+while `+at:http:Controller` refers to `github.com/longxi-go/gosr/pkg/annotation/http`.
+The shared source compiler registers portable IoC definitions in `ioc` and HTTP
+definitions in `http`.
 
-In this reference **Bean declaration** means a `+ioc:bean` function or a
-`+ioc:component` or `+ioc:controller` struct. A declaration supplement needs one of
-those registration markers. A field supplement needs `+ioc:inject`. A
-`+ioc:listen` method accepts only the `+ioc:order` supplement.
+```go
+package endpoint
+
+// +at:http:Controller
+// +at:http:Request:path=/api/v1
+type HealthController struct{}
+```
+
+Builtin annotations also accept explicit file-local aliases and full references:
+
+```go
+// +annotation:import:alias=routes,path="github.com/longxi-go/gosr/pkg/annotation/http"
+package endpoint
+
+// +at:http:routes.Controller
+type HealthController struct{}
+```
+
+| Form | Equivalent Controller reference |
+| --- | --- |
+| Builtin shorthand | `+at:http:Controller` |
+| Namespace and file-local alias | `+at:http:routes.Controller` |
+| File-local alias | `+at:routes.Controller` |
+| Namespace and full reference | `+at:http:github.com/longxi-go/gosr/pkg/annotation/http.Controller` |
+| Full reference | `+at:github.com/longxi-go/gosr/pkg/annotation/http.Controller` |
+
+Choose one form per declaration. All forms identify the same package/type and
+share duplicate validation. The `routes` alias is arbitrary, applies only in its
+file and introduces no Go import. A namespace may contain definitions from
+several packages; conflicting builtin namespace/name bindings are errors.
+Unknown shorthand never triggers a search of dependency packages.
+
+Custom definitions use explicit aliases or full references. Generator integrations
+can add framework catalogs with `pkg/codegen.Options.Builtins`; the portable Gosr
+catalogs, including `http`, are included automatically. Another
+generator processing the same source needs the same additional catalogs when it
+encounters their shorthand. Catalog registration alone does not enable HTTP
+processing or select a backend. See the
+[Gosr annotation specification](https://longxi-go.github.io/gosr/contracts/annotations/)
+for custom definitions, static attribute types and meta annotations.
+
+Put each annotation on its own `//` line in the doc comment immediately above the
+declaration or field. Names are case-sensitive. Unknown definitions, unsupported
+targets and invalid attributes produce positioned source diagnostics. Schemas
+outside the IoC and HTTP definition packages are validated but do not acquire
+IoC behavior. A reference namespace or alias does not determine domain semantics.
+A custom annotation does not register a Bean unless it also carries an explicit
+IoC registration annotation.
+
+In this reference **Bean declaration** means a `+at:ioc:Bean` function or a
+`+at:ioc:Component` or `+at:http:Controller` struct. A declaration supplement needs one of
+those registration annotations. A field supplement needs `+at:ioc:Inject`. A
+`+at:ioc:Listen` method accepts only the `+at:ioc:Order` supplement.
 
 ## Syntax, targets and defaults
 
-“Repeat” means multiple marker lines on one target; it does not permit duplicate
+“Repeat” means multiple annotation lines on one target; it does not permit duplicate
 values where uniqueness is required.
-Names and identifiers cannot be blank. Quote values containing marker punctuation,
-for example `+ioc:expose="map[string]int"`. Property conditions allow an explicit
+Names and identifiers cannot be blank. Quote values containing annotation punctuation,
+for example `+at:ioc:Expose="map[string]int"`. Property conditions allow an explicit
 empty `havingValue`, as specified below.
 
-| Marker syntax | Target | Default when absent | Repeat | Meaning and constraints |
+| Annotation syntax | Target | Default when absent | Repeat | Meaning and constraints |
 | --- | --- | --- | --- | --- |
-| `+ioc:bean:name=readDB,aliases={reportsDB}` | Package-level function | No registration | No | Constructor returns `T` or `(T, error)`; not a method, variadic function or open generic. Bare marker is valid; name defaults to the function name. |
-| `+ioc:component:name=repository,aliases={repo}` | Named non-generic struct | No registration | No | Generates `&T{}` and annotated field assignments; does not call a constructor. Bare marker is valid; name defaults to the type name. |
-| `+ioc:controller:name=health,aliases={healthz}` | Named non-generic struct | No registration | No | Component registration specialized for HTTP endpoints; see [HTTP and Gin](http.md) for mappings |
-| `+ioc:listener` | Bean declaration | No subscription | No | Requires explicit Bean registration and `OnEvent(context.Context, E) error`; subscribes the statically declared result type |
-| `+ioc:listen` | Receiver method with a statically known managed concrete owner | No subscription | No | Requires `(context.Context, E) error`; free functions and orphan methods are errors |
-| `+ioc:inject:name=readDB,qualifiers={sql}` | Named component field | Field is left untouched | No | Bare marker selects by field type; optional name/alias and qualifiers refine selection; private fields work, embedded and Context fields are rejected |
-| `+ioc:param:parameter=read,name=readDB,qualifiers={sql,read}` | Bean constructor | Parameter type only | Yes, once per parameter | Existing named parameter; at least `name` or `qualifiers`; cannot target `_`, unknown parameters or Context |
-| `+ioc:scope=request` | Bean declaration | `singleton` | No | Built-ins: `singleton`, `prototype`, `request`; custom nonblank IDs need `pkg/context.WithScope` at runtime |
-| `+ioc:qualifier=sql` | Bean declaration | No qualifiers | Yes | Declares a candidate qualifier; duplicate qualifiers are errors; injection uses inject/param attributes |
-| `+ioc:expose=contracts.Repository` | Bean declaration | Result type (`*T` for component) | Yes | Adds a contract without removing the result contract; result must be assignable to the type expression; duplicate contracts are errors |
-| `+ioc:primary` | Bean declaration | `false` | No | Resolves single/optional ambiguity only when exactly one matching primary exists; collections keep all matches |
-| `+ioc:lazy` | Bean declaration | Eager singleton | No | Defers singleton creation until lookup; does not change scope; incompatible with Start or lifecycle/event-wide listeners |
-| `+ioc:conditional:on-property:prefix=storage,name={mode,driver},havingValue=memory,matchIfMissing=false` | Bean declaration | No property predicate | Yes | Names are required and combined with AND; optional prefix, exact expected scalar, and missing-key policy; see property rules below |
-| `+ioc:conditional:on-bean:type=ordercontracts.Repository,name=repository` | Bean declaration | No existence predicate | Yes | Optional `type` and `name`; each specified requirement must exist among accepted definitions; with neither attribute, infer the declared result type |
-| `+ioc:conditional:on-missing-bean:type=ordercontracts.Repository,name=repository` | Bean declaration | No absence predicate | Yes | Same attributes/default inference; every specified requirement must be absent |
-| `+ioc:profile={dev,"!prod"}` | Bean declaration | No profile predicate | No | Validated Gosr profile predicates combined with OR; no expression syntax |
-| `+ioc:order=100` | Bean declaration or listen method | Bean: `0`; method: owner event order | No | Integer; Bean order sorts injection collections; method order overrides only that method's numeric event order; no condition or construction priority |
-| `+ioc:depends-on=databaseMigration` | Bean declaration | No additional prerequisite | Yes | Active Bean name or alias; target completes construction and Init before this factory runs; no type/ID lookup or implicit scope creation |
+| `+at:ioc:Bean:name=readDB,aliases={reportsDB}` | Package-level function | No registration | No | Constructor returns `T` or `(T, error)`; not a method, variadic function or open generic. Bare annotation is valid; name defaults to the function name. |
+| `+at:ioc:Component:name=repository,aliases={repo}` | Named non-generic struct | No registration | No | Generates `&T{}` and annotated field assignments; does not call a constructor. Bare annotation is valid; name defaults to the type name. |
+| `+at:http:Controller:name=health,aliases={healthz}` | Named non-generic struct | No registration | No | Component registration specialized for HTTP endpoints; see [HTTP and Gin](http.md) for mappings |
+| `+at:ioc:Listener` | Bean declaration | No subscription | No | Requires explicit Bean registration and `OnEvent(context.Context, E) error`; subscribes the statically declared result type |
+| `+at:ioc:Listen` | Receiver method with a statically known managed concrete owner | No subscription | No | Requires `(context.Context, E) error`; free functions and orphan methods are errors |
+| `+at:ioc:Inject:name=readDB,qualifiers={sql}` | Named component field | Field is left untouched | No | Bare annotation selects by field type; optional name/alias and qualifiers refine selection; private fields work, embedded and Context fields are rejected |
+| `+at:ioc:Param:parameter=read,name=readDB,qualifiers={sql,read}` | Bean constructor | Parameter type only | Yes, once per parameter | Existing named parameter; at least `name` or `qualifiers`; cannot target `_`, unknown parameters or Context |
+| `+at:ioc:Scope=request` | Bean declaration | `singleton` | No | Built-ins: `singleton`, `prototype`, `request`; custom nonblank IDs need `pkg/context.WithScope` at runtime |
+| `+at:ioc:Qualifier=sql` | Bean declaration | No qualifiers | Yes | Declares a candidate qualifier; duplicate qualifiers are errors; injection uses inject/param attributes |
+| `+at:ioc:Expose=contracts.Repository` | Bean declaration | Result type (`*T` for component) | Yes | Adds a contract without removing the result contract; result must be assignable to the type expression; duplicate contracts are errors |
+| `+at:ioc:Primary` | Bean declaration | `false` | No | Resolves single/optional ambiguity only when exactly one matching primary exists; collections keep all matches |
+| `+at:ioc:Lazy` | Bean declaration | Eager singleton | No | Defers singleton creation until lookup; does not change scope; incompatible with Start or lifecycle/event-wide listeners |
+| `+at:ioc:ConditionalOnProperty:prefix=storage,name={mode,driver},havingValue=memory,matchIfMissing=false` | Bean declaration | No property predicate | Yes | Names are required and combined with AND; optional prefix, exact expected scalar, and missing-key policy; see property rules below |
+| `+at:ioc:ConditionalOnBean:type=ordercontracts.Repository,name=repository` | Bean declaration | No existence predicate | Yes | Optional `type` and `name`; each specified requirement must exist among accepted definitions; with neither attribute, infer the declared result type |
+| `+at:ioc:ConditionalOnMissingBean:type=ordercontracts.Repository,name=repository` | Bean declaration | No absence predicate | Yes | Same attributes/default inference; every specified requirement must be absent |
+| `+at:ioc:Profile={dev,"!prod"}` | Bean declaration | No profile predicate | No | Validated Gosr profile predicates combined with OR; no expression syntax |
+| `+at:ioc:Order=100` | Bean declaration or listen method | Bean: `0`; method: owner event order | No | Integer; Bean order sorts injection collections; method order overrides only that method's numeric event order; no condition or construction priority |
+| `+at:ioc:DependsOn=databaseMigration` | Bean declaration | No additional prerequisite | Yes | Active Bean name or alias; target completes construction and Init before this factory runs; no type/ID lookup or implicit scope creation |
 
-Flag markers take no value: `+ioc:primary=false` and `+ioc:listener:name=audit` are invalid.
-Non-repeatable markers cannot be written twice, even with equal values. In the
-structured `param` marker, `parameter` is required; `name` and `qualifiers` are
+Flag annotations take no value: `+at:ioc:Primary=false` and `+at:ioc:Listener:name=audit` are invalid.
+Non-repeatable annotations cannot be written twice, even with equal values. In the
+structured `Param` annotation, `parameter` is required; `name` and `qualifiers` are
 optional individually. Registration name/aliases and injection name/qualifiers are
 optional. Blank names/identifiers, duplicate aliases/qualifiers and unknown
-attributes are errors. `listener` accepts no attributes.
+attributes are errors. `Listener` accepts no attributes.
 
 ## Controllers and HTTP routes
 
-`+ioc:controller` specializes component registration and supports names, aliases,
+`+at:http:Controller` specializes component registration and supports names, aliases,
 field injection, conditions and lifecycle hooks. See [HTTP and Gin](http.md) for
 canonical and shorthand route annotations, targets and path rules.
 
 ## Registration and contracts
 
 ```go
-// +ioc:bean:name=readDB,aliases={reportsDB}
-// +ioc:qualifier=sql
-// +ioc:primary
+// +at:ioc:Bean:name=readDB,aliases={reportsDB}
+// +at:ioc:Qualifier=sql
+// +at:ioc:Primary
 func NewReadDB() (*sql.DB, error) {
     return sql.Open("postgres", "...")
 }
 
-// +ioc:component
-// +ioc:expose=contracts.Repository
+// +at:ioc:Component
+// +at:ioc:Expose=contracts.Repository
 type Repository struct {
-    // +ioc:inject:name=reportsDB,qualifiers={sql}
+    // +at:ioc:Inject:name=reportsDB,qualifiers={sql}
     db *sql.DB
 }
 ```
@@ -103,9 +151,9 @@ type ReadWriteRepository struct {
     write *sql.DB
 }
 
-// +ioc:bean
-// +ioc:param:parameter=read,name=readDB,qualifiers={sql,read}
-// +ioc:param:parameter=write,name=writeDB
+// +at:ioc:Bean
+// +at:ioc:Param:parameter=read,name=readDB,qualifiers={sql,read}
+// +at:ioc:Param:parameter=write,name=writeDB
 func NewRepository(read, write *sql.DB) *ReadWriteRepository {
     return &ReadWriteRepository{
         read:  read,
@@ -165,9 +213,9 @@ flowchart TD
 ```
 
 ```go
-// +ioc:bean
-// +ioc:conditional:on-missing-bean:type=ordercontracts.Repository
-// +ioc:conditional:on-property:prefix=storage,name=mode,havingValue=memory
+// +at:ioc:Bean
+// +at:ioc:ConditionalOnMissingBean:type=ordercontracts.Repository
+// +at:ioc:ConditionalOnProperty:prefix=storage,name={mode},havingValue=memory
 func NewDefaultRepository() ordercontracts.Repository {
     return &MemoryRepository{}
 }
@@ -189,32 +237,44 @@ if err != nil {
 
 The context copies this map. If `storage.mode` is missing or has another value, this
 definition is excluded. If the property matches but a regular `Repository` Bean
-has already been accepted, the `on-missing-bean` condition excludes the default.
+has already been accepted, the `ConditionalOnMissingBean` condition excludes the default.
 Both conditions must pass for the factory to participate.
 
-`type` and `name` are optional scalar attributes on both conditional markers.
+`type` and `name` are optional scalar attributes on both conditional annotations.
 Their combinations have these meanings:
 
-| Attributes | on-bean | on-missing-bean |
+| Attributes | ConditionalOnBean | ConditionalOnMissingBean |
 | --- | --- | --- |
 | `type=T` | An accepted definition exposes T | No accepted definition exposes T |
 | `name=n` | An accepted definition has name or alias n | No accepted definition has name or alias n |
 | `type=T,name=n` | T exists **and** n exists; different definitions may satisfy them | T is absent **and** n is absent |
 | Neither | Use the factory's declared result type, or `*T` for a component/listener | Same inferred type |
 
-A name-only condition does not add an inferred type requirement. Repeated marker
+A name-only condition does not add an inferred type requirement. Repeated annotation
 lines and other predicates on the same declaration combine with AND. Existence
 checks do not require a unique primary, instantiate candidates or establish
 successful activation. They inspect exposed contracts, not every assignable type.
 
-Write type expressions using the imports of the declaration's source file, such
-as `type=ordercontracts.Repository`. Distinct import aliases disambiguate packages
-that have the same package name. The compiler resolves the Go type and stores its
-full import-path identity; it never searches globally by package name. A comment
-does not count as a Go import use: the import must also be used by Go declarations,
-as in the factory's result above. Unknown types, value expressions, uninstantiated
-generic types and blank attributes are errors. They never become Bean names.
-Quote type expressions containing marker punctuation, for example
+Type expressions resolve in the declaring file. Ordinary Go imports work when
+also used by Go code, as in `type=ordercontracts.Repository` above. A package used
+only by annotations can instead have an explicit generation-time alias:
+
+```go
+// +annotation:import:alias=ordercontracts,path="example.org/orders/contracts"
+package repository
+
+// +at:ioc:Bean
+// +at:ioc:ConditionalOnBean:type=ordercontracts.Repository
+func NewCache() *Cache {
+    return &Cache{}
+}
+```
+
+The compiler records full import-path type identities; it never searches globally
+by package name. A generation-time alias cannot conflict with an ordinary import
+that points to another package. Unknown types, value expressions, uninstantiated
+generic types and blank attributes are errors, with no fallback to Bean names.
+Quote type expressions containing annotation punctuation, for example
 `type="map[string]int"`.
 
 ### Property and profile conditions {#property-and-profile-conditions}
@@ -222,7 +282,7 @@ Quote type expressions containing marker punctuation, for example
 | Attribute | Meaning | Default |
 | --- | --- | --- |
 | `prefix` | Prefix joined to each name with one dot; a trailing dot is optional | No prefix |
-| `name` | One property name or a nonempty list; all keys must match | Required |
+| `name` | Nonempty list of property names; all keys must match | Required |
 | `havingValue` | Exact scalar text to compare, including an explicitly empty string | Present scalar other than case-insensitive `false` |
 | `matchIfMissing` | Result for an absent key | `false` |
 
@@ -239,7 +299,7 @@ are already resolved and are never expanded again. Bean identities, aliases,
 qualifiers, scopes, prerequisites and Bean-condition names remain static and
 reject placeholders during generation. Generation performs no configuration I/O.
 
-`+ioc:profile={dev,"!prod"}` matches when at least one Gosr profile predicate
+`+at:ioc:Profile={dev,"!prod"}` matches when at least one Gosr profile predicate
 matches. All entries are validated, even after an earlier match. Profiles are
 chosen when the Environment is prepared. `!prod` means prod is not active.
 Parentheses, `&`, `|` and placeholder expressions are unsupported. Separate
@@ -256,7 +316,7 @@ definitions accepted so far, without creating instances or computing a fixed
 point. An ordinary matching implementation is evaluated before its absence
 fallback. Positive, negative or mixed observation cycles return DependencyCycle
 with a condition path. Two mutually missing defaults remain a condition conflict
-even if one is Primary. Source order, module location, `order` and `depends-on`
+even if one is Primary. Source order, module location, `order` and `DependsOn`
 cannot resolve that conflict. The selected graph is then checked for required
 targets, ambiguity, ownership and creation cycles.
 
@@ -264,7 +324,7 @@ Multiple active implementations are permitted. A unique primary resolves a
 single-valued lookup among matching active definitions; it does not exclude other
 definitions. Collections retain all matches. `BeanDefinition.Order` sorts those
 collections. It is independent of
-`ordered.Ordered.Order()` and method `+ioc:order`, which sort event callbacks;
+`ordered.Ordered.Order()` and method `+at:ioc:Order`, which sort event callbacks;
 see [event ordering](events.md#event-ordering).
 
 ### Condition reports {#condition-reports}
@@ -306,16 +366,16 @@ sequenceDiagram
 ```
 
 ```go
-// +ioc:bean
-// +ioc:depends-on=databaseMigration
-// +ioc:depends-on=cachePreparation
+// +at:ioc:Bean
+// +at:ioc:DependsOn=databaseMigration
+// +at:ioc:DependsOn=cachePreparation
 func NewRepository() *Repository {
     return &Repository{}
 }
 ```
 
 Use constructor or field injection when the object needs another Bean's value.
-`depends-on` declares an initialization prerequisite without injecting it. Each
+`DependsOn` declares an initialization prerequisite without injecting it. Each
 line names one primary Bean name or alias; repeat lines for multiple targets.
 It accepts no type expression, definition ID, qualifier or Primary preference.
 Independent prerequisites have no declared relative order.
@@ -352,30 +412,56 @@ executes a lazy migration before the repository factory.
 
 Methods named `Init`, `Start`, `Stop` and `Destroy`, when present on the result
 type's method set, must each accept `context.Context` and return `error`.
-No marker is required for these hooks. `Start` requires an eager singleton;
+No annotation is required for these hooks. `Start` requires an eager singleton;
 combining it with `lazy`, request/custom scope or prototype is an error.
 [Architecture](architecture.md#application-lifecycle) describes cleanup on failure.
 
-Event `E` must implement `event.Event`. `listener` registers `OnEvent`; `listen`
+Event `E` must implement `event.Event`. `Listener` registers `OnEvent`; `Listen`
 registers only the annotated method. An ordinary `OnEvent` method is not an
-implicit subscription. Annotating the same `OnEvent` with `listen` does not cause
+implicit subscription. Annotating the same `OnEvent` with `Listen` does not cause
 double delivery. All listeners require singleton ownership. A listener accepting
 `ContextRefreshed`, `ContextClosing` or an event-wide interface must be eager;
 a business-only singleton listener may be lazy. An interface-result factory
 cannot identify annotations on its hidden concrete implementation.
 
+## Source dependencies and generated output {#source-dependencies}
+
+Schema attributes retain their supplied state separately from their value.
+Defaults fill only omitted attributes; explicit `false`, `0`, `""` and `{}` are
+validated as supplied values. In particular, an omitted `havingValue` and an
+explicit empty `havingValue` have different condition semantics.
+
+Each package uses one `zz_annotations.import.gen.go`, shared by IoC and other
+generators that use Gosr's source compiler, including Nemo. It is generated from
+the package's complete annotation set; running these generators in either order
+produces the same imports and source digest. The first line identifies
+`gosr` as its generator.
+
+The `annotation_dependencies` build tag excludes this file from ordinary
+application builds. Its blank imports retain comment-only references for
+`go mod tidy` and `go mod vendor`. Domain-specific stale-output cleanup leaves
+shared files in unselected packages intact. Dependencies must already be selected through Go Modules,
+`go.work` or vendor. Generation does not select `latest`, change module metadata
+or execute application `init` functions.
+
+Commit this dependency source together with generated adapters. Regenerate after
+changing annotation definitions or imports. Library publications record the
+source fingerprints of consulted annotation packages; incompatible or stale
+source definitions fail consumer validation. Source packages in module caches,
+vendor and external replacement modules remain read-only.
+
 ## Diagnostic examples
 
 | Invalid input | Why it fails |
 | --- | --- |
-| `+ioc:inject` on an ordinary unregistered struct field | No generated component owner |
-| `+ioc:scope=request` above an unannotated function | Supplement without a Bean registration |
-| `+ioc:param:parameter=read` | No name or qualifiers supplied |
-| `+ioc:conditional:on-property:name=""` or `name={mode,mode}` | Blank or duplicate property name |
-| Duplicate `+ioc:bean` or duplicate `+ioc:qualifier=sql` | Non-repeatable marker or duplicate qualifier |
-| `+ioc:expose=contracts.Repository` when the result is not assignable | Invalid exposed contract |
-| `+ioc:lazy` on a Bean with `Start(context.Context) error` | Activation requires eager singleton ownership |
-| `+ioc:listen` plus `+ioc:scope=singleton` on a method | Listen accepts only an optional order supplement |
+| `+at:ioc:Inject` on an ordinary unregistered struct field | No generated component owner |
+| `+at:ioc:Scope=request` above an unannotated function | Supplement without a Bean registration |
+| `+at:ioc:Param:parameter=read` | No name or qualifiers supplied |
+| `+at:ioc:ConditionalOnProperty:name={""}` or `name={mode,mode}` | Blank or duplicate property name |
+| Duplicate `+at:ioc:Bean` or duplicate `+at:ioc:Qualifier=sql` | Non-repeatable annotation or duplicate qualifier |
+| `+at:ioc:Expose=contracts.Repository` when the result is not assignable | Invalid exposed contract |
+| `+at:ioc:Lazy` on a Bean with `Start(context.Context) error` | Activation requires eager singleton ownership |
+| `+at:ioc:Listen` plus `+at:ioc:Scope=singleton` on a method | Listen accepts only an optional order supplement |
 | Unknown `type` or a value expression in a Bean condition | Invalid Go type reference; no name fallback |
 | `Optional[[]T]` or `[][]T` at an injection point | Unsupported dependency shape |
 | Required T with two matching candidates and no unique primary | Ambiguous dependency |

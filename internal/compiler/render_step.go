@@ -20,6 +20,9 @@ import (
 )
 
 func renderGeneration(ctx context.Context, g *generation) error {
+	if err := renderAnnotationDependencies(g); err != nil {
+		return err
+	}
 	for _, model := range g.local {
 		if len(model.Recipes) == 0 {
 			continue
@@ -53,12 +56,13 @@ func renderGeneration(ctx context.Context, g *generation) error {
 
 func publishGeneration(_ context.Context, g *generation) error {
 	manifest, index, err := publish(publicationInput{
-		Module:   g.module,
-		Target:   g.target,
-		Tags:     g.options.Tags,
-		Packages: g.local,
-		Recipes:  g.recipes,
-		Outputs:  g.outputs,
+		Module:            g.module,
+		Target:            g.target,
+		Tags:              g.options.Tags,
+		Packages:          g.local,
+		Recipes:           g.recipes,
+		Outputs:           g.outputs,
+		AnnotationSources: modelAnnotationSources(g.models),
 	})
 	if err != nil {
 		return err

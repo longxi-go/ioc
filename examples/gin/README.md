@@ -32,22 +32,22 @@ sequenceDiagram
 
 ```go
 // Service is a singleton; its Provider resolves against each caller's scope.
-// +ioc:component
+// +at:ioc:Component
 type Service struct {
-	// +ioc:inject
+	// +at:ioc:Inject
 	request gs.Provider[*Request]
 }
 ```
 
-`gs` refers to `github.com/longxi-go/gosr/pkg/ioc`. `+ioc:inject` supplies a Provider
+`gs` refers to `github.com/longxi-go/gosr/pkg/ioc`. `+at:ioc:Inject` supplies a Provider
 that resolves against its caller's Context. It keeps the singleton independent of
 any individual request instance. [NewRequest][gin-examples-gin-request-go] declares the target's
 lifetime and validates metadata before allocation:
 
 ```go
 // NewRequest validates caller metadata before allocating the scoped resource.
-// +ioc:bean
-// +ioc:scope=request
+// +at:ioc:Bean
+// +at:ioc:Scope=request
 func NewRequest(ctx context.Context, statistics *Statistics) (*Request, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -72,14 +72,15 @@ atomic counters so concurrent requests can record creation and destruction.
 [Handler][gin-examples-gin-handler-go] declares field injection and its HTTP endpoint:
 
 ```go
+
 // Handler uses an injected Service without retaining request instances.
-// +ioc:controller:name=requestHandler
+// +at:http:Controller:name=requestHandler
 type Handler struct {
-	// +ioc:inject
+	// +at:ioc:Inject
 	service *Service
 }
 
-// +ioc:http:get=/request
+// +at:http:Get=/request
 func (h *Handler) serve(ctx *gin.Context) {
 	view, err := h.Describe(ctx.Request.Context())
 	if err != nil {
@@ -111,8 +112,8 @@ or annotations. No runtime module list is required.
 [New][gin-examples-gin-application-go] starts ApplicationContext before registering
 `IOCGinRoutes()` with the adapter's `router.Register`. The generated function
 aggregates the annotated mappings; its package bridges call private methods
-directly. `+ioc:controller` supplies component registration and does not require
-an additional `+ioc:component`.
+directly. `+at:http:Controller` supplies component registration and does not require
+an additional `+at:ioc:Component`.
 
 ```go
 middleware, err := RequestScope(owner, report)

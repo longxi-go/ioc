@@ -16,9 +16,12 @@ package compiler
 
 import (
 	"errors"
+	"fmt"
 	"go/ast"
 	"go/token"
 	"strings"
+
+	core "github.com/longxi-go/gosr/pkg/annotation"
 
 	sourceannotation "github.com/longxi-go/gosr/tools/pkg/annotation"
 	"github.com/longxi-go/ioc/internal/httpcompiler"
@@ -31,7 +34,7 @@ const (
 
 // sweepMarkers rejects comments the declaration adapter would otherwise never
 // visit, such as package docs and injection on unmanaged structs.
-func sweepMarkers(pkg *packages.Package, file *ast.File) error {
+func sweepMarkers(pkg *packages.Package, file *ast.File, reader *markerReader) error {
 	placed := map[*ast.CommentGroup]bool{}
 	for _, decl := range file.Decls {
 		switch d := decl.(type) {
@@ -49,13 +52,35 @@ func sweepMarkers(pkg *packages.Package, file *ast.File) error {
 				placed[ts.Doc] = true
 				placed[d.Doc] = true
 				group := sourceannotation.TypeComments(d, ts)
-				a, err := readMarkers(pkg.Fset, group, declarationTarget)
+				a, err := reader.read(group, typeAnnotationTarget(ts))
 				if err != nil {
 					return at(pkg, ts.Pos(), err)
 				}
-				if st, ok := ts.Type.(*ast.StructType); ok && (a.flag(markerComponent) || a.flag(httpcompiler.Controller)) {
+				if it, ok := ts.Type.(*ast.InterfaceType); ok {
+					for _, method := range it.Methods.List {
+						if _, ok := method.Type.(*ast.FuncType); !ok {
+							continue
+						}
+						placed[method.Doc] = true
+						annotations, err := reader.read(method.Doc, core.MethodTarget)
+						if err != nil {
+							return at(pkg, method.Pos(), err)
+						}
+						if !annotations.empty() {
+							return at(pkg, method.Pos(), errors.New(listenRequiresAReceiverMethodMessage))
+						}
+					}
+				}
+				if st, ok := ts.Type.(*ast.StructType); ok {
 					for _, field := range st.Fields.List {
 						placed[field.Doc] = true
+						annotations, err := reader.read(field.Doc, core.FieldTarget)
+						if err != nil {
+							return at(pkg, field.Pos(), err)
+						}
+						if !annotations.empty() && !a.flag(markerComponent) && !a.flag(httpcompiler.Controller) {
+							return at(pkg, field.Pos(), errors.New(misplacedMarkerMessage))
+						}
 					}
 				}
 			}
@@ -66,9 +91,9 @@ func sweepMarkers(pkg *packages.Package, file *ast.File) error {
 			continue
 		}
 		for _, comment := range group.List {
-			if strings.Contains(comment.Text, annotationPrefix) {
-				if _, err := readMarkers(pkg.Fset, group, declarationTarget); err != nil {
-					return at(pkg, group.Pos(), err)
+			if strings.Contains(comment.Text, core.UsagePrefix) || strings.Contains(comment.Text, legacyAnnotationPrefix) || strings.Contains(comment.Text, legacyPropertiesPrefix) {
+				if _, err := reader.read(group, ""); err != nil {
+					return at(pkg, group.Pos(), fmt.Errorf("%s: %w", misplacedMarkerMessage, err))
 				}
 				return at(pkg, group.Pos(), errors.New(misplacedMarkerMessage))
 			}

@@ -55,10 +55,20 @@ of a particular startup.
 
 Shared artifact, diagnostic, template and output mechanisms come from gosr.
 Package loading and annotation parsing use the separate `gosr/tools` module.
-ioc defines annotation schemas, graph policy, module isolation and publication
-compatibility. golayout provides formatting. A target module's optional
-`codequality/HEADER` supplies its generated-source notice; the generator does not
-copy ioc's copyright owner into consumer output.
+Gosr defines portable annotation schemas, including HTTP declarations; ioc owns
+HTTP analysis, graph policy,
+module isolation and publication compatibility. golayout provides formatting.
+Generated notices occupy the first line and use short project names: `ioc`,
+`nemo` or `gosr`. A target module's optional `codequality/HEADER` supplies the copyright
+and license notice below it; ioc's copyright owner is not copied into consumer output.
+
+Source compilation resolves each `+at:` application to a named Schema struct.
+File-local generation aliases and ordinary Go imports share canonical package
+identities. The compiler validates attributes and targets before converting known
+IoC or HTTP definitions into domain models. Other known definitions have no IoC
+side effects. One tagged `zz_annotations.import.gen.go` per package retains
+comment-only schema/type dependencies for module tooling. Gosr's source compiler
+owns this artifact; IoC and Nemo produce it from the same complete annotation set. See [source dependencies](annotations.md#source-dependencies).
 
 ## Library publication {#library-publication}
 
@@ -82,7 +92,7 @@ mismatches produce diagnostics. Applications can satisfy a library's open
 dependency ports, but each application entry must satisfy all its required
 dependencies. Ordinary `go build` and application startup do not run generation.
 
-Publication schema **5** records per-package static adapter semantics fingerprints
+Publication schema **6** records per-package static adapter semantics fingerprints
 and named initialization prerequisites; recipe ABI is **4**. Generated batches
 embed the generation-time numeric ABI, so upgrading the runtime does not relabel
 old output. Libraries and applications must regenerate incompatible adapters.
@@ -102,10 +112,10 @@ CGO combination requires testing that combination.
 
 ```mermaid
 flowchart TD
-    F[+ioc:bean function] --> PF[Initialize named prerequisites]
+    F[+at:ioc:Bean function] --> PF[Initialize named prerequisites]
     PF --> P[Resolve constructor parameters]
     P --> CALL[Call factory]
-    T[+ioc:component struct] --> PT[Initialize named prerequisites]
+    T[+at:ioc:Component struct] --> PT[Initialize named prerequisites]
     PT --> D[Resolve annotated field dependencies]
     D --> NEW[Allocate struct and assign fields]
     CALL --> V[Decorate and validate result]
@@ -118,10 +128,10 @@ There are two automatic injection paths:
 
 | Registration | Construction and injection |
 | --- | --- |
-| `+ioc:bean` | Resolve parameters and call a package-level function returning `T` or `(T, error)` |
-| `+ioc:component` | Resolve annotated fields, allocate `&T{}` and assign those fields |
+| `+at:ioc:Bean` | Resolve parameters and call a package-level function returning `T` or `(T, error)` |
+| `+at:ioc:Component` | Resolve annotated fields, allocate `&T{}` and assign those fields |
 
-`+ioc:controller` specializes component registration and uses the same field
+`+at:http:Controller` specializes component registration and uses the same field
 injection path. Its HTTP mappings are compiled by the selected native backend.
 
 A factory result does not receive a separate field-injection pass. Annotating both
@@ -138,7 +148,7 @@ have their own signatures and are not general method injection points.
 ## Selection and graph binding
 
 Go types declare dependency contracts. A result's own type is always exposed;
-additional interfaces require `+ioc:expose`. Implementing an interface does not
+additional interfaces require `+at:ioc:Expose`. Implementing an interface does not
 register it for lookup. A selector combines contract, name/alias and all requested
 qualifiers. Parameter and field names do not implicitly select Bean names.
 
@@ -152,12 +162,12 @@ See the [annotation reference](annotations.md)
 for dependency shapes and selector syntax.
 
 Conditions select definitions before instance creation. The
-`conditional:on-property` predicate reads the startup Environment snapshot.
+`ConditionalOnProperty` predicate reads the startup Environment snapshot.
 Its structured attributes distinguish presence checks, explicit scalar equality
 and missing-key policy. Profile predicates use that same snapshot. Neither
 condition reads process variables independently. See [property and profile
 conditions](annotations.md#property-and-profile-conditions).
-`conditional:on-bean` and `conditional:on-missing-bean` inspect accepted
+`ConditionalOnBean` and `ConditionalOnMissingBean` inspect accepted
 definitions in deterministic candidate order. Their optional `type` and `name`
 attributes are independent requirements; different definitions may satisfy them.
 With neither attribute, the target is the declared factory result or component
@@ -182,7 +192,7 @@ targets. A missing or ambiguous required target fails startup even if its provid
 is never called. Provider defers instance resolution, not candidate validation.
 Use `Provider[Optional[T]]` when absence is allowed.
 
-`+ioc:depends-on=name` binds active names or aliases separately from injection
+`+at:ioc:DependsOn=name` binds active names or aliases separately from injection
 ports. Prerequisites complete construction and Init before the dependent factory,
 including lazy targets. Missing/excluded targets, self/duplicate resolved targets,
 unsupported scopes and creation cycles fail. It does not wait for Start or

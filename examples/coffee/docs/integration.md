@@ -46,7 +46,7 @@ its dependencies through construction or injection.
 [Settings][coffee-examples-coffee-internal-configuration-settings-go] groups properties under `cafe`:
 
 ```go
-// +nemo:config:prefix=cafe
+// +at:props:ConfigurationProperties:prefix=cafe
 type Settings struct {
 	Server   Server
 	Database Database
@@ -94,7 +94,7 @@ Environment and calls the generated binding contract:
 
 ```go
 // NewSettings uses the same prepared Environment that selects conditional Beans.
-// +ioc:bean
+// +at:ioc:Bean
 func NewSettings(env gosrenv.Environment) (*Settings, error) {
 	settings, err := binding.Bind[Settings](env, "")
 	if err != nil {
@@ -134,9 +134,9 @@ and exposes its domain contract:
 
 ```go
 // NewSQLite requires schema readiness without storing the prerequisite object.
-// +ioc:bean
-// +ioc:expose=model.Repository
-// +ioc:depends-on=databaseMigration
+// +at:ioc:Bean
+// +at:ioc:Expose=model.Repository
+// +at:ioc:DependsOn=databaseMigration
 func NewSQLite(database *infrastructure.Database) *SQLite {
 	return &SQLite{
 		database: database,
@@ -144,9 +144,9 @@ func NewSQLite(database *infrastructure.Database) *SQLite {
 }
 ```
 
-`+ioc:expose=model.Repository` lets the graph resolve `model.Repository` to this
+`+at:ioc:Expose=model.Repository` lets the graph resolve `model.Repository` to this
 Bean. The generated code checks Go assignability and performs typed construction.
-`+ioc:depends-on=databaseMigration` requires the migration Bean's initialization
+`+at:ioc:DependsOn=databaseMigration` requires the migration Bean's initialization
 to finish before this factory runs. It adds a lifecycle prerequisite without adding
 an unused migration argument to the repository constructor.
 
@@ -160,7 +160,7 @@ The [Service factory][coffee-examples-coffee-internal-service-service-go] declar
 
 ```go
 // New uses ordinary constructor injection; business methods never locate Beans.
-// +ioc:bean:name=orderService,aliases={orders}
+// +at:ioc:Bean:name=orderService,aliases={orders}
 func New(
 	repository model.Repository,
 	publisher event.Publisher,
@@ -186,11 +186,12 @@ and [audit.go][coffee-examples-coffee-internal-observation-audit-go].
 [API][coffee-examples-coffee-internal-controller-api-go] uses field injection:
 
 ```go
+
 // API adapts JSON requests to the same use cases used by HTML forms.
-// +ioc:controller
-// +ioc:http:route=/api
+// +at:http:Controller
+// +at:http:Request:path=/api
 type API struct {
-	// +ioc:inject:name=orders
+	// +at:ioc:Inject:name=orders
 	orders *service.Service
 }
 ```
@@ -245,11 +246,12 @@ or declarations and regenerate rather than editing adapters.
 4. Create `gin.New()`, install Recovery before RequestScope, call the adapter's
    `router.Register` and wrap the router with `http.CrossOriginProtection`.
 
-The Controller's `+ioc:http:route=/api` defines the common prefix; a method
+The Controller's `+at:http:Request:path=/api` defines the common prefix; a method
 annotation supplies the relative path:
 
 ```go
-// +ioc:http:get=/orders/:id
+
+// +at:http:Get=/orders/:id
 func (a *API) get(ctx *gin.Context) {
 	id, err := positive(ctx.Param(idParameter))
 	if err != nil {
@@ -267,8 +269,8 @@ func (a *API) get(ctx *gin.Context) {
 
 This declaration registers `GET /api/orders/:id`. Typed bridges are generated in
 the Controller's package, so handler methods can remain private. `Pages` declares
-HTML endpoints through the same mechanism. `+ioc:controller` registers each
-Controller; an additional `+ioc:component` is unnecessary.
+HTML endpoints through the same mechanism. `+at:http:Controller` registers each
+Controller; an additional `+at:ioc:Component` is unnecessary.
 
 `cmd/coffee` passes generated `IOCGinRoutes()` to `application.Run`. The assembly
 layer registers active mappings after container startup. Excluded conditional
@@ -291,8 +293,8 @@ instance. [NewOperation][coffee-examples-coffee-internal-infrastructure-request-
 
 ```go
 // NewOperation is cached once per explicitly opened HTTP request scope.
-// +ioc:bean
-// +ioc:scope=request
+// +at:ioc:Bean
+// +at:ioc:Scope=request
 func NewOperation(ctx context.Context) (*model.Operation, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -327,8 +329,8 @@ The receipt factory has a property condition:
 
 ```go
 // NewConsolePrinter is eligible only when the receipt feature is enabled.
-// +ioc:bean
-// +ioc:conditional:on-property:prefix=cafe.features.receipt,name=enabled,havingValue=true
+// +at:ioc:Bean
+// +at:ioc:ConditionalOnProperty:prefix=cafe.features.receipt,name={enabled},havingValue=true
 func NewConsolePrinter(logger *slog.Logger) ReceiptPrinter {
 	return &ConsolePrinter{
 		logger: logger,
@@ -340,16 +342,16 @@ The listener's Bean condition and method subscription are distinct:
 
 ```go
 // ReceiptListener is eligible only when a ReceiptPrinter can satisfy its dependency.
-// +ioc:component
-// +ioc:conditional:on-bean:type=ReceiptPrinter
+// +at:ioc:Component
+// +at:ioc:ConditionalOnBean:type=ReceiptPrinter
 type ReceiptListener struct {
-	// +ioc:inject
+	// +at:ioc:Inject
 	printer ReceiptPrinter
 }
 
 // onOrder prints creation events after the audit listener (order 100).
-// +ioc:listen
-// +ioc:order=200
+// +at:ioc:Listen
+// +at:ioc:Order=200
 func (l *ReceiptListener) onOrder(ctx context.Context, fact model.OrderChanged) error {
 	if fact.Action != model.Created {
 		return nil
@@ -358,10 +360,10 @@ func (l *ReceiptListener) onOrder(ctx context.Context, fact model.OrderChanged) 
 }
 ```
 
-`on-property` decides whether the printer definition is eligible. `on-bean` excludes
-the listener when no ReceiptPrinter is eligible. `+ioc:listen` subscribes only
+`ConditionalOnProperty` decides whether the printer definition is eligible. `ConditionalOnBean` excludes
+the listener when no ReceiptPrinter is eligible. `+at:ioc:Listen` subscribes only
 `onOrder`, with method order 200. The [AuditListener][coffee-examples-coffee-internal-observation-audit-go]
-uses `+ioc:listener` on its Bean and implements `OnEvent` plus `Order() int` (100).
+uses `+at:ioc:Listener` on its Bean and implements `OnEvent` plus `Order() int` (100).
 Both subscription forms generate typed calls; the method form permits custom names
 and several event methods on one Bean. The Bean-level form uses `OnEvent`.
 
@@ -372,8 +374,8 @@ and several event methods on one Bean. The Bean-level form uses `OnEvent`.
 | Default profile, receipt true | ConciseSink fallback | Included |
 | dev profile, receipt true | VerboseSink | Included |
 
-`+ioc:profile={dev}` enables the verbose audit factory. The concise factory's
-`on-missing-bean:type=AuditSink` condition supplies a fallback. `primary` resolves a
+`+at:ioc:Profile={dev}` enables the verbose audit factory. The concise factory's
+`ConditionalOnMissingBean:type=AuditSink` condition supplies a fallback. `Primary` resolves a
 single dependency among eligible candidates; it does not make a condition true.
 Audit and receipt factories expose interface return types, so typed decorators can
 replace their implementations without changing consumers.

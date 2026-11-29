@@ -67,11 +67,22 @@ func composeGeneration(ctx context.Context, g *generation) error {
 	if err != nil {
 		return err
 	}
+	required, err := requiredModules(g, dependencies)
+	if err != nil {
+		return err
+	}
 	for _, dependency := range dependencies {
 		if dependency.Path == g.module.Path {
 			continue
 		}
-		manifest, exists, err := readPublication(dependency, g.target, g.options.Tags)
+		optional, err := optionalWorkspaceModule(dependency, required)
+		if err != nil {
+			return err
+		}
+		if optional {
+			continue
+		}
+		manifest, exists, err := readPublication(dependency, g.target, g.options.Tags, g.options.Builtins)
 		if err != nil {
 			return err
 		}
@@ -79,6 +90,7 @@ func composeGeneration(ctx context.Context, g *generation) error {
 			continue
 		}
 		if err := validatePublicationBuild(ctx, publicationBuild{
+			Builtins: g.options.Builtins,
 			Dir:      g.dir,
 			Tags:     g.options.Tags,
 			Module:   dependency,

@@ -23,10 +23,10 @@ func Example_readMarkers() {
 	values, err := readMarkers(nil, &ast.CommentGroup{
 		List: []*ast.Comment{
 			{
-				Text: "// +ioc:bean",
+				Text: "// +at:ioc:Bean",
 			},
 		},
 	}, declarationTarget)
-	fmt.Println(values.flag("bean"), err)
+	fmt.Println(values.flag(markerBean), err)
 	// Output: true <nil>
 }

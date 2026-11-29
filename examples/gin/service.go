@@ -21,9 +21,9 @@ import (
 )
 
 // Service is a singleton; its Provider resolves against each caller's scope.
-// +ioc:component
+// +at:ioc:Component
 type Service struct {
-	// +ioc:inject
+	// +at:ioc:Inject
 	request gs.Provider[*Request]
 }
 

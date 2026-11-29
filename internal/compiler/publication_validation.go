@@ -19,6 +19,8 @@ import (
 	"encoding/json"
 	"errors"
 
+	core "github.com/longxi-go/gosr/pkg/annotation"
+
 	"github.com/longxi-go/ioc/pkg/bean"
 )
 
@@ -32,6 +34,7 @@ const (
 // publicationValidation checks immutable dependency metadata in diagnostic order.
 // Each stage shares the same decoded manifest and established membership tables.
 type publicationValidation struct {
+	builtins    []core.Builtin
 	module      module
 	target      target
 	tags        []string

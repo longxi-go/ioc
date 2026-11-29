@@ -39,7 +39,7 @@ func TestRunAndInspectPublicFacade(t *testing.T) {
 	report, err := Inspect(context.Background(), Options{
 		Dir: dir,
 	})
-	if err != nil || len(report.Definitions) != 1 || len(report.Files) != 1 {
+	if err != nil || len(report.Definitions) != 1 || len(report.Files) != 2 {
 		t.Fatalf("inspect: %#v %v", report, err)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "zz_ioc.gen.go")); !os.IsNotExist(err) {

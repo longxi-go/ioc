@@ -12,10 +12,10 @@ type Placed struct {
 
 var Created int
 
-// +ioc:component:name=libraryAudit
-// +ioc:listener
+// +at:ioc:Component:name=libraryAudit
+// +at:ioc:Listener
 type Audit struct {
-	// +ioc:inject
+	// +at:ioc:Inject
 	Publisher event.Publisher
 	Calls     int
 }

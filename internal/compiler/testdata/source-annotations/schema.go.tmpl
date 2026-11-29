@@ -1,0 +1,18 @@
+package schemas
+
+type Value int
+
+type Service interface {
+	Read() Value
+}
+
+// +at:annotation:Definition
+// +at:annotation:Target={function,struct,method}
+type Audited struct {
+	// +at:annotation:Attribute:name=label
+	Label string
+}
+
+func init() {
+	panic("schema initialization must not execute during generation")
+}

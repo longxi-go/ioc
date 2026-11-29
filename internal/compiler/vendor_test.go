@@ -60,7 +60,7 @@ func TestSelectedVendorModulesRequirePackages(t *testing.T) {
 	}
 	// A package declaration remains selected even when its source was removed.
 	// The reader must report that corruption instead of silently skipping it.
-	if _, _, err := readPublication(modules[2], target{}, nil); err == nil {
+	if _, _, err := readPublication(modules[2], target{}, nil, nil); err == nil {
 		t.Fatal("missing source for a declared vendored package was accepted")
 	}
 }

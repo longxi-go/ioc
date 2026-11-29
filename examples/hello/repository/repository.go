@@ -23,8 +23,8 @@ import (
 var _ contracts.Repository = (*Database)(nil)
 
 // Database has private state; generated same-package code needs no reflection.
-// +ioc:component
-// +ioc:expose=contracts.Repository
+// +at:ioc:Component
+// +at:ioc:Expose=contracts.Repository
 type Database struct {
 	message string
 }

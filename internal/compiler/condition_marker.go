@@ -21,6 +21,8 @@ import (
 	"go/types"
 	"strings"
 
+	sourceannotation "github.com/longxi-go/gosr/tools/pkg/annotation"
+
 	gs "github.com/longxi-go/gosr/pkg/ioc"
 	"github.com/longxi-go/ioc/pkg/bean"
 	"golang.org/x/tools/go/packages"
@@ -37,14 +39,13 @@ const (
 // Pointers distinguish omitted attributes (infer the result type) from explicit
 // blanks (diagnose a configuration mistake rather than changing its meaning).
 type conditionalMarker struct {
-	Type *string `marker:",optional"`
-	Name *string `marker:",optional"`
+	Type *string
+	Name *string
 }
 
 func compileConditions(pkg *packages.Package, pos token.Pos, result types.Type, a annotation) ([]condition, error) {
 	var conditions []condition
-	for _, value := range a[markerOnProperty] {
-		m := value.(propertyMarker)
+	for _, m := range a.properties {
 		c := condition{
 			Property: &bean.PropertyCondition{
 				Prefix:         m.Prefix,
@@ -60,7 +61,7 @@ func compileConditions(pkg *packages.Package, pos token.Pos, result types.Type, 
 	}
 	if a.flag(markerProfile) {
 		c := condition{
-			Profiles: a[markerProfile][0].([]string),
+			Profiles: a.profiles,
 		}
 		if len(c.Profiles) == 0 {
 			return nil, errors.New(profileRequiresPredicatesMessage)
@@ -71,9 +72,12 @@ func compileConditions(pkg *packages.Package, pos token.Pos, result types.Type, 
 		conditions = append(conditions, c)
 	}
 	for _, key := range []string{markerOnBean, markerOnMissingBean} {
-		for _, value := range a[key] {
-			marker := value.(conditionalMarker)
-			selectors, err := marker.selectors(pkg, pos, result)
+		markers := a.onBean
+		if key == markerOnMissingBean {
+			markers = a.onMissingBean
+		}
+		for _, marker := range markers {
+			selectors, err := marker.selectors(pkg, pos, result, a.source)
 			if err != nil {
 				return nil, fmt.Errorf(conditionErrorFormat, annotationPrefix+key, err)
 			}
@@ -93,7 +97,7 @@ func compileConditions(pkg *packages.Package, pos token.Pos, result types.Type, 
 	return conditions, nil
 }
 
-func (m conditionalMarker) selectors(pkg *packages.Package, pos token.Pos, result types.Type) ([]gs.Selector, error) {
+func (m conditionalMarker) selectors(pkg *packages.Package, pos token.Pos, result types.Type, file *sourceannotation.SourceFile) ([]gs.Selector, error) {
 	if m.Type == nil && m.Name == nil {
 		return []gs.Selector{
 			{
@@ -103,7 +107,7 @@ func (m conditionalMarker) selectors(pkg *packages.Package, pos token.Pos, resul
 	}
 	var selectors []gs.Selector
 	if m.Type != nil {
-		t, err := resolveTypeReference(pkg, pos, *m.Type, conditionTypeLabel)
+		t, err := resolveTypeReference(pkg, pos, *m.Type, conditionTypeLabel, file)
 		if err != nil {
 			return nil, err
 		}

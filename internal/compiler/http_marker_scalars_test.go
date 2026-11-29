@@ -23,13 +23,13 @@ import (
 
 func TestHTTPScalarShortcutPaths(t *testing.T) {
 	for _, path := range []string{"/orders/:id", "/assets/*filepath"} {
-		for _, verb := range []string{"get", "post", "put", "patch", "delete", "head", "options"} {
+		for _, verb := range []string{"Get", "Post", "Put", "Patch", "Delete", "Head", "Options"} {
 			for _, quoted := range []bool{false, true} {
 				value := path
 				if quoted {
 					value = strconv.Quote(path)
 				}
-				text := "+ioc:http:" + verb + "=" + value
+				text := "+at:ioc:web." + verb + "Mapping=" + value
 				t.Run(text, func(t *testing.T) {
 					a, err := readMarkers(token.NewFileSet(), &ast.CommentGroup{
 						List: []*ast.Comment{
@@ -45,7 +45,7 @@ func TestHTTPScalarShortcutPaths(t *testing.T) {
 					if err != nil || route.Path != path {
 						t.Fatalf("scalar route: %+v, %v", route, err)
 					}
-					canonical := "+ioc:http:route:method=" + route.Method + ",path=" + strconv.Quote(path)
+					canonical := "+at:http:web.RequestMapping:method=" + route.Method + ",path=" + strconv.Quote(path)
 					a, err = readMarkers(token.NewFileSet(), &ast.CommentGroup{
 						List: []*ast.Comment{
 							{
@@ -68,10 +68,10 @@ func TestHTTPScalarShortcutPaths(t *testing.T) {
 
 func TestHTTPScalarNormalizationRetainsStrictGrammar(t *testing.T) {
 	for _, text := range []string{
-		"+ioc:http:route:method=GET,path=\"/orders/:id\",unknown=true",
-		"+ioc:http:route:method=GET,path=\"/orders/:id",
-		"+ioc:http:get=\"/orders/:id\",unknown=true",
-		"+ioc:http:route:method=GET,path=/orders/:id",
+		"+at:http:web.RequestMapping:method=GET,path=\"/orders/:id\",unknown=true",
+		"+at:http:web.RequestMapping:method=GET,path=\"/orders/:id",
+		"+at:http:web.GetMapping=\"/orders/:id\",unknown=true",
+		"+at:http:web.RequestMapping:method=GET,path=\"/orders/:id\",path=\"/other\"",
 	} {
 		t.Run(text, func(t *testing.T) {
 			a, err := readMarkers(token.NewFileSet(), &ast.CommentGroup{

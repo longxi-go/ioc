@@ -1,7 +1,7 @@
 # ioc Gin 适配器
 
 为静态生成的 ioc Controller 提供 Gin 原生路由。本模块独立版本化，要求
-Go 1.27、Gin 1.12 和 ioc v0.2.0。根 ioc 模块不依赖 Gin。
+Go 1.27、Gin 1.12 和 ioc v0.3.0。根 ioc 模块不依赖 Gin。
 [English](README.md)。
 
 ```mermaid
@@ -19,8 +19,8 @@ flowchart LR
 安装生成器并添加运行时依赖：
 
 ```sh
-go install github.com/longxi-go/ioc/adaptors/gin/cmd/ginctl@v0.2.0
-go get github.com/longxi-go/ioc/adaptors/gin/pkg/router@v0.2.0
+go install github.com/longxi-go/ioc/adaptors/gin/cmd/ginctl@v0.3.0
+go get github.com/longxi-go/ioc/adaptors/gin/pkg/router@v0.3.0
 ginctl generate --entry ./cmd/app --roots ./internal/...
 ginctl check --entry ./cmd/app --roots ./internal/...
 ```
@@ -32,11 +32,12 @@ ginctl check --entry ./cmd/app --roots ./internal/...
 包含路由时使用 `--library` 会报错。核心 `ioctl` 未显式组合 HTTP 后端时拒绝 HTTP 端点。
 
 ```go
-// +ioc:controller:name=health
-// +ioc:http:route=/api/
+
+// +at:http:Controller:name=health
+// +at:http:Request:path=/api/
 type healthController struct{}
 
-// +ioc:http:get=/healthz
+// +at:http:Get=/healthz
 func (*healthController) health(c *gin.Context) {
     c.Status(http.StatusNoContent)
 }
@@ -45,7 +46,7 @@ func (*healthController) health(c *gin.Context) {
 处理器必须恰好接收 `*gin.Context`，没有返回值且不能使用可变参数。
 生成代码位于声明包内，因此支持私有方法和带注解的独立函数，仅暴露带注解的方法。
 方法路径与 Controller 基路径在斜杠边界连接，末尾斜杠有意义。
-标准写法 `+ioc:http:route:method=GET,path=/healthz` 与上述快捷写法相同。
+标准写法 `+at:http:Request:method=GET,path=/healthz` 与上述快捷写法相同。
 快捷写法支持 GET、POST、PUT、PATCH、DELETE、HEAD、OPTIONS。标准写法还支持
 Gin 原生的大写字母方法名，如 TRACE、PURGE。
 
@@ -80,4 +81,4 @@ OnError: report})` 安装需要的作用域中间件，再在提供服务前调�
 HTTP 响应。
 
 参见 [HTTP 使用指南](https://longxi-go.github.io/ioc/zh/http/) 和
-[v0.2.0 发布说明](docs/releases/v0.2.0.md)。
+[v0.3.0 发布说明](docs/releases/v0.3.0.md)。

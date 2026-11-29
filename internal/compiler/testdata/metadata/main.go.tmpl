@@ -10,8 +10,8 @@ type Port interface {
 	Value() string
 }
 
-// +ioc:component
-// +ioc:expose=Port
+// +at:ioc:Component
+// +at:ioc:Expose=Port
 type Service struct{}
 
 func (*Service) Value() string {
@@ -22,10 +22,10 @@ type Changed struct {
 	event.BaseEvent
 }
 
-// +ioc:component
-// +ioc:listener
+// +at:ioc:Component
+// +at:ioc:Listener
 type Audit struct {
-	// +ioc:inject
+	// +at:ioc:Inject
 	port Port
 }
 

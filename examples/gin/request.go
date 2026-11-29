@@ -28,7 +28,7 @@ var errMissingTenant = errors.New("a nonblank tenant header is required")
 type tenantKey struct{}
 
 // Statistics belongs to one application and records request resource ownership.
-// +ioc:component
+// +at:ioc:Component
 type Statistics struct {
 	created   atomic.Int64
 	destroyed atomic.Int64
@@ -42,8 +42,8 @@ type Request struct {
 }
 
 // NewRequest validates caller metadata before allocating the scoped resource.
-// +ioc:bean
-// +ioc:scope=request
+// +at:ioc:Bean
+// +at:ioc:Scope=request
 func NewRequest(ctx context.Context, statistics *Statistics) (*Request, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err

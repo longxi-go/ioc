@@ -2,7 +2,7 @@ package main
 
 import "database/sql"
 
-// +ioc:bean
+// +at:ioc:Bean
 func Database() *sql.DB {
 	return &sql.DB{}
 }

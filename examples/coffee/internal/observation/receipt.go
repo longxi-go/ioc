@@ -34,8 +34,8 @@ type ConsolePrinter struct {
 }
 
 // NewConsolePrinter is eligible only when the receipt feature is enabled.
-// +ioc:bean
-// +ioc:conditional:on-property:prefix=cafe.features.receipt,name=enabled,havingValue=true
+// +at:ioc:Bean
+// +at:ioc:ConditionalOnProperty:prefix=cafe.features.receipt,name={enabled},havingValue=true
 func NewConsolePrinter(logger *slog.Logger) ReceiptPrinter {
 	return &ConsolePrinter{
 		logger: logger,
@@ -48,16 +48,16 @@ func (p *ConsolePrinter) Print(ctx context.Context, order model.Order) error {
 }
 
 // ReceiptListener is eligible only when a ReceiptPrinter can satisfy its dependency.
-// +ioc:component
-// +ioc:conditional:on-bean:type=ReceiptPrinter
+// +at:ioc:Component
+// +at:ioc:ConditionalOnBean:type=ReceiptPrinter
 type ReceiptListener struct {
-	// +ioc:inject
+	// +at:ioc:Inject
 	printer ReceiptPrinter
 }
 
 // onOrder prints creation events after the audit listener (order 100).
-// +ioc:listen
-// +ioc:order=200
+// +at:ioc:Listen
+// +at:ioc:Order=200
 func (l *ReceiptListener) onOrder(ctx context.Context, fact model.OrderChanged) error {
 	if fact.Action != model.Created {
 		return nil

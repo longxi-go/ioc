@@ -1,6 +1,6 @@
 package main
 
-// +ioc:bean
+// +at:ioc:Bean
 func New() struct {
 	Fn func(left int)
 } {
@@ -9,7 +9,7 @@ func New() struct {
 	}{}
 }
 
-// +ioc:bean
+// +at:ioc:Bean
 func Use(value struct {
 	Fn func(right int)
 },

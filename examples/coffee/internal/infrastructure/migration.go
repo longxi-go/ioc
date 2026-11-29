@@ -28,7 +28,7 @@ type Migration struct {
 }
 
 // NewMigration is a named prerequisite; a repository does not retain it.
-// +ioc:bean:name=databaseMigration
+// +at:ioc:Bean:name=databaseMigration
 func NewMigration(database *Database) *Migration {
 	return &Migration{
 		database: database,

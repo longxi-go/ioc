@@ -22,8 +22,8 @@ import (
 )
 
 // Request is cached only within an explicit request lifetime.
-// +ioc:component
-// +ioc:scope=request
+// +at:ioc:Component
+// +at:ioc:Scope=request
 type Request struct {
 	ID string
 }
@@ -35,12 +35,12 @@ func (r *Request) Init(context.Context) error {
 }
 
 // Greeting owns no request instance; its provider resolves the caller's lifetime.
-// +ioc:component
-// +ioc:expose=contracts.Greeter
+// +at:ioc:Component
+// +at:ioc:Expose=contracts.Greeter
 type Greeting struct {
-	// +ioc:inject
+	// +at:ioc:Inject
 	repository contracts.Repository
-	// +ioc:inject
+	// +at:ioc:Inject
 	request gs.Provider[*Request]
 }
 

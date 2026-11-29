@@ -19,6 +19,8 @@ import (
 	"path/filepath"
 	"sort"
 
+	sourceannotation "github.com/longxi-go/gosr/tools/pkg/annotation"
+
 	"golang.org/x/tools/go/packages"
 )
 
@@ -33,12 +35,13 @@ const (
 // packageAnalysis keeps typed source and its collected recipes in one invocation.
 // Declaration-specific analyzers share this context without owning loading or output.
 type packageAnalysis struct {
+	reader          *markerReader
 	pkg             *packages.Package
 	model           *packageModel
 	controllerBases map[string]string
 }
 
-func analyze(pkg *packages.Package) (*packageModel, error) {
+func analyze(pkg *packages.Package, compiler *sourceannotation.SourceCompiler) (*packageModel, error) {
 	model := &packageModel{
 		Path:    pkg.PkgPath,
 		Name:    pkg.Name,
@@ -48,12 +51,17 @@ func analyze(pkg *packages.Package) (*packageModel, error) {
 	if len(pkg.GoFiles) > 0 {
 		model.Dir = filepath.Dir(pkg.GoFiles[0])
 	}
+	reader, err := newMarkerReader(compiler, pkg)
+	if err != nil {
+		return nil, err
+	}
 	analysis := packageAnalysis{
-		pkg:   pkg,
-		model: model,
+		reader: reader,
+		pkg:    pkg,
+		model:  model,
 	}
 	for _, f := range pkg.Syntax {
-		if err := sweepMarkers(pkg, f); err != nil {
+		if err := sweepMarkers(pkg, f, reader); err != nil {
 			return nil, err
 		}
 		for _, decl := range f.Decls {
@@ -72,7 +80,7 @@ func analyze(pkg *packages.Package) (*packageModel, error) {
 	if err := analysis.attachHTTP(); err != nil {
 		return nil, err
 	}
-	if err := attachListeners(pkg, model); err != nil {
+	if err := attachListeners(pkg, model, reader); err != nil {
 		return nil, err
 	}
 	sort.Slice(model.Recipes, func(i, j int) bool {

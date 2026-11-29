@@ -31,8 +31,8 @@ func WithOperation(ctx context.Context, id string) context.Context {
 }
 
 // NewOperation is cached once per explicitly opened HTTP request scope.
-// +ioc:bean
-// +ioc:scope=request
+// +at:ioc:Bean
+// +at:ioc:Scope=request
 func NewOperation(ctx context.Context) (*model.Operation, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err

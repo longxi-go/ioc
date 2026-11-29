@@ -26,12 +26,12 @@ import (
 
 func TestConditionalMarkerSchema(t *testing.T) {
 	for _, marker := range []string{
-		"+ioc:conditional:on-property:prefix=storage,name=mode,havingValue=memory",
-		"+ioc:conditional:on-bean",
-		"+ioc:conditional:on-bean:type=Repository",
-		"+ioc:conditional:on-bean:name=repository",
-		"+ioc:conditional:on-bean:type=Repository,name=repository",
-		"+ioc:conditional:on-missing-bean:type=Repository,name=repository",
+		"+at:ioc:ConditionalOnProperty:prefix=storage,name={mode},havingValue=memory",
+		"+at:ioc:ConditionalOnBean",
+		"+at:ioc:ConditionalOnBean:type=string",
+		"+at:ioc:ConditionalOnBean:name=repository",
+		"+at:ioc:ConditionalOnBean:type=string,name=repository",
+		"+at:ioc:ConditionalOnMissingBean:type=string,name=repository",
 	} {
 		t.Run(marker, func(t *testing.T) {
 			fs := token.NewFileSet()
@@ -52,40 +52,40 @@ func TestInvalidConditionalMarkersFailBeforeOutput(t *testing.T) {
 		want   string
 	}{
 		{
-			"+ioc:conditional:on-bean:type=Typo",
-			"resolve condition type",
+			"+at:ioc:ConditionalOnBean:type=Typo",
+			"type reference",
 		},
 		{
-			"+ioc:conditional:on-bean:type=42",
-			"must be a Go type",
+			"+at:ioc:ConditionalOnBean:type=42",
+			"type",
 		},
 		{
-			"+ioc:conditional:on-bean:type=Bean",
-			"must be a Go type",
+			"+at:ioc:ConditionalOnBean:type=Bean",
+			"type",
 		},
 		{
-			"+ioc:conditional:on-bean:type=\"\"",
+			"+at:ioc:ConditionalOnBean:type=\"\"",
+			"type reference",
+		},
+		{
+			"+at:ioc:ConditionalOnBean:name=\" \"",
 			"nonblank",
 		},
 		{
-			"+ioc:conditional:on-bean:name=\" \"",
-			"nonblank",
+			"+at:ioc:ConditionalOnBean:typo=string",
+			"unknown attribute",
 		},
 		{
-			"+ioc:conditional:on-bean:typo=string",
-			"unknown argument",
+			"+at:ioc:Missing=Typo",
+			"unknown builtin annotation ioc:Missing",
 		},
 		{
-			"+ioc:missing=Typo",
-			"unknown or misplaced marker",
-		},
-		{
-			"+ioc:present=Typo",
-			"unknown or misplaced marker",
+			"+at:ioc:Present=Typo",
+			"unknown builtin annotation ioc:Present",
 		},
 	} {
 		t.Run(tc.marker, func(t *testing.T) {
-			source := "package main\n// +ioc:bean\n// " + tc.marker + "\nfunc Bean() int { return 1 }\nfunc main() {}\n"
+			source := "package main\n// +at:ioc:Bean\n// " + tc.marker + "\nfunc Bean() int { return 1 }\nfunc main() {}\n"
 			dir := fixture(t, source)
 			_, err := Run(context.Background(), Options{
 				Dir: dir,
@@ -117,7 +117,7 @@ func TestGeneratedConditionalMarkers(t *testing.T) {
 
 func TestUninstantiatedGenericTypeReferencesAreRejected(t *testing.T) {
 	for _, name := range []string{"Generic", "SliceAlias", "NamedAlias", "FunctionAlias", "Phantom"} {
-		for _, marker := range []string{"+ioc:conditional:on-bean:type=", "+ioc:expose="} {
+		for _, marker := range []string{"+at:ioc:ConditionalOnBean:type=", "+at:ioc:Expose="} {
 			t.Run(marker+name, func(t *testing.T) {
 				source := strings.Replace(fixtureSource(t, "type-references/generic_alias.go.tmpl"), "TYPE_MARKER", marker+name, 1)
 				dir := fixture(t, source)

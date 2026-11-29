@@ -1,65 +1,108 @@
 # 注解参考
 
-以下注解采用 controller-tools Marker 语法解析，并通过 Go AST/类型信息
-校验。每个 Marker 单独占一行 `//`，放在紧邻声明或字段上方的文档注释中。
-将 Marker 放在包注释、行尾注释或未托管结构体字段上会报错。未知 Marker 和
-不支持的注解位置也会产生源码诊断。Marker 名称区分大小写。
+注解采用 Gosr 的源码 Schema 系统。框架内置注解支持命名空间／名称简写：
+`+at:ioc:Bean` 引用 Gosr 的可移植定义，`+at:http:Controller` 引用
+`github.com/longxi-go/gosr/pkg/annotation/http` 中的定义。
+共享源码编译器分别在 `ioc` 和 `http` 命名空间注册这些定义。
 
-本文的 **Bean 声明**指带有 `+ioc:bean` 的函数，或带有 `+ioc:component`、
-`+ioc:controller` 的结构体。声明补充注解必须与这些注册注解之一一起使用；字段补充
-注解需要 `+ioc:inject`。`+ioc:listen` 方法只允许 `+ioc:order` 作为补充。
+```go
+package endpoint
+
+// +at:http:Controller
+// +at:http:Request:path=/api/v1
+type HealthController struct{}
+```
+
+内置注解也支持显式文件内别名和全限定引用：
+
+```go
+// +annotation:import:alias=routes,path="github.com/longxi-go/gosr/pkg/annotation/http"
+package endpoint
+
+// +at:http:routes.Controller
+type HealthController struct{}
+```
+
+| 形式 | 等价的 Controller 引用 |
+| --- | --- |
+| 内置简写 | `+at:http:Controller` |
+| 命名空间与文件内别名 | `+at:http:routes.Controller` |
+| 文件内别名 | `+at:routes.Controller` |
+| 命名空间与全限定引用 | `+at:http:github.com/longxi-go/gosr/pkg/annotation/http.Controller` |
+| 全限定引用 | `+at:github.com/longxi-go/gosr/pkg/annotation/http.Controller` |
+
+同一声明选择一种形式即可。这些写法指向同一个包路径／类型身份，重复检查不因写法改变。
+`routes` 别名由使用者命名，仅在当前文件有效，不引入 Go import。
+同一命名空间可以包含多个包的定义；同一命名空间和名称不能绑定到不同定义。
+未知简写不会触发依赖包搜索。
+
+自定义定义使用显式别名或全限定引用。生成器接入方可通过 `pkg/codegen.Options.Builtins`
+添加框架目录；Gosr 标准目录（包括 `http`）已自动注册。
+其他生成器处理同一份含这些简写的源码时，也须配置相同的附加目录。
+注册目录本身不会启用 HTTP 处理或选择后端。
+自定义定义、静态属性类型和元注解见
+[Gosr 注解规范](https://longxi-go.github.io/gosr/zh/contracts/annotations/)。
+
+每个注解单独占一行 `//`，放在紧邻声明或字段上方的文档注释中，名称区分大小写。
+未知定义、不支持的目标和非法属性会产生带源码位置的诊断。IoC 与 HTTP 定义包之外的
+Schema 同样接受校验，但不会获得 IoC 行为。引用中的命名空间或别名不决定领域语义。单独使用自定义注解不会注册 Bean，
+Bean 注册仍需显式的 IoC 注册注解。
+
+本文的 **Bean 声明**指带有 `+at:ioc:Bean` 的函数，或带有 `+at:ioc:Component`、
+`+at:http:Controller` 的结构体。声明补充注解必须与这些注册注解之一一起使用；字段补充
+注解需要 `+at:ioc:Inject`。`+at:ioc:Listen` 方法只允许 `+at:ioc:Order` 作为补充。
 
 ## 语法、目标与默认值
 
-“重复”表示同一目标可以使用多行该 Marker；要求唯一的值仍不能重复。名称与标识符
-不能为空白。包含 Marker 标点的值应加引号，例如
-`+ioc:expose="map[string]int"`。属性条件允许显式空字符串 `havingValue`，规则见下文。
+“重复”表示同一目标可以使用多行该注解；要求唯一的值仍不能重复。名称与标识符
+不能为空白。包含注解标点的值应加引号，例如
+`+at:ioc:Expose="map[string]int"`。属性条件允许显式空字符串 `havingValue`，规则见下文。
 
-| Marker 语法 | 目标 | 缺省值/行为 | 重复 | 含义与约束 |
+| 注解语法 | 目标 | 缺省值/行为 | 重复 | 含义与约束 |
 | --- | --- | --- | --- | --- |
-| `+ioc:bean:name=readDB,aliases={reportsDB}` | 包级函数 | 不注册 | 否 | 构造函数返回 `T` 或 `(T, error)`；不能是方法、可变参数函数或开放泛型。支持裸 Marker，名称默认为函数名。 |
-| `+ioc:component:name=repository,aliases={repo}` | 具名非泛型结构体 | 不注册 | 否 | 生成 `&T{}` 和注解字段赋值，不调用构造函数。支持裸 Marker，名称默认为类型名。 |
-| `+ioc:controller:name=health,aliases={healthz}` | 具名非泛型结构体 | 不注册 | 否 | 具有组件注册语义的 HTTP Controller；映射见 [HTTP 与 Gin](http.md) |
-| `+ioc:listener` | Bean 声明 | 不订阅 | 否 | 必须显式声明 Bean 注册，并具有 `OnEvent(context.Context, E) error`；按声明结果类型生成订阅 |
-| `+ioc:listen` | 静态已知的受管具体类型上的方法 | 不订阅 | 否 | 需要 `(context.Context, E) error`；包级函数和无受管 Bean 对应的方法非法 |
-| `+ioc:inject:name=readDB,qualifiers={sql}` | 组件具名字段 | 不修改字段 | 否 | 裸 Marker 按字段类型选择，可用名称/别名与限定符进一步筛选；支持私有字段，拒绝嵌入字段和 Context 字段 |
-| `+ioc:param:parameter=read,name=readDB,qualifiers={sql,read}` | Bean 构造函数 | 只按参数类型选择 | 是，每个参数一次 | 必须是已存在的命名参数，至少有 `name` 或 `qualifiers`；不能指向 `_`、未知参数或 Context |
-| `+ioc:scope=request` | Bean 声明 | `singleton` | 否 | 内置 `singleton`、`prototype`、`request`；非空白自定义 ID 需在运行时通过 `pkg/context.WithScope` 启用 |
-| `+ioc:qualifier=sql` | Bean 声明 | 无限定符 | 是 | 声明候选限定符，重复值非法；注入筛选使用 inject/param 属性 |
-| `+ioc:expose=contracts.Repository` | Bean 声明 | 结果类型，组件为 `*T` | 是 | 添加暴露类型，保留结果类型；结果必须可赋值给该类型；重复暴露非法 |
-| `+ioc:primary` | Bean 声明 | `false` | 否 | 只有匹配候选中恰好一个主候选时才消除单值/可选歧义；集合保留全部匹配 |
-| `+ioc:lazy` | Bean 声明 | 单例立即构造 | 否 | 将单例构造推迟到查询；不改变作用域；不能与 Start 或生命周期通知监听器或接收全部事件的监听器组合 |
-| `+ioc:conditional:on-property:prefix=storage,name={mode,driver},havingValue=memory,matchIfMissing=false` | Bean 声明 | 无属性条件 | 是 | name 必填，多键按 AND 组合；支持前缀、精确标量期望值和缺失键策略，规则见下文 |
-| `+ioc:conditional:on-bean:type=ordercontracts.Repository,name=repository` | Bean 声明 | 无存在条件 | 是 | `type`、`name` 均可选；每个指定要求都必须在已接受定义中存在；均省略时推断声明结果类型 |
-| `+ioc:conditional:on-missing-bean:type=ordercontracts.Repository,name=repository` | Bean 声明 | 无缺失条件 | 是 | 属性和默认推断规则相同；每个指定要求都必须不存在 |
-| `+ioc:profile={dev,"!prod"}` | Bean 声明 | 无 Profile 条件 | 否 | 采用 Gosr Profile 谓词，列表按 OR 组合；不支持表达式语法 |
-| `+ioc:order=100` | Bean 声明或 listen 方法 | Bean 为 `0`；方法沿用所有者事件顺序 | 否 | 整数；Bean order 用于注入集合排序，方法 order 仅覆盖该方法的事件排序值；不控制条件或构造顺序 |
-| `+ioc:depends-on=databaseMigration` | Bean 声明 | 无额外前置依赖 | 是 | 激活 Bean 的名称或别名；目标在当前工厂执行前完成构造和 Init；不按类型/ID 查询，不隐式创建作用域 |
+| `+at:ioc:Bean:name=readDB,aliases={reportsDB}` | 包级函数 | 不注册 | 否 | 构造函数返回 `T` 或 `(T, error)`；不能是方法、可变参数函数或开放泛型。支持无属性注解，名称默认为函数名。 |
+| `+at:ioc:Component:name=repository,aliases={repo}` | 具名非泛型结构体 | 不注册 | 否 | 生成 `&T{}` 和注解字段赋值，不调用构造函数。支持无属性注解，名称默认为类型名。 |
+| `+at:http:Controller:name=health,aliases={healthz}` | 具名非泛型结构体 | 不注册 | 否 | 具有组件注册语义的 HTTP Controller；映射见 [HTTP 与 Gin](http.md) |
+| `+at:ioc:Listener` | Bean 声明 | 不订阅 | 否 | 必须显式声明 Bean 注册，并具有 `OnEvent(context.Context, E) error`；按声明结果类型生成订阅 |
+| `+at:ioc:Listen` | 静态已知的受管具体类型上的方法 | 不订阅 | 否 | 需要 `(context.Context, E) error`；包级函数和无受管 Bean 对应的方法非法 |
+| `+at:ioc:Inject:name=readDB,qualifiers={sql}` | 组件具名字段 | 不修改字段 | 否 | 无属性注解按字段类型选择，可用名称/别名与限定符进一步筛选；支持私有字段，拒绝嵌入字段和 Context 字段 |
+| `+at:ioc:Param:parameter=read,name=readDB,qualifiers={sql,read}` | Bean 构造函数 | 只按参数类型选择 | 是，每个参数一次 | 必须是已存在的命名参数，至少有 `name` 或 `qualifiers`；不能指向 `_`、未知参数或 Context |
+| `+at:ioc:Scope=request` | Bean 声明 | `singleton` | 否 | 内置 `singleton`、`prototype`、`request`；非空白自定义 ID 需在运行时通过 `pkg/context.WithScope` 启用 |
+| `+at:ioc:Qualifier=sql` | Bean 声明 | 无限定符 | 是 | 声明候选限定符，重复值非法；注入筛选使用 inject/param 属性 |
+| `+at:ioc:Expose=contracts.Repository` | Bean 声明 | 结果类型，组件为 `*T` | 是 | 添加暴露类型，保留结果类型；结果必须可赋值给该类型；重复暴露非法 |
+| `+at:ioc:Primary` | Bean 声明 | `false` | 否 | 只有匹配候选中恰好一个主候选时才消除单值/可选歧义；集合保留全部匹配 |
+| `+at:ioc:Lazy` | Bean 声明 | 单例立即构造 | 否 | 将单例构造推迟到查询；不改变作用域；不能与 Start 或生命周期通知监听器或接收全部事件的监听器组合 |
+| `+at:ioc:ConditionalOnProperty:prefix=storage,name={mode,driver},havingValue=memory,matchIfMissing=false` | Bean 声明 | 无属性条件 | 是 | name 必填，多键按 AND 组合；支持前缀、精确标量期望值和缺失键策略，规则见下文 |
+| `+at:ioc:ConditionalOnBean:type=ordercontracts.Repository,name=repository` | Bean 声明 | 无存在条件 | 是 | `type`、`name` 均可选；每个指定要求都必须在已接受定义中存在；均省略时推断声明结果类型 |
+| `+at:ioc:ConditionalOnMissingBean:type=ordercontracts.Repository,name=repository` | Bean 声明 | 无缺失条件 | 是 | 属性和默认推断规则相同；每个指定要求都必须不存在 |
+| `+at:ioc:Profile={dev,"!prod"}` | Bean 声明 | 无 Profile 条件 | 否 | 采用 Gosr Profile 谓词，列表按 OR 组合；不支持表达式语法 |
+| `+at:ioc:Order=100` | Bean 声明或 listen 方法 | Bean 为 `0`；方法沿用所有者事件顺序 | 否 | 整数；Bean order 用于注入集合排序，方法 order 仅覆盖该方法的事件排序值；不控制条件或构造顺序 |
+| `+at:ioc:DependsOn=databaseMigration` | Bean 声明 | 无额外前置依赖 | 是 | 激活 Bean 的名称或别名；目标在当前工厂执行前完成构造和 Init；不按类型/ID 查询，不隐式创建作用域 |
 
-标志 Marker 不接受值：`+ioc:primary=false` 和 `+ioc:listener:name=audit` 都非法。
-不可重复 Marker 即使值相同也不能写两次。结构化 `param` 中 `parameter` 必填，
+标志注解不接受值：`+at:ioc:Primary=false` 和 `+at:ioc:Listener:name=audit` 都非法。
+不可重复注解即使值相同也不能写两次。结构化 `Param` 中 `parameter` 必填，
 `name` 与 `qualifiers` 各自可选。注册的 name/aliases 和注入的 name/qualifiers 均可省略。
-空白名称/标识符、重复别名/限定符和未知属性均报错。`listener` 不接受属性。
+空白名称/标识符、重复别名/限定符和未知属性均报错。`Listener` 不接受属性。
 
 ## Controller 与 HTTP 路由
 
-`+ioc:controller` 是组件注册的专用形式，同样支持名称、别名、字段注入、条件和生命周期。
+`+at:http:Controller` 是组件注册的专用形式，同样支持名称、别名、字段注入、条件和生命周期。
 HTTP 注解的完整形式、简写、目标及路径规则见 [HTTP 与 Gin](http.md)。
 
 ## 注册与契约
 
 ```go
-// +ioc:bean:name=readDB,aliases={reportsDB}
-// +ioc:qualifier=sql
-// +ioc:primary
+// +at:ioc:Bean:name=readDB,aliases={reportsDB}
+// +at:ioc:Qualifier=sql
+// +at:ioc:Primary
 func NewReadDB() (*sql.DB, error) {
     return sql.Open("postgres", "...")
 }
 
-// +ioc:component
-// +ioc:expose=contracts.Repository
+// +at:ioc:Component
+// +at:ioc:Expose=contracts.Repository
 type Repository struct {
-    // +ioc:inject:name=reportsDB,qualifiers={sql}
+    // +at:ioc:Inject:name=reportsDB,qualifiers={sql}
     db *sql.DB
 }
 ```
@@ -90,9 +133,9 @@ type ReadWriteRepository struct {
     write *sql.DB
 }
 
-// +ioc:bean
-// +ioc:param:parameter=read,name=readDB,qualifiers={sql,read}
-// +ioc:param:parameter=write,name=writeDB
+// +at:ioc:Bean
+// +at:ioc:Param:parameter=read,name=readDB,qualifiers={sql,read}
+// +at:ioc:Param:parameter=write,name=writeDB
 func NewRepository(read, write *sql.DB) *ReadWriteRepository {
     return &ReadWriteRepository{
         read:  read,
@@ -145,9 +188,9 @@ flowchart TD
 ```
 
 ```go
-// +ioc:bean
-// +ioc:conditional:on-missing-bean:type=ordercontracts.Repository
-// +ioc:conditional:on-property:prefix=storage,name=mode,havingValue=memory
+// +at:ioc:Bean
+// +at:ioc:ConditionalOnMissingBean:type=ordercontracts.Repository
+// +at:ioc:ConditionalOnProperty:prefix=storage,name={mode},havingValue=memory
 func NewDefaultRepository() ordercontracts.Repository {
     return &MemoryRepository{}
 }
@@ -168,12 +211,12 @@ if err != nil {
 ```
 
 上下文会复制该 map。`storage.mode` 缺失或值不同都会排除此定义。属性匹配但已有普通
-`Repository` Bean 被接受时，`on-missing-bean` 仍会排除默认实现。两个条件都通过后，
+`Repository` Bean 被接受时，`ConditionalOnMissingBean` 仍会排除默认实现。两个条件都通过后，
 工厂才参与后续绑定。
 
 两个条件注解都支持可选的单值 `type` 和 `name` 属性：
 
-| 属性 | on-bean | on-missing-bean |
+| 属性 | ConditionalOnBean | ConditionalOnMissingBean |
 | --- | --- | --- |
 | `type=T` | 已接受定义中有暴露 T 的定义 | 已接受定义中没有暴露 T 的定义 |
 | `name=n` | 已接受定义中有名称或别名为 n 的定义 | 已接受定义中没有名称或别名为 n 的定义 |
@@ -184,11 +227,23 @@ if err != nil {
 组合。存在性判断不要求唯一主候选，不构造实例，也不代表激活成功。类型判断检查
 已暴露契约，不会枚举所有可赋值类型。
 
-类型表达式使用声明所在源码文件的导入绑定，例如 `type=ordercontracts.Repository`。
-包名相同时可用不同导入别名区分。编译器解析 Go 类型并保存包含完整导入路径的类型
-标识，不按包名全局搜索。注释不构成 Go 导入的使用；导入也必须被 Go 声明引用，
-如上例的工厂返回类型。未知类型、值表达式、未实例化泛型和空白属性都产生错误，
-不会转为 Bean 名称。含 Marker 标点的类型表达式需要引号，例如
+类型表达式在声明所在文件中解析。被 Go 代码实际使用的普通导入可以直接引用，
+例如 `type=ordercontracts.Repository`。仅在注解中使用的包可声明生成期别名：
+
+```go
+// +annotation:import:alias=ordercontracts,path="example.org/orders/contracts"
+package repository
+
+// +at:ioc:Bean
+// +at:ioc:ConditionalOnBean:type=ordercontracts.Repository
+func NewCache() *Cache {
+    return &Cache{}
+}
+```
+
+编译器保存完整包导入路径的类型标识，不按包名全局搜索。生成期别名不能与指向
+其他包的普通导入同名。未知类型、值表达式、未实例化泛型和空白属性均报错，
+不会回退为 Bean 名称。包含注解标点的类型表达式需要引号，例如
 `type="map[string]int"`。
 
 ### 属性与 Profile 条件 {#property-and-profile-conditions}
@@ -196,7 +251,7 @@ if err != nil {
 | 属性 | 含义 | 缺省行为 |
 | --- | --- | --- |
 | `prefix` | 与每个 name 用一个点连接，末尾的点可省略 | 无前缀 |
-| `name` | 一个属性名或非空列表，所有键均须匹配 | 必填 |
+| `name` | 非空的属性名列表，所有键均须匹配 | 必填 |
 | `havingValue` | 精确比较的标量文本，允许显式空字符串 | 属性存在，且标量文本不等于忽略大小写的 `false` |
 | `matchIfMissing` | 键不存在时的判断结果 | `false` |
 
@@ -210,7 +265,7 @@ if err != nil {
 查询结果已经解析，不会再次展开。Bean 标识、别名、限定符、作用域、前置依赖和
 Bean 条件名称保持静态，在生成期拒绝占位符。生成过程不读取配置。
 
-`+ioc:profile={dev,"!prod"}` 在至少一个 Gosr Profile 谓词匹配时通过，仍会校验
+`+at:ioc:Profile={dev,"!prod"}` 在至少一个 Gosr Profile 谓词匹配时通过，仍会校验
 全部条目。Profile 在 Environment 准备时选定。`!prod` 表示 prod 未激活。
 不支持括号、`&`、`|` 或占位符表达式。同一声明的不同条件按 AND 组合。
 
@@ -222,12 +277,12 @@ Bean 条件名称保持静态，在生成期拒绝占位符。生成过程不读
 条件随后检查此前已接受的定义，不创建实例，也不执行不动点求解。匹配的普通实现先于
 缺失条件下的默认实现求值。正向、否定或混合条件的观察环均返回 DependencyCycle，
 并附条件路径。两个相互排斥的缺失默认实现即使其中一个是 Primary，仍然是条件冲突。
-源码顺序、模块位置、`order` 和 `depends-on` 都不能裁决该冲突。选择后再检查激活图的
+源码顺序、模块位置、`order` 和 `DependsOn` 都不能裁决该冲突。选择后再检查激活图的
 必需目标、歧义、所有权和创建依赖环。
 
 允许多个实现同时激活。唯一 primary 只在激活且匹配的候选中消除单值查询歧义，不排除
 其他定义；集合仍保留全部匹配项。`BeanDefinition.Order` 决定集合顺序，独立于事件回调的
-`ordered.Ordered.Order()` 和方法 `+ioc:order`，详见[事件排序](events.md#event-ordering)。
+`ordered.Ordered.Order()` 和方法 `+at:ioc:Order`，详见[事件排序](events.md#event-ordering)。
 
 ### 条件报告 {#condition-reports}
 
@@ -264,15 +319,15 @@ sequenceDiagram
 ```
 
 ```go
-// +ioc:bean
-// +ioc:depends-on=databaseMigration
-// +ioc:depends-on=cachePreparation
+// +at:ioc:Bean
+// +at:ioc:DependsOn=databaseMigration
+// +at:ioc:DependsOn=cachePreparation
 func NewRepository() *Repository {
     return &Repository{}
 }
 ```
 
-对象需要使用另一个 Bean 的值时，采用构造函数或字段注入。`depends-on` 声明无需注入
+对象需要使用另一个 Bean 的值时，采用构造函数或字段注入。`DependsOn` 声明无需注入
 该对象的初始化前置依赖。每行引用一个 Bean 主名称或别名，多项目标重复声明。
 不接受类型表达式、定义 ID、限定符或 Primary 偏好；独立前置 Bean 之间没有声明顺序。
 
@@ -307,24 +362,44 @@ lazy 目标在依赖方创建时初始化；lazy 依赖方本身不会在启动�
 与 lazy、请求/自定义作用域或原型组合都非法。
 [架构](architecture.md#application-lifecycle) 说明失败时的清理规则。
 
-事件 `E` 必须实现 `event.Event`。`listener` 注册 `OnEvent`，`listen` 只注册被注解
-的方法。普通 `OnEvent` 方法不会隐式订阅；同一个 `OnEvent` 再添加 `listen` 也不会
+事件 `E` 必须实现 `event.Event`。`Listener` 注册 `OnEvent`，`Listen` 只注册被注解
+的方法。普通 `OnEvent` 方法不会隐式订阅；同一个 `OnEvent` 再添加 `Listen` 也不会
 重复投递。所有监听器必须属于单例。能接收 `ContextRefreshed`、`ContextClosing` 或
 接收全部事件的接口的监听器必须立即构造；仅处理业务事件的单例监听器可以延迟构造。
 接口结果工厂不能识别其隐藏具体实现上的方法注解。
+
+## 源码依赖与生成产物 {#source-dependencies}
+
+属性的填写状态独立于属性值保存。默认值只补齐省略的属性；显式 `false`、`0`、
+`""` 和 `{}` 均作为已填写值校验。省略 `havingValue` 与显式空字符串的条件语义不同。
+
+每个包使用一份 `zz_annotations.import.gen.go`，由 IoC 与使用 Gosr 源码编译器的
+其他生成器（包括 Nemo）共享。该文件根据包的完整注解集合生成；以任意顺序运行这些
+生成器，导入集合与源码摘要均相同。首行以
+`gosr` 标识生成方。
+
+`annotation_dependencies` 构建标签使普通应用构建排除此文件。空白导入供
+`go mod tidy` 和 `go mod vendor` 保留仅在注释中引用的包。
+领域生成器的过期产物清理不会删除未选中包的共享文件。
+依赖版本须事先通过 Go Modules、`go.work` 或 vendor 选定。生成过程不选择
+`latest`、不修改模块元数据，也不执行应用的 `init`。
+
+依赖源码应与生成的适配代码一并提交。修改注解定义或导入后需要重新生成。库发布物
+记录所读取注解包的源码指纹，消费方校验会拒绝不兼容或过期的定义。模块缓存、
+vendor 和外部 replace 模块中的源码保持只读。
 
 ## 诊断示例
 
 | 非法输入 | 失败原因 |
 | --- | --- |
-| 普通未注册结构体字段上的 `+ioc:inject` | 字段所在类型未注册为组件 |
-| 未注解函数上的 `+ioc:scope=request` | 补充注解缺少 Bean 注册 |
-| `+ioc:param:parameter=read` | 未提供名称或限定符 |
-| `+ioc:conditional:on-property:name=""` 或 `name={mode,mode}` | 空白或重复属性名 |
-| 重复 `+ioc:bean` 或重复 `+ioc:qualifier=sql` | Marker 不可重复或限定符值重复 |
-| 结果不可赋值却声明 `+ioc:expose=contracts.Repository` | 暴露契约无效 |
-| 带 `Start(context.Context) error` 的 Bean 声明 `+ioc:lazy` | 激活要求立即构造的单例 |
-| 方法同时使用 `+ioc:listen` 和 `+ioc:scope=singleton` | Listen 只允许 order 补充 |
+| 普通未注册结构体字段上的 `+at:ioc:Inject` | 字段所在类型未注册为组件 |
+| 未注解函数上的 `+at:ioc:Scope=request` | 补充注解缺少 Bean 注册 |
+| `+at:ioc:Param:parameter=read` | 未提供名称或限定符 |
+| `+at:ioc:ConditionalOnProperty:name={""}` 或 `name={mode,mode}` | 空白或重复属性名 |
+| 重复 `+at:ioc:Bean` 或重复 `+at:ioc:Qualifier=sql` | 注解不可重复或限定符值重复 |
+| 结果不可赋值却声明 `+at:ioc:Expose=contracts.Repository` | 暴露契约无效 |
+| 带 `Start(context.Context) error` 的 Bean 声明 `+at:ioc:Lazy` | 激活要求立即构造的单例 |
+| 方法同时使用 `+at:ioc:Listen` 和 `+at:ioc:Scope=singleton` | Listen 只允许 order 补充 |
 | Bean 条件中使用未知 `type` 或值表达式 | Go 类型引用无效，不回退到名称匹配 |
 | 注入位置使用 `Optional[[]T]` 或 `[][]T` | 不支持的依赖形态 |
 | 必需 T 有两个匹配候选且没有唯一主候选 | 依赖存在歧义 |

@@ -39,8 +39,7 @@ type parameterAnalysis struct {
 func (analysis *packageAnalysis) parameters(r *recipe, input parameterAnalysis) error {
 	pkg, sig, a, pos := analysis.pkg, input.signature, input.markers, input.position
 	bindings := map[string]parameterMarker{}
-	for _, value := range a[markerParam] {
-		binding := value.(parameterMarker)
+	for _, binding := range a.parameters {
 		if binding.Parameter == "" || binding.Parameter == blankIdentifier {
 			return at(pkg, pos, errors.New(paramRequiresAnExistingNamedParameterMessage))
 		}
@@ -57,11 +56,9 @@ func (analysis *packageAnalysis) parameters(r *recipe, input parameterAnalysis) 
 				return at(pkg, param.Pos(), errors.New(contextParameterCannotHaveAnIoCSelectorMessage))
 			}
 			if binding.Name != "" {
-				selectors[markerName] = []any{binding.Name}
+				selectors.name = binding.Name
 			}
-			for _, q := range binding.Qualifiers {
-				selectors[markerQualifier] = append(selectors[markerQualifier], q)
-			}
+			selectors.qualifiers = append(selectors.qualifiers, binding.Qualifiers...)
 			if binding.Name == "" && len(binding.Qualifiers) == 0 {
 				return at(pkg, param.Pos(), errors.New(paramSelectorRequiresANameOrQualifiersMessage))
 			}

@@ -57,9 +57,9 @@ application, err := app.NewApplicationContext(ctx,
 ## 注入与所有权
 
 ```go
-// +ioc:component
+// +at:ioc:Component
 type Service struct {
-    // +ioc:inject
+    // +at:ioc:Inject
     environment gosrenv.Environment
 }
 ```

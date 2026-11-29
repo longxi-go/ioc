@@ -24,7 +24,7 @@ import (
 )
 
 const (
-	missingComponentMarkerMessage                  = "supplement requires +ioc:component"
+	missingComponentMarkerMessage                  = "supplement requires +at:ioc:Component"
 	beanMarkerRequiresAFunctionMessage             = "bean marker requires a function"
 	componentRequiresAStructMessage                = "component requires a struct"
 	openGenericComponentsAreUnsupportedMessage     = "open generic components are unsupported"
@@ -39,7 +39,7 @@ func (analysis *packageAnalysis) types(d *ast.GenDecl) error {
 			continue
 		}
 		group := sourceannotation.TypeComments(d, ts)
-		a, err := readMarkers(pkg.Fset, group, declarationTarget)
+		a, err := analysis.reader.read(group, typeAnnotationTarget(ts))
 		if err != nil {
 			return at(pkg, ts.Pos(), err)
 		}
@@ -59,7 +59,7 @@ func (analysis *packageAnalysis) types(d *ast.GenDecl) error {
 			return at(pkg, ts.Pos(), errors.New(httpBaseRequiresControllerMessage))
 		}
 		if !a.flag(markerComponent) && !a.flag(httpcompiler.Controller) {
-			if len(a) > 0 {
+			if !a.empty() {
 				return at(pkg, ts.Pos(), errors.New(missingComponentMarkerMessage))
 			}
 			continue

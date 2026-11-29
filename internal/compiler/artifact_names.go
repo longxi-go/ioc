@@ -14,14 +14,17 @@
 
 package compiler
 
+import sourceannotation "github.com/longxi-go/gosr/tools/pkg/annotation"
+
 // These names form the compiler-owned publication layout, independent of gosr.
 const (
-	generatedFileName = "zz_ioc.gen.go"
-	publicationPath   = "ioc/module.json"
-	indexPackageName  = "iocindex"
-	indexSourcePath   = indexPackageName + "/index.gen.go"
-	moduleFileName    = "go.mod"
-	moduleSumFileName = "go.sum"
-	workspaceFileName = "go.work"
-	indexMetadataName = "Metadata"
+	annotationDependencyFileName = sourceannotation.DependencyFileName
+	generatedFileName            = "zz_ioc.gen.go"
+	publicationPath              = "ioc/module.json"
+	indexPackageName             = "iocindex"
+	indexSourcePath              = indexPackageName + "/index.gen.go"
+	moduleFileName               = "go.mod"
+	moduleSumFileName            = "go.sum"
+	workspaceFileName            = "go.work"
+	indexMetadataName            = "Metadata"
 )

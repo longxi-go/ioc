@@ -9,6 +9,7 @@
 | --- | --- | --- |
 | `golayout.py` | 解析声明的 golayout 模块，将格式化、文件选择和文件头处理委托给其共享脚本 | `setup`、`format`、`check-format`、`test-format`、`license-headers`、`check-license-headers` |
 | `go_environment.py` | 拒绝进程或持久 `GOFLAGS` 替换待检查的依赖图 | `verify-environment` |
+| `workspace_modules.py` | 使用临时 modfile 检查已发布依赖或显式选定工作区源码的模块要求和校验记录 | `verify-mod` |
 | `go_module.py` | 使用 Go 解析模块声明，不解析依赖 | 被其他脚本导入 |
 | `release.py` | 验证根模块稳定标签、模块身份、已发布依赖候选版本和维护的说明；按需读取 Pages 设置及上游 Release | `validate-release`、`preflight-release` |
 | `publish_release.py` | 核对标签提交，创建或复用内容一致的 Release，防止 Pages 使用移动的标签或被取代的版本 | Release 和 Docs Pages 工作流 |
@@ -17,6 +18,15 @@
 包括持久配置中的标志。`GO` 选择 Go 可执行文件；代理和校验服务配置保持有效。
 格式化语言版本来自本模块的 Go 指令。适配器先通过 `-mod=readonly` 检查工具依赖图，
 缺少校验记录时失败，不改写 `go.mod` 或 `go.sum`。不需要兄弟仓库。
+
+
+本地源码开发使用 `make check WORKSPACE=/absolute/path/to/go.work`。工作区必须
+通过 `use` 选入待检查模块及其本地依赖。模块检查在临时 modfile 中应用源码映射，
+核对依赖要求和外部模块校验记录；不修改工作区或仓库的模块文件。源码模式不读取
+所选本地模块的发布归档，因此保留这些模块已有的校验记录。检查器拒绝工作区及所选模块的
+`replace` 指令，源码选择使用显式 `use` 项。
+`workspace_modules.py --workspace /absolute/path/to/go.work --write` 可更新依赖
+要求和校验记录，不将本地替换写入仓库。未指定 `WORKSPACE` 时仍检查已发布依赖。
 
 `make test-scripts` 运行隔离单元测试，包括使用真实 Go 的模块解析、缺失校验记录和
 持久标志回归。受控子进程/API 响应覆盖发布恢复、HTTP 错误、Pages 策略、说明冲突和

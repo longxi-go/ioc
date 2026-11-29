@@ -55,13 +55,13 @@ func completeRecipe(pkg *packages.Package, r *recipe, a annotation, pos token.Po
 	d.Primary = a.flag(markerPrimary)
 	d.Lazy = a.flag(markerLazy)
 	d.Source = source(pkg, pos)
-	if values := a[markerOrder]; len(values) > 0 {
-		d.Order = values[0].(int)
+	if a.order != nil {
+		d.Order = *a.order
 	}
 	r.Exposed = []types.Type{r.Result}
 	d.Contracts = []gs.Contract{contract(r.Result)}
 	for _, text := range a.strings(markerExpose) {
-		exposed, err := resolveTypeReference(pkg, pos, text, exposedTypeLabel)
+		exposed, err := resolveTypeReference(pkg, pos, text, exposedTypeLabel, a.source)
 		if err != nil {
 			return at(pkg, pos, fmt.Errorf(exposeFormat, text, err))
 		}

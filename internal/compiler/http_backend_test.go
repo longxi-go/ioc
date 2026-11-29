@@ -43,7 +43,7 @@ func (b *httpTestBackend) Generate(p http.Package) ([]byte, error) {
 }
 
 func TestHTTPBackendModelAndGeneration(t *testing.T) {
-	for _, route := range []string{"+ioc:http:get=/healthz/", "+ioc:http:route:method=GET,path=/healthz/"} {
+	for _, route := range []string{"+at:http:web.GetMapping=/healthz/", "+at:http:web.RequestMapping:method=GET,path=/healthz/"} {
 		t.Run(route, func(t *testing.T) {
 			dir := fixture(t, fixtureTemplate(t, "http-controller/main.go.tmpl", httpControllerFixture{
 				Route: route,
@@ -94,53 +94,53 @@ func TestHTTPInvalidDeclarations(t *testing.T) {
 	}{
 		{
 			"scope",
-			"// +ioc:controller\n// +ioc:scope=prototype\ntype C struct{}\n// +ioc:http:get=/x\nfunc (*C) x() {}",
+			"// +at:http:web.Controller\n// +at:ioc:Scope=prototype\ntype C struct{}\n// +at:http:web.GetMapping=/x\nfunc (*C) x() {}",
 			"scope",
 		},
 		{
 			"exclusive",
-			"// +ioc:controller\n// +ioc:component\ntype C struct{}",
+			"// +at:http:web.Controller\n// +at:ioc:Component\ntype C struct{}",
 			"exclusive",
 		},
 		{
 			"base method",
-			"// +ioc:controller\n// +ioc:http:route:method=GET,path=/x\ntype C struct{}",
+			"// +at:http:web.Controller\n// +at:http:web.RequestMapping:method=GET,path=/x\ntype C struct{}",
 			"base",
 		},
 		{
 			"missing method",
-			"// +ioc:http:route:path=/x\nfunc x() {}",
+			"// +at:http:web.RequestMapping:path=/x\nfunc x() {}",
 			"method",
 		},
 		{
 			"unmanaged receiver",
-			"type C struct{}\n// +ioc:http:get=/x\nfunc (*C) x() {}",
+			"type C struct{}\n// +at:http:web.GetMapping=/x\nfunc (*C) x() {}",
 			"Controller",
 		},
 		{
 			"unknown option",
-			"// +ioc:http:route:method=GET,path=/x,runtime=true\nfunc x() {}",
+			"// +at:http:web.RequestMapping:method=GET,path=/x,runtime=true\nfunc x() {}",
 			"unknown",
 		},
 		{
 			"duplicate",
-			"// +ioc:http:get=/x\n// +ioc:http:post=/x\nfunc x() {}",
+			"// +at:http:web.GetMapping=/x\n// +at:http:web.PostMapping=/x\nfunc x() {}",
 			"one HTTP",
 		},
 		{
 			"ambiguous path",
-			"// +ioc:http:get=/a//b\nfunc x() {}",
+			"// +at:http:web.GetMapping=/a//b\nfunc x() {}",
 			"path",
 		},
 		{
 			"misplaced",
-			"var X=1 // +ioc:http:get=/x",
+			"var X=1 // +at:http:web.GetMapping=/x",
 			"misplaced",
 		},
 	}
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
-			dir := fixture(t, "package main\n"+tt.source+"\nfunc main(){}\n")
+			dir := fixture(t, httpAnnotationImport+"package main\n"+tt.source+"\nfunc main(){}\n")
 			_, err := Run(context.Background(), Options{
 				Dir:  dir,
 				HTTP: &httpTestBackend{},
@@ -158,7 +158,7 @@ func TestHTTPInvalidDeclarations(t *testing.T) {
 func TestHTTPBackendFailureAndLibrary(t *testing.T) {
 	for _, library := range []bool{false, true} {
 		t.Run(fmt.Sprint(library), func(t *testing.T) {
-			dir := fixture(t, "package main\n// +ioc:http:get=/x\nfunc x() {}\nfunc main() {}\n")
+			dir := fixture(t, httpAnnotationImport+"package main\n// +at:http:web.GetMapping=/x\nfunc x() {}\nfunc main() {}\n")
 			_, err := Run(context.Background(), Options{
 				Dir:     dir,
 				Library: library,
@@ -182,7 +182,7 @@ func TestHTTPBackendFailureAndLibrary(t *testing.T) {
 
 func TestHTTPRouteOnlyPackagesAndFreshInspect(t *testing.T) {
 	dir := fixture(t, "//go:build httpfixture\n\npackage main\nfunc main() {}\n")
-	write(t, filepath.Join(dir, "handlers/handlers.go"), "package handlers\n// +ioc:http:get=/x\nfunc x() {}\n")
+	write(t, filepath.Join(dir, "handlers/handlers.go"), httpAnnotationImport+"package handlers\n// +at:http:web.GetMapping=/x\nfunc x() {}\n")
 	backend := &httpTestBackend{}
 	options := Options{
 		Dir:     dir,

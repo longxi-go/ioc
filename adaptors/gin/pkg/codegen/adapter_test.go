@@ -170,7 +170,7 @@ func TestCompiledConsumer(t *testing.T) {
 func TestInvalidSignatures(t *testing.T) {
 	for _, signature := range []string{"func endpoint() {}", "func endpoint(c *gin.Context) error {return nil}", "func endpoint(c gin.Context) {}", "func endpoint(c ...*gin.Context) {}"} {
 		dir := consumer(t, "invalid")
-		data := []byte("package main\nimport \"github.com/gin-gonic/gin\"\nvar _ *gin.Context\n// +ioc:http:get=/\n" + signature + "\nfunc main(){}\n")
+		data := []byte("// +annotation:import:alias=web,path=\"github.com/longxi-go/gosr/pkg/annotation/http\"\npackage main\nimport \"github.com/gin-gonic/gin\"\nvar _ *gin.Context\n// +at:http:web.GetMapping=/\n" + signature + "\nfunc main(){}\n")
 		if err := os.WriteFile(filepath.Join(dir, "main.go"), data, 0o644); err != nil {
 			t.Fatal(err)
 		}
@@ -186,7 +186,7 @@ func TestInvalidSignatures(t *testing.T) {
 func TestInvalidWildcards(t *testing.T) {
 	for _, path := range []string{"/:id:name", "/files/*tail/more", "/files*tail", "/:"} {
 		dir := consumer(t, "invalid")
-		source := "package main\nimport \"github.com/gin-gonic/gin\"\n// +ioc:http:get=" + strconv.Quote(path) + "\nfunc endpoint(*gin.Context){}\nfunc main(){}\n"
+		source := "// +annotation:import:alias=web,path=\"github.com/longxi-go/gosr/pkg/annotation/http\"\npackage main\nimport \"github.com/gin-gonic/gin\"\n// +at:http:web.GetMapping=" + strconv.Quote(path) + "\nfunc endpoint(*gin.Context){}\nfunc main(){}\n"
 		if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte(source), 0o644); err != nil {
 			t.Fatal(err)
 		}

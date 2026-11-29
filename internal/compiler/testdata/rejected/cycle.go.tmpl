@@ -4,12 +4,12 @@ type A struct{}
 
 type B struct{}
 
-// +ioc:bean
+// +at:ioc:Bean
 func NewA(*B) *A {
 	return nil
 }
 
-// +ioc:bean
+// +at:ioc:Bean
 func NewB(*A) *B {
 	return nil
 }

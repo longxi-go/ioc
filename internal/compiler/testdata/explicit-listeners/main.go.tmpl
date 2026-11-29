@@ -10,31 +10,31 @@ type Placed struct {
 	event.BaseEvent
 }
 
-// +ioc:component:name=audit
-// +ioc:listener
+// +at:ioc:Component:name=audit
+// +at:ioc:Listener
 type Audit struct {
 	Calls int
 }
 
-// +ioc:listen
-// +ioc:order=100
+// +at:ioc:Listen
+// +at:ioc:Order=100
 func (a *Audit) OnEvent(context.Context, Placed) error {
 	a.Calls++
 	return nil
 }
 
-// +ioc:component
+// +at:ioc:Component
 type Notices struct {
 	Calls int
 }
 
-// +ioc:listen
+// +at:ioc:Listen
 func (n *Notices) onPlaced(context.Context, Placed) error {
 	n.Calls++
 	return nil
 }
 
-// +ioc:component
+// +at:ioc:Component
 type Ordinary struct {
 	Calls int
 }

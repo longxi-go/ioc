@@ -12,8 +12,8 @@ type E struct {
 
 var _ context.Context
 
-// +ioc:listener:name=first
-// +ioc:name=second
+// +at:ioc:Listener:name=first
+// +at:ioc:Component:name=first
 type A struct{}
 
 func (*A) OnEvent(context.Context, E) error {

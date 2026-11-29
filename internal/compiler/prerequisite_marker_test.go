@@ -24,13 +24,13 @@ func TestDependsOnMarkerSchema(t *testing.T) {
 	group := &ast.CommentGroup{
 		List: []*ast.Comment{
 			{
-				Text: "// +ioc:bean",
+				Text: "// +at:ioc:Bean",
 			},
 			{
-				Text: "// +ioc:depends-on=migration",
+				Text: "// +at:ioc:DependsOn=migration",
 			},
 			{
-				Text: "// +ioc:depends-on=warmup",
+				Text: "// +at:ioc:DependsOn=warmup",
 			},
 		},
 	}
@@ -42,18 +42,18 @@ func TestDependsOnMarkerSchema(t *testing.T) {
 	if err != nil || !slices.Equal(names, []string{"migration", "warmup"}) {
 		t.Fatal(names, err)
 	}
-	for _, marker := range []string{"auto", "before=x", "after=x", "depends-on=", "depends-on=\" \""} {
+	for _, marker := range []string{"Auto", "Before=x", "After=x", "DependsOn=", "DependsOn=\" \""} {
 		if _, err := readMarkers(nil, &ast.CommentGroup{
 			List: []*ast.Comment{
 				{
-					Text: "// +ioc:" + marker,
+					Text: "// +at:ioc:" + marker,
 				},
 			},
 		}, declarationTarget); err == nil {
 			t.Errorf("accepted invalid marker %s", marker)
 		}
 	}
-	group.List[2].Text = "// +ioc:depends-on=migration"
+	group.List[2].Text = "// +at:ioc:DependsOn=migration"
 	a, err = readMarkers(nil, group, declarationTarget)
 	if err != nil {
 		t.Fatal(err)

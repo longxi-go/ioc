@@ -31,13 +31,18 @@ hello 程序输出 `hello from static IoC (request-1)`；事件程序依次输�
 `audit order-42` 和 `notify order-42`。示例涵盖启动与清理、私有接口字段注入、
 使用调用方作用域的 Provider 和类型化事件。
 
+源码注解采用 `+at:<命名空间>:<定义名>`。Gosr 的可移植 IoC 与 HTTP
+定义都支持内置简写，如 `+at:ioc:Bean`、`+at:http:Controller`。显式文件内别名和
+全限定的包路径／类型名引用仍然有效。
+[注解参考](docs/design/docs/annotations.zh.md) 列出全部定义、属性、目标及重复规则。
+
 ```go
-// +ioc:component
-// +ioc:expose=contracts.Greeter
+// +at:ioc:Component
+// +at:ioc:Expose=contracts.Greeter
 type Greeting struct {
-    // +ioc:inject
+    // +at:ioc:Inject
     repository contracts.Repository
-    // +ioc:inject
+    // +at:ioc:Inject
     request gs.Provider[*Request]
 }
 ```
@@ -60,7 +65,7 @@ Destroy 使用容器的清理 Context。不得保存回调 Context，也不能�
 ## 容器能力
 
 [快速开始](docs/design/docs/quick-start.zh.md) 展示完整应用的构建过程。
-[注解参考](docs/design/docs/annotations.zh.md) 覆盖全部 Marker 的位置、
+[注解参考](docs/design/docs/annotations.zh.md) 覆盖全部注解的位置、
 默认值、重复性和非法组合。
 
 | 能力 | 已支持的行为 |
@@ -78,27 +83,27 @@ Destroy 使用容器的清理 Context。不得保存回调 Context，也不能�
 条件注册采用显式属性：
 
 ```go
-// +ioc:bean
-// +ioc:conditional:on-missing-bean:type=ordercontracts.Repository
+// +at:ioc:Bean
+// +at:ioc:ConditionalOnMissingBean:type=ordercontracts.Repository
 func DefaultRepository() ordercontracts.Repository {
     return &MemoryRepository{}
 }
 ```
 
 若没有已接受定义暴露
-`ordercontracts.Repository`，`on-missing-bean` 才保留该定义；省略 `type` 和 `name`
-时使用声明结果类型。`on-bean` 要求指定的类型或名称分别存在。`on-property` 在启动 Environment 快照上判断结构化属性条件，`profile` 按启动时
+`ordercontracts.Repository`，`ConditionalOnMissingBean` 才保留该定义；省略 `type` 和 `name`
+时使用声明结果类型。`ConditionalOnBean` 要求指定的类型或名称分别存在。`ConditionalOnProperty` 在启动 Environment 快照上判断结构化属性条件，`Profile` 按启动时
 选定的 Profile 筛选定义。默认 Environment 由 Nemo 在普通 Bean 构造前准备。
 来源优先级、注入与刷新规则见 [Environment](docs/design/docs/environment.zh.md)。条件在构造实例前选择定义，不检查实例是否就绪。
-`app.ConditionReport()` 可查询选择结果而不构造 Bean。Marker 的作用、值匹配、排序和
+`app.ConditionReport()` 可查询选择结果而不构造 Bean。注解的作用、值匹配、排序和
 诊断规则见[条件参考](docs/design/docs/annotations.zh.md)。
 
 另一个 Bean 必须在当前工厂执行前完成构造和 Init、但无需注入该对象时，使用
-`+ioc:depends-on=databaseMigration`。目标通过名称或别名引用，多项目标重复声明。
+`+at:ioc:DependsOn=databaseMigration`。目标通过名称或别名引用，多项目标重复声明。
 完整代码见 [prerequisites 示例](examples/prerequisites)，约束见
 [作用域与生命周期规则](docs/design/docs/annotations.zh.md#initialization-prerequisites)。
 `Primary` 消除单值依赖歧义，不裁决条件环。`BeanDefinition.Order` 用于集合排序；
-事件顺序由监听器实例和方法级 `+ioc:order` 决定，均不控制条件注册。
+事件顺序由监听器实例和方法级 `+at:ioc:Order` 决定，均不控制条件注册。
 
 库执行 `ioctl generate --library`，将适配代码、`ioc/module.json` 和可导入索引
 随模块源码发布。应用组合这些库，无需手工维护运行时模块列表：
@@ -128,11 +133,12 @@ func DefaultRepository() ordercontracts.Repository {
 Controller 与 HTTP 路由通过注释注解声明，由独立模块中的 `ginctl` 生成类型化注册代码：
 
 ```go
-// +ioc:controller:name=healthController
-// +ioc:http:route=/api/v1/
+
+// +at:http:Controller:name=healthController
+// +at:http:Request:path=/api/v1/
 type HealthController struct{}
 
-// +ioc:http:get=/healthz
+// +at:http:Get=/healthz
 func (*HealthController) health(ctx *gin.Context) {
     ctx.Status(http.StatusOK)
 }

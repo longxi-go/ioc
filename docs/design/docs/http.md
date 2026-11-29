@@ -6,7 +6,8 @@ separate `github.com/longxi-go/ioc/adaptors/gin` module.
 
 ```mermaid
 flowchart TB
-    Source[Controller and route annotations] --> Common[IoC and common HTTP analysis]
+    Schema["Gosr portable HTTP schemas"] --> Common[IoC and common HTTP analysis]
+    Source[Controller and route annotations] --> Common
     Common --> Native[Gin signature checks and templates]
     Native --> Generated[zz_ioc.gen.go]
     Generated --> Graph[Started ApplicationContext]
@@ -16,25 +17,31 @@ flowchart TB
     Register --> Gin[Gin engine]
 ```
 
+HTTP Schema structs are defined in `github.com/longxi-go/gosr/pkg/annotation/http`.
+The shared source compiler registers them in the `http` namespace, so Controller
+and mapping annotations need no import declaration. Explicit aliases and full references
+remain supported; see the [reference forms](annotations.md).
+
 ## Declare a Controller
 
 ```go
+
 // HealthController exposes operational endpoints.
-// +ioc:controller:name=healthController
-// +ioc:http:route=/api/v1/
+// +at:http:Controller:name=healthController
+// +at:http:Request:path=/api/v1/
 type HealthController struct {
-    // +ioc:inject
+    // +at:ioc:Inject
     service *HealthService
 }
 
-// +ioc:http:get=/healthz
+// +at:http:Get=/healthz
 func (h *HealthController) health(ctx *gin.Context) {
     ctx.JSON(http.StatusOK, h.service.Status())
 }
 ```
 
-This declaration maps `GET /api/v1/healthz`. `+ioc:controller` registers a
-component; it does not need an additional `+ioc:component`. Its `name` and
+This declaration maps `GET /api/v1/healthz`. `+at:http:Controller` registers a
+component; it does not need an additional `+at:ioc:Component`. Its `name` and
 `aliases` attributes use the same selection rules as component registration.
 Constructor registration and Controller specialization cannot appear on the same
 declaration. Field injection, lifecycle hooks, qualifiers, conditions and profiles
@@ -50,22 +57,30 @@ There is no separate required Handler annotation.
 
 | Annotation | Target | Meaning |
 | --- | --- | --- |
-| `+ioc:controller:name=healthController,aliases={health}` | Named, non-generic struct | Component registration with Controller semantics; attributes are optional |
-| `+ioc:http:route=/api/v1/` | Controller | Common path prefix; creates no endpoint |
-| `+ioc:http:route:path=/api/v1/` | Controller | Structured equivalent of the common prefix |
-| `+ioc:http:route:method=GET,path=/healthz` | Controller method or standalone function | Explicit HTTP method and path |
-| `+ioc:http:get=/healthz` | Controller method or standalone function | Shorthand for a GET mapping |
-| `+ioc:http:post=/orders` | Controller method or standalone function | Shorthand for a POST mapping |
-| `+ioc:http:put=/orders/:id` | Controller method or standalone function | Shorthand for a PUT mapping |
-| `+ioc:http:patch=/orders/:id` | Controller method or standalone function | Shorthand for a PATCH mapping |
-| `+ioc:http:delete=/orders/:id` | Controller method or standalone function | Shorthand for a DELETE mapping |
-| `+ioc:http:head=/healthz` | Controller method or standalone function | Shorthand for a HEAD mapping |
-| `+ioc:http:options=/orders` | Controller method or standalone function | Shorthand for an OPTIONS mapping |
+| `+at:http:Controller:name=healthController,aliases={health}` | Named, non-generic struct | Component registration with Controller semantics; attributes are optional |
+| `+at:http:Request:path=/api/v1/` | Controller | Common path prefix; creates no endpoint |
+| `+at:http:Request:method=GET,path=/healthz` | Controller method or standalone function | Explicit HTTP method and path |
+| `+at:http:Get=/healthz` | Controller method or standalone function | Shorthand for a GET mapping |
+| `+at:http:Post=/orders` | Controller method or standalone function | Shorthand for a POST mapping |
+| `+at:http:Put=/orders/:id` | Controller method or standalone function | Shorthand for a PUT mapping |
+| `+at:http:Patch=/orders/:id` | Controller method or standalone function | Shorthand for a PATCH mapping |
+| `+at:http:Delete=/orders/:id` | Controller method or standalone function | Shorthand for a DELETE mapping |
+| `+at:http:Head=/healthz` | Controller method or standalone function | Shorthand for a HEAD mapping |
+| `+at:http:Options=/orders` | Controller method or standalone function | Shorthand for an OPTIONS mapping |
 
-Each handler accepts one mapping declaration. The canonical form requires both
-`method` and `path` on a handler. Shorthand and
-canonical declarations produce the same route model. An unannotated method is
-not an implicit mapping, and a Controller prefix does not imply GET or Any.
+The abbreviated names `Request`, `Get`, `Post`, `Put`, `Patch`, `Delete`, `Head`
+and `Options` refer to `RequestMapping`, `GetMapping`, `PostMapping`, `PutMapping`,
+`PatchMapping`, `DeleteMapping`, `HeadMapping` and `OptionsMapping`, respectively.
+For example, `+at:http:Get="/healthz"` and `+at:http:GetMapping="/healthz"` use the
+same schema identity. Full references and file-local aliases use the declared
+schema type name, such as `routes.GetMapping`.
+
+Each handler accepts one mapping declaration. On endpoints, `Request` and
+`RequestMapping` require both `method` and `path`; verb-specific mappings supply
+the method and require a path value. Applying short and full names together is a
+duplicate, and combining different mapping schemas on one handler is also invalid.
+An unannotated method is not an implicit mapping, and a Controller prefix does
+not imply GET or Any.
 
 Paths are static, absolute route declarations. A method's leading `/` joins the
 Controller prefix rather than replacing it. Boundary slashes are joined; an
@@ -76,8 +91,8 @@ Gin parameters such as `:id` and `*path` follow Gin's native matching rules.
 ## Generate and register
 
 ```sh
-go get github.com/longxi-go/ioc/adaptors/gin@v0.2.0
-go install github.com/longxi-go/ioc/adaptors/gin/cmd/ginctl@v0.2.0
+go get github.com/longxi-go/ioc/adaptors/gin@v0.3.0
+go install github.com/longxi-go/ioc/adaptors/gin/cmd/ginctl@v0.3.0
 
 ginctl generate --entry ./cmd/server --roots ./internal/...
 ginctl check --entry ./cmd/server --roots ./internal/...

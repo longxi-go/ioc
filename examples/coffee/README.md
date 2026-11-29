@@ -124,23 +124,23 @@ successful form actions. Templates and CSS are embedded in the executable.
 
 | Annotation/mechanism | Declaration | Purpose |
 | --- | --- | --- |
-| `+ioc:bean` | [configuration](internal/configuration/settings.go), [Service](internal/service/service.go), [database](internal/infrastructure/database.go) | Typed constructors and infrastructure ownership |
-| `+ioc:controller`, `+ioc:inject` | [API](internal/controller/api.go), [Pages](internal/controller/pages.go) | Same-package injection into private fields |
-| `+ioc:http:route`, `+ioc:http:get`, `+ioc:http:post`, `+ioc:http:put`, `+ioc:http:delete` | Controller methods | Generated native Gin mappings |
-| `+ioc:expose=model.Repository` | [NewSQLite](internal/repository/sqlite.go) | Publish the implemented repository contract explicitly |
+| `+at:ioc:Bean` | [configuration](internal/configuration/settings.go), [Service](internal/service/service.go), [database](internal/infrastructure/database.go) | Typed constructors and infrastructure ownership |
+| `+at:http:Controller`, `+at:ioc:Inject` | [API](internal/controller/api.go), [Pages](internal/controller/pages.go) | Same-package injection into private fields |
+| `+at:http:Request`, `+at:http:Get`, `+at:http:Post`, `+at:http:Put`, `+at:http:Delete` | Controller methods | Generated native Gin mappings |
+| `+at:ioc:Expose=model.Repository` | [NewSQLite](internal/repository/sqlite.go) | Publish the implemented repository contract explicitly |
 | `name`, `aliases` | Service `orderService` / `orders`; logger `applicationLogger` / `defaultLogger` | Multiple names for one definition |
-| `+ioc:primary`, `+ioc:qualifier=audit` | [loggers](internal/observation/logging.go) | Default application logger and separately selected audit channel |
-| `+ioc:param` | [audit factories](internal/observation/audit.go) | Select constructor parameters by qualifier or name |
-| `+ioc:scope=request`, `Provider[*model.Operation]` | [request metadata](internal/infrastructure/request.go), Service | Resolve metadata in the current caller's scope |
-| `+ioc:depends-on=databaseMigration` | NewSQLite | Require completed migration Init without retaining its instance |
+| `+at:ioc:Primary`, `+at:ioc:Qualifier=audit` | [loggers](internal/observation/logging.go) | Default application logger and separately selected audit channel |
+| `+at:ioc:Param` | [audit factories](internal/observation/audit.go) | Select constructor parameters by qualifier or name |
+| `+at:ioc:Scope=request`, `Provider[*model.Operation]` | [request metadata](internal/infrastructure/request.go), Service | Resolve metadata in the current caller's scope |
+| `+at:ioc:DependsOn=databaseMigration` | NewSQLite | Require completed migration Init without retaining its instance |
 | `Init`, `Destroy` | Database and [migration](internal/infrastructure/migration.go) | Open/prepare before use, close after request drain or startup failure |
-| `+ioc:listener`, `Ordered` | AuditListener | Typed audit callback, event order 100 |
-| `+ioc:listen`, `+ioc:order=200` | [ReceiptListener.onOrder](internal/observation/receipt.go) | Typed method callback after audit |
-| `+ioc:profile={dev}` | NewVerboseSink | Development audit implementation |
-| `+ioc:conditional:on-missing-bean:type=AuditSink` | NewConciseSink | Default audit only when no eligible alternative exists |
-| `+ioc:conditional:on-property:prefix=cafe.features.receipt,name=enabled,havingValue=true` | NewConsolePrinter | Explicit feature flag |
-| `+ioc:conditional:on-bean:type=ReceiptPrinter` | ReceiptListener | Exclude the listener when the optional integration is absent |
-| `+nemo:config:prefix=cafe` | Settings | Generated nested property binding |
+| `+at:ioc:Listener`, `Ordered` | AuditListener | Typed audit callback, event order 100 |
+| `+at:ioc:Listen`, `+at:ioc:Order=200` | [ReceiptListener.onOrder](internal/observation/receipt.go) | Typed method callback after audit |
+| `+at:ioc:Profile={dev}` | NewVerboseSink | Development audit implementation |
+| `+at:ioc:ConditionalOnMissingBean:type=AuditSink` | NewConciseSink | Default audit only when no eligible alternative exists |
+| `+at:ioc:ConditionalOnProperty:prefix=cafe.features.receipt,name={enabled},havingValue=true` | NewConsolePrinter | Explicit feature flag |
+| `+at:ioc:ConditionalOnBean:type=ReceiptPrinter` | ReceiptListener | Exclude the listener when the optional integration is absent |
+| `+at:props:ConfigurationProperties:prefix=cafe` | Settings | Generated nested property binding |
 
 With no dev profile, the concise audit sink is selected. In dev, the verbose sink
 replaces it. Receipt-disabled startup excludes both printer and listener.
@@ -148,9 +148,9 @@ replaces it. Receipt-disabled startup excludes both printer and listener.
 Audit and receipt factories declare interface return types; decorators must satisfy
 those interfaces. Both default factories return non-nil instances.
 
-Bean selection happens before construction. `primary` resolves single dependency
+Bean selection happens before construction. `Primary` resolves single dependency
 ambiguity; it does not choose which condition wins. Instance `Ordered` and method
-`+ioc:order` control event delivery; declaration-level Bean order controls collections.
+`+at:ioc:Order` control event delivery; declaration-level Bean order controls collections.
 The [annotation reference](../../docs/design/docs/annotations.md) describes the full
 catalog, including mechanisms not needed by this application.
 

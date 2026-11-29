@@ -40,8 +40,8 @@ type annotatedMethod struct {
 	used   bool
 }
 
-func attachListeners(pkg *packages.Package, model *packageModel) error {
-	methods, err := annotatedListenerMethods(pkg)
+func attachListeners(pkg *packages.Package, model *packageModel, reader *markerReader) error {
+	methods, err := annotatedListenerMethods(pkg, reader)
 	if err != nil {
 		return err
 	}

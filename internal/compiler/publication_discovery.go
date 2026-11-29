@@ -16,6 +16,7 @@ package compiler
 
 import (
 	"bytes"
+	"context"
 	"go/ast"
 	"go/build"
 	"go/parser"
@@ -24,6 +25,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	core "github.com/longxi-go/gosr/pkg/annotation"
 	sourceannotation "github.com/longxi-go/gosr/tools/pkg/annotation"
 )
 
@@ -31,8 +33,16 @@ const (
 	cgoEnabledValue = "1"
 )
 
-func publicationDeclarations(root, modulePath string, env target, tags []string) (map[string]bool, error) {
+func publicationDeclarations(root, modulePath string, env target, tags []string, builtins []core.Builtin) (map[string]bool, error) {
 	result := map[string]bool{}
+	compiler, err := newAnnotationCompiler(context.Background(), packageLoad{
+		Builtins: builtins,
+		Dir:      root,
+		Tags:     tags,
+	})
+	if err != nil {
+		return nil, err
+	}
 	buildContext := build.Default
 	buildContext.GOOS = env.GOOS
 	buildContext.GOARCH = env.GOARCH
@@ -72,7 +82,7 @@ func publicationDeclarations(root, modulePath string, env target, tags []string)
 		if err != nil {
 			return err
 		}
-		if bytes.HasPrefix(data, []byte(generatedHeader)) || !bytes.Contains(data, []byte(annotationPrefix)) {
+		if generatedSource(data) || !bytes.Contains(data, []byte(core.UsagePrefix)) {
 			return nil
 		}
 		fs := token.NewFileSet()
@@ -91,10 +101,19 @@ func publicationDeclarations(root, modulePath string, env target, tags []string)
 		if relative != currentDirectory {
 			pkgPath += importPathSeparator + filepath.ToSlash(relative)
 		}
+		file, err := compiler.File(fs, f)
+		if err != nil {
+			return err
+		}
+		reader := &markerReader{
+			compiler: compiler,
+			files:    map[*token.File]*sourceannotation.SourceFile{fs.File(f.Pos()): file},
+			fset:     fs,
+		}
 		for _, decl := range f.Decls {
 			switch v := decl.(type) {
 			case *ast.FuncDecl:
-				a, err := readMarkers(fs, v.Doc, declarationTarget)
+				a, err := reader.read(v.Doc, functionAnnotationTarget(v))
 				if err != nil {
 					return err
 				}
@@ -108,7 +127,7 @@ func publicationDeclarations(root, modulePath string, env target, tags []string)
 						continue
 					}
 					group := sourceannotation.TypeComments(v, ts)
-					a, err := readMarkers(fs, group, declarationTarget)
+					a, err := reader.read(group, typeAnnotationTarget(ts))
 					if err != nil {
 						return err
 					}

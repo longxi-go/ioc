@@ -4,9 +4,9 @@ import gs "github.com/longxi-go/gosr/pkg/ioc"
 
 type Dependency = DEPENDENCY
 
-// +ioc:component
+// +at:ioc:Component
 type Consumer struct {
-	// +ioc:inject
+	// +at:ioc:Inject
 	Value Dependency
 }
 

@@ -31,10 +31,10 @@ type Repository struct {
 	Mode string
 }
 
-// +ioc:bean:name=repository,aliases={readRepository}
-// +ioc:qualifier=memory
-// +ioc:profile={dev,test}
-// +ioc:conditional:on-property:prefix=company.order.storage,name=mode,havingValue="${expected.mode:memory}"
+// +at:ioc:Bean:name=repository,aliases={readRepository}
+// +at:ioc:Qualifier=memory
+// +at:ioc:Profile={dev,test}
+// +at:ioc:ConditionalOnProperty:prefix=company.order.storage,name={mode},havingValue="${expected.mode:memory}"
 func NewRepository(environment gosrenv.Environment) (*Repository, error) {
 	property, present, err := environment.Lookup("company.order.storage.mode")
 	if err != nil {
@@ -50,11 +50,11 @@ func NewRepository(environment gosrenv.Environment) (*Repository, error) {
 }
 
 // Service uses both infrastructure and a qualified application dependency.
-// +ioc:component
+// +at:ioc:Component
 type Service struct {
-	// +ioc:inject
+	// +at:ioc:Inject
 	environment gosrenv.Environment
-	// +ioc:inject:name=readRepository,qualifiers={memory}
+	// +at:ioc:Inject:name=readRepository,qualifiers={memory}
 	repository *Repository
 }
 

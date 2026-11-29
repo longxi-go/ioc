@@ -32,21 +32,21 @@ sequenceDiagram
 
 ```go
 // Service is a singleton; its Provider resolves against each caller's scope.
-// +ioc:component
+// +at:ioc:Component
 type Service struct {
-	// +ioc:inject
+	// +at:ioc:Inject
 	request gs.Provider[*Request]
 }
 ```
 
-`gs` 是 `github.com/longxi-go/gosr/pkg/ioc` 的导入别名。`+ioc:inject` 注入的
+`gs` 是 `github.com/longxi-go/gosr/pkg/ioc` 的导入别名。`+at:ioc:Inject` 注入的
 Provider 按调用方 Context 解析，使单例不依赖某个请求实例。
 [NewRequest][gin-examples-gin-request-go] 声明目标作用域，在分配实例前校验元数据：
 
 ```go
 // NewRequest validates caller metadata before allocating the scoped resource.
-// +ioc:bean
-// +ioc:scope=request
+// +at:ioc:Bean
+// +at:ioc:Scope=request
 func NewRequest(ctx context.Context, statistics *Statistics) (*Request, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -70,14 +70,15 @@ func NewRequest(ctx context.Context, statistics *Statistics) (*Request, error) {
 [Handler][gin-examples-gin-handler-go] 声明字段注入和 HTTP 端点：
 
 ```go
+
 // Handler uses an injected Service without retaining request instances.
-// +ioc:controller:name=requestHandler
+// +at:http:Controller:name=requestHandler
 type Handler struct {
-	// +ioc:inject
+	// +at:ioc:Inject
 	service *Service
 }
 
-// +ioc:http:get=/request
+// +at:http:Get=/request
 func (h *Handler) serve(ctx *gin.Context) {
 	view, err := h.Describe(ctx.Request.Context())
 	if err != nil {
@@ -107,8 +108,8 @@ make check
 
 [New][gin-examples-gin-application-go] 先启动 ApplicationContext，再通过适配器的
 `router.Register` 注册 `IOCGinRoutes()`。生成函数汇总注解声明的映射，各包的
-桥接代码直接调用私有方法。`+ioc:controller` 已包含组件注册语义，无需再添加
-`+ioc:component`。
+桥接代码直接调用私有方法。`+at:http:Controller` 已包含组件注册语义，无需再添加
+`+at:ioc:Component`。
 
 ```go
 middleware, err := RequestScope(owner, report)

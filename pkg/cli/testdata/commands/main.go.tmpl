@@ -1,9 +1,9 @@
 package main
 
-// +ioc:component
+// +at:ioc:Component
 type Service struct{}
 
-// +ioc:bean
+// +at:ioc:Bean
 func New(*Service) int {
 	return 1
 }

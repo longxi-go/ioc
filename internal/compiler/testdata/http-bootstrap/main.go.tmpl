@@ -1,6 +1,7 @@
+// +annotation:import:alias=web,path="github.com/longxi-go/gosr/pkg/annotation/http"
 package main
 
-// +ioc:http:get=/health
+// +at:http:web.GetMapping=/health
 func health() {}
 
 var answer int = HTTPGenerated()

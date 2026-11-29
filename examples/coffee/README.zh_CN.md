@@ -121,30 +121,30 @@ curl http://127.0.0.1:8082/api/orders/1/collect \
 
 | 注解或机制 | 声明位置 | 用途 |
 | --- | --- | --- |
-| `+ioc:bean` | [配置](internal/configuration/settings.go)、[Service](internal/service/service.go)、[数据库](internal/infrastructure/database.go) | 类型化构造及基础设施所有权 |
-| `+ioc:controller`、`+ioc:inject` | [API](internal/controller/api.go)、[Pages](internal/controller/pages.go) | 向私有字段生成同包注入代码 |
-| `+ioc:http:route`、`+ioc:http:get`、`+ioc:http:post`、`+ioc:http:put`、`+ioc:http:delete` | Controller 方法 | 生成原生 Gin 映射 |
-| `+ioc:expose=model.Repository` | [NewSQLite](internal/repository/sqlite.go) | 显式暴露 Repository 契约 |
+| `+at:ioc:Bean` | [配置](internal/configuration/settings.go)、[Service](internal/service/service.go)、[数据库](internal/infrastructure/database.go) | 类型化构造及基础设施所有权 |
+| `+at:http:Controller`、`+at:ioc:Inject` | [API](internal/controller/api.go)、[Pages](internal/controller/pages.go) | 向私有字段生成同包注入代码 |
+| `+at:http:Request`、`+at:http:Get`、`+at:http:Post`、`+at:http:Put`、`+at:http:Delete` | Controller 方法 | 生成原生 Gin 映射 |
+| `+at:ioc:Expose=model.Repository` | [NewSQLite](internal/repository/sqlite.go) | 显式暴露 Repository 契约 |
 | `name`、`aliases` | Service 的 orderService/orders，Logger 的 applicationLogger/defaultLogger | 同一定义的名称与别名 |
-| `+ioc:primary`、`+ioc:qualifier=audit` | [Logger](internal/observation/logging.go) | 默认应用日志与单独选择的审计日志 |
-| `+ioc:param` | [审计工厂](internal/observation/audit.go) | 按名称或限定符选择构造参数 |
-| `+ioc:scope=request`、`Provider[*model.Operation]` | [请求元数据](internal/infrastructure/request.go)、Service | 根据调用方 Context 解析当前请求实例 |
-| `+ioc:depends-on=databaseMigration` | NewSQLite | 工厂执行前完成数据库迁移的 Init，无需持有迁移对象 |
+| `+at:ioc:Primary`、`+at:ioc:Qualifier=audit` | [Logger](internal/observation/logging.go) | 默认应用日志与单独选择的审计日志 |
+| `+at:ioc:Param` | [审计工厂](internal/observation/audit.go) | 按名称或限定符选择构造参数 |
+| `+at:ioc:Scope=request`、`Provider[*model.Operation]` | [请求元数据](internal/infrastructure/request.go)、Service | 根据调用方 Context 解析当前请求实例 |
+| `+at:ioc:DependsOn=databaseMigration` | NewSQLite | 工厂执行前完成数据库迁移的 Init，无需持有迁移对象 |
 | `Init`、`Destroy` | 数据库与[迁移](internal/infrastructure/migration.go) | 使用前打开和准备，退出或启动回滚时关闭 |
-| `+ioc:listener`、`Ordered` | AuditListener | 类型化审计回调，事件顺序值为 100 |
-| `+ioc:listen`、`+ioc:order=200` | [ReceiptListener.onOrder](internal/observation/receipt.go) | 审计之后执行的类型化方法回调 |
-| `+ioc:profile={dev}` | NewVerboseSink | 开发环境的详细审计实现 |
-| `+ioc:conditional:on-missing-bean:type=AuditSink` | NewConciseSink | 没有其他合格实现时注册默认审计 |
-| `+ioc:conditional:on-property:prefix=cafe.features.receipt,name=enabled,havingValue=true` | NewConsolePrinter | 按配置启用取餐单 |
-| `+ioc:conditional:on-bean:type=ReceiptPrinter` | ReceiptListener | 打印实现不存在时排除相应监听器 |
-| `+nemo:config:prefix=cafe` | Settings | 生成多级配置绑定代码 |
+| `+at:ioc:Listener`、`Ordered` | AuditListener | 类型化审计回调，事件顺序值为 100 |
+| `+at:ioc:Listen`、`+at:ioc:Order=200` | [ReceiptListener.onOrder](internal/observation/receipt.go) | 审计之后执行的类型化方法回调 |
+| `+at:ioc:Profile={dev}` | NewVerboseSink | 开发环境的详细审计实现 |
+| `+at:ioc:ConditionalOnMissingBean:type=AuditSink` | NewConciseSink | 没有其他合格实现时注册默认审计 |
+| `+at:ioc:ConditionalOnProperty:prefix=cafe.features.receipt,name={enabled},havingValue=true` | NewConsolePrinter | 按配置启用取餐单 |
+| `+at:ioc:ConditionalOnBean:type=ReceiptPrinter` | ReceiptListener | 打印实现不存在时排除相应监听器 |
+| `+at:props:ConfigurationProperties:prefix=cafe` | Settings | 生成多级配置绑定代码 |
 
 不启用 dev Profile 时使用简明审计，启用后由详细审计替代。关闭取餐单功能时，打印
 实现和监听器均被排除。`ConditionReport` 记录各定义的候选选择结果。
 审计与打印工厂声明接口返回类型，装饰器必须满足相应接口；默认工厂均返回非 nil 实例。
 
-Bean 条件先于实例构造求值。`primary` 解决单值依赖的候选歧义，不决定条件是否
-成立。监听器实例的 `Ordered` 和 listen 方法上的 `+ioc:order` 决定事件顺序；
+Bean 条件先于实例构造求值。`Primary` 解决单值依赖的候选歧义，不决定条件是否
+成立。监听器实例的 `Ordered` 和 listen 方法上的 `+at:ioc:Order` 决定事件顺序；
 声明级 Bean order 用于集合排序。完整语法及其他机制见
 [注解参考](../../docs/design/docs/annotations.zh.md)。
 

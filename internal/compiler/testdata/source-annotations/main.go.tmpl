@@ -1,0 +1,31 @@
+// +annotation:import:alias=schemas,path="example.org/app/schemas"
+package main
+
+import contract "example.org/app/schemas"
+
+// +at:props:ConfigurationProperties:prefix=""
+// +at:ioc:Component:name=settings
+type Settings struct {
+	Label string
+}
+
+type Foreign interface {
+	// +at:schemas.Audited:label=""
+	Read() contract.Value
+}
+
+type Service struct{}
+
+func (*Service) Read() contract.Value {
+	return 1
+}
+
+// +at:schemas.Audited:label=""
+// +at:ioc:Bean:name=service
+// +at:ioc:Expose=schemas.Service
+// +at:ioc:ConditionalOnMissingBean:type="[]*schemas.Value"
+func New() *Service {
+	return &Service{}
+}
+
+func main() {}

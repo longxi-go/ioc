@@ -30,4 +30,4 @@ nested modules. Their Makefiles select the compilers matching their module
 requirements. No sibling checkout or local `replace` directive is required.
 
 The [quick start](../quick-start.md) introduces the generation workflow; the
-[annotation reference](../annotations.md) defines marker attributes and constraints.
+[annotation reference](../annotations.md) defines annotation attributes and constraints.

@@ -17,10 +17,12 @@ package compiler
 import (
 	"errors"
 	"go/ast"
+
+	core "github.com/longxi-go/gosr/pkg/annotation"
 )
 
 const (
-	missingInjectMarkerMessage                      = "field supplement requires +ioc:inject"
+	missingInjectMarkerMessage                      = "field supplement requires +at:ioc:Inject"
 	contextFieldInjectionMessage                    = "context.Context field injection is unsupported; receive the operation context in constructor or lifecycle parameters"
 	injectionIntoEmbeddedFieldsIsUnsupportedMessage = "injection into embedded fields is unsupported"
 )
@@ -28,12 +30,12 @@ const (
 func (analysis *packageAnalysis) fields(r *recipe, st *ast.StructType) error {
 	pkg := analysis.pkg
 	for _, field := range st.Fields.List {
-		fa, err := readMarkers(pkg.Fset, field.Doc, fieldTarget)
+		fa, err := analysis.reader.read(field.Doc, core.FieldTarget)
 		if err != nil {
 			return at(pkg, field.Pos(), err)
 		}
 		if !fa.flag(markerInject) {
-			if len(fa) > 0 {
+			if !fa.empty() {
 				return at(pkg, field.Pos(), errors.New(missingInjectMarkerMessage))
 			}
 			continue

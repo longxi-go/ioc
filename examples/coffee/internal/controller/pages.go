@@ -28,12 +28,12 @@ import (
 )
 
 // Pages keeps HTML routing and view models outside business logic.
-// +ioc:controller
-// +ioc:http:route=/
+// +at:http:Controller
+// +at:http:Request:path=/
 type Pages struct {
-	// +ioc:inject
+	// +at:ioc:Inject
 	orders *service.Service
-	// +ioc:inject
+	// +at:ioc:Inject
 	view *view.Renderer
 }
 
@@ -46,7 +46,7 @@ func (p *Pages) render(ctx *gin.Context, status int, name string, page view.Page
 	ctx.Data(status, HTMLContentType, body)
 }
 
-// +ioc:http:get=/assets/style.css
+// +at:http:Get=/assets/style.css
 func (*Pages) styles(ctx *gin.Context) {
 	body, err := view.Stylesheet()
 	if err != nil {
@@ -56,7 +56,7 @@ func (*Pages) styles(ctx *gin.Context) {
 	ctx.Data(http.StatusOK, CSSContentType, body)
 }
 
-// +ioc:http:get=/orders/new
+// +at:http:Get=/orders/new
 func (p *Pages) newOrder(ctx *gin.Context) {
 	p.render(ctx, http.StatusOK, view.NewOrder, view.Page{
 		Title: "New order",
@@ -79,7 +79,7 @@ func pagination(query model.Query, offset int) string {
 	return IndexPath + "?" + values.Encode()
 }
 
-// +ioc:http:get=/
+// +at:http:Get=/
 func (p *Pages) list(ctx *gin.Context) {
 	query, err := listQuery(ctx)
 	if err != nil {
@@ -106,7 +106,7 @@ func (p *Pages) list(ctx *gin.Context) {
 	p.render(ctx, http.StatusOK, view.Index, page)
 }
 
-// +ioc:http:get=/orders/:id
+// +at:http:Get=/orders/:id
 func (p *Pages) get(ctx *gin.Context) {
 	id, err := positive(ctx.Param(idParameter))
 	if err != nil {
@@ -140,7 +140,7 @@ func redirect(ctx *gin.Context, order model.Order) {
 	ctx.Redirect(http.StatusSeeOther, fmt.Sprintf(orderLocationFormat, order.ID))
 }
 
-// +ioc:http:post=/orders
+// +at:http:Post=/orders
 func (p *Pages) create(ctx *gin.Context) {
 	input, err := decodeForm(ctx)
 	if err != nil {
@@ -159,7 +159,7 @@ func (p *Pages) create(ctx *gin.Context) {
 	redirect(ctx, order)
 }
 
-// +ioc:http:post=/orders/:id/update
+// +at:http:Post=/orders/:id/update
 func (p *Pages) update(ctx *gin.Context) {
 	input, err := decodeForm(ctx)
 	if err != nil {
@@ -204,7 +204,7 @@ func (p *Pages) transition(ctx *gin.Context, target model.Status) {
 	redirect(ctx, order)
 }
 
-// +ioc:http:post=/orders/:id/delete
+// +at:http:Post=/orders/:id/delete
 func (p *Pages) delete(ctx *gin.Context) {
 	input, err := decodeForm(ctx)
 	if err != nil {

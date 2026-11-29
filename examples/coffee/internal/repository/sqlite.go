@@ -37,9 +37,9 @@ type SQLite struct {
 var _ model.Repository = (*SQLite)(nil)
 
 // NewSQLite requires schema readiness without storing the prerequisite object.
-// +ioc:bean
-// +ioc:expose=model.Repository
-// +ioc:depends-on=databaseMigration
+// +at:ioc:Bean
+// +at:ioc:Expose=model.Repository
+// +at:ioc:DependsOn=databaseMigration
 func NewSQLite(database *infrastructure.Database) *SQLite {
 	return &SQLite{
 		database: database,

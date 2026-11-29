@@ -4,12 +4,12 @@ type Public struct{}
 
 type privateAlias = Public
 
-// +ioc:bean
+// +at:ioc:Bean
 func New() map[string]privateAlias {
 	return nil
 }
 
-// +ioc:bean
+// +at:ioc:Bean
 func Use(map[string]Public) int {
 	return 0
 }

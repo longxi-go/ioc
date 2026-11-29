@@ -19,7 +19,7 @@ type Trace struct {
 	Entries []string
 }
 
-// +ioc:bean
+// +at:ioc:Bean
 func NewTrace() *Trace {
 	return &Trace{}
 }

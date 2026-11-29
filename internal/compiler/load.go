@@ -25,6 +25,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	core "github.com/longxi-go/gosr/pkg/annotation"
+
 	"github.com/longxi-go/gosr/tools/pkg/packageload"
 	"golang.org/x/tools/go/packages"
 )
@@ -215,6 +217,7 @@ func environment(ctx context.Context, dir string) (target, error) {
 // packageLoad specifies one typed source view; overlays and build tags must travel
 // together through initial analysis and generated-source validation.
 type packageLoad struct {
+	Builtins []core.Builtin
 	Dir      string
 	Tags     []string
 	Patterns []string

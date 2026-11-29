@@ -24,19 +24,19 @@ import (
 )
 
 // API adapts JSON requests to the same use cases used by HTML forms.
-// +ioc:controller
-// +ioc:http:route=/api
+// +at:http:Controller
+// +at:http:Request:path=/api
 type API struct {
-	// +ioc:inject:name=orders
+	// +at:ioc:Inject:name=orders
 	orders *service.Service
 }
 
-// +ioc:http:get=/menu
+// +at:http:Get=/menu
 func (*API) menu(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, model.Menu())
 }
 
-// +ioc:http:post=/orders
+// +at:http:Post=/orders
 func (a *API) create(ctx *gin.Context) {
 	var input detailsInput
 	if err := decodeJSON(ctx, &input); err != nil {
@@ -56,7 +56,7 @@ func (a *API) create(ctx *gin.Context) {
 	ctx.JSON(http.StatusCreated, order)
 }
 
-// +ioc:http:get=/orders
+// +at:http:Get=/orders
 func (a *API) list(ctx *gin.Context) {
 	query, err := listQuery(ctx)
 	if err != nil {
@@ -71,7 +71,7 @@ func (a *API) list(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, page)
 }
 
-// +ioc:http:get=/orders/:id
+// +at:http:Get=/orders/:id
 func (a *API) get(ctx *gin.Context) {
 	id, err := positive(ctx.Param(idParameter))
 	if err != nil {
@@ -86,7 +86,7 @@ func (a *API) get(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, order)
 }
 
-// +ioc:http:put=/orders/:id
+// +at:http:Put=/orders/:id
 func (a *API) update(ctx *gin.Context) {
 	var input detailsInput
 	if err := decodeJSON(ctx, &input); err != nil {
@@ -131,7 +131,7 @@ func (a *API) transition(ctx *gin.Context, target model.Status) {
 	ctx.JSON(http.StatusOK, order)
 }
 
-// +ioc:http:delete=/orders/:id
+// +at:http:Delete=/orders/:id
 func (a *API) delete(ctx *gin.Context) {
 	version, err := positive(ctx.Query(versionField))
 	if err != nil {

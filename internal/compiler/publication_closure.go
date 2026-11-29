@@ -32,7 +32,7 @@ func (v *publicationValidation) closure() error {
 			return errors.New(unrecordedIndexImportMessage + imported)
 		}
 	}
-	declared, err := publicationDeclarations(mod.Dir, mod.Path, env, tags)
+	declared, err := publicationDeclarations(mod.Dir, mod.Path, env, tags, v.builtins)
 	if err != nil {
 		return errors.New(err.Error())
 	}

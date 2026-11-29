@@ -4,10 +4,10 @@ type Port interface {
 	Value() string
 }
 
-// +ioc:component
-// +ioc:expose=Port
+// +at:ioc:Component
+// +at:ioc:Expose=Port
 type Local struct {
-	// +ioc:inject
+	// +at:ioc:Inject
 	Port Port
 }
 

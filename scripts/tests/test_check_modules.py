@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 import subprocess
+import shutil
 import sys
 import tempfile
 import unittest
@@ -33,6 +34,27 @@ class CheckoutModulesTests(unittest.TestCase):
     def test_unpublished_checkout_dependency_verifies_without_source_changes(self):
         before = {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
         check_modules.check(self.root, "verify", paths=("adaptors/gin",))
+        after = {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        self.assertEqual(before, after)
+
+    def test_explicit_workspace_includes_external_unpublished_sources(self):
+        dependency = self.root.parent / (self.root.name + " source")
+        dependency.mkdir()
+        self.addCleanup(shutil.rmtree, dependency)
+        (dependency / "go.mod").write_text("module example.org/schema\n\ngo 1.27.0\n")
+        (dependency / "source.go").write_text("package schema\n\nconst Value = 8\n")
+        with (self.nested / "go.mod").open("a") as module:
+            module.write("\nrequire example.org/schema v0.1.0\n")
+        (self.nested / "schema.go").write_text(
+            'package gin\n\nimport "example.org/schema"\n\nvar Schema = schema.Value\n'
+        )
+        workspace = self.root / "local.work"
+        subprocess.run([os.environ.get("GO", "go"), "work", "init", str(self.root), str(self.nested), str(dependency)],
+                       cwd=self.root, env=dict(os.environ, GOWORK="off"), check=True, capture_output=True)
+        (self.root / "go.work").rename(workspace)
+        before = {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        with patch.dict(os.environ, {"GOPROXY": "off"}):
+            check_modules.check(self.root, "compatibility", paths=("adaptors/gin",), workspace=workspace)
         after = {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
         self.assertEqual(before, after)
 

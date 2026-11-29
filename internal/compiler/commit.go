@@ -15,11 +15,11 @@
 package compiler
 
 import (
-	"bytes"
 	"context"
 	"path/filepath"
 
 	fileoutput "github.com/longxi-go/gosr/pkg/codegen/output"
+	sourceannotation "github.com/longxi-go/gosr/tools/pkg/annotation"
 )
 
 // commitOutputs supplies IoC artifact ownership and explicit stale selection;
@@ -42,5 +42,11 @@ func commitOutputs(ctx context.Context, outputs, overlay map[string][]byte) erro
 }
 
 func ownsOutput(path string, current []byte) bool {
-	return filepath.Ext(path) != goSourceExtension || bytes.HasPrefix(current, []byte(generatedHeader))
+	if filepath.Ext(path) != goSourceExtension {
+		return true
+	}
+	if filepath.Base(path) == annotationDependencyFileName {
+		return sourceannotation.DependencyGenerator.Owns(current)
+	}
+	return generatorID.Owns(current)
 }

@@ -3,6 +3,7 @@
 GO ?= go
 UV ?= uv
 GOLANGCI_LINT ?= golangci-lint
+RACE_TEST_TIMEOUT ?= 20m
 TAG ?=
 MODULE ?= root
 REPOSITORY ?= longxi-go/ioc
@@ -38,7 +39,7 @@ help:
 	  '  check-format      Check shared Go layout without writes' \
 	  '  test-format       Test shared layout, ownership and failures' \
 	  '  test              Run all tests with statement coverage' \
-	  '  race              Run shuffled race tests' \
+	  '  race              Run shuffled race tests (RACE_TEST_TIMEOUT=20m per package)' \
 	  '  vet               Run go vet' \
 	  '  lint              Run golangci-lint (must be installed)' \
 	  '  verify-mod        Check module dependency tidiness' \
@@ -77,14 +78,13 @@ test-format:
 test:
 	$(GO) test -cover ./...
 race:
-	$(GO) test -race -shuffle=on ./...
+	$(GO) test -race -timeout=$(RACE_TEST_TIMEOUT) -shuffle=on ./...
 vet:
 	$(GO) vet ./...
 lint:
 	$(GOLANGCI_LINT) run --timeout=10m
 verify-mod:
-	$(GO) mod tidy -diff
-	$(GO) mod verify
+	python3 scripts/workspace_modules.py $(if $(strip $(WORKSPACE)),--workspace "$(abspath $(WORKSPACE))",)
 generate:
 	$(GO) run ./cmd/ioctl generate --entry ./examples/hello --roots ./examples/hello/...
 	$(GO) run ./cmd/ioctl generate --entry ./examples/events --roots ./examples/events/...
@@ -107,7 +107,7 @@ preflight-release: validate-release verify-mod
 	python3 scripts/release.py --tag "$(TAG)" --module "$(MODULE)" --check-github --repository "$(REPOSITORY)"
 
 check-adapters: verify-environment
-	python3 scripts/check_modules.py
+	python3 scripts/check_modules.py $(if $(strip $(WORKSPACE)),--workspace "$(abspath $(WORKSPACE))",)
 
 check: check-license-headers check-format test-format verify-mod vet test race lint check-generated test-scripts
 build:

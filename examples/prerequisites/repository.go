@@ -26,8 +26,8 @@ type Repository struct {
 
 // NewRepository verifies that a named prerequisite completed Init first.
 //
-// +ioc:bean
-// +ioc:depends-on=databaseMigration
+// +at:ioc:Bean
+// +at:ioc:DependsOn=databaseMigration
 func NewRepository(trace *Trace) (*Repository, error) {
 	if !slices.Equal(trace.Entries, []string{"migration initialized"}) {
 		return nil, fmt.Errorf("migration has not completed: %v", trace.Entries)

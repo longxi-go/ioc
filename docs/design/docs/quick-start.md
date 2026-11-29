@@ -30,7 +30,7 @@ import (
     "github.com/longxi-go/ioc"
 )
 
-// +ioc:component
+// +at:ioc:Component
 type Greeter struct{}
 
 func (*Greeter) Message() string {
@@ -87,9 +87,9 @@ cleanup Context. Do not retain callback contexts or inject Context fields.
 
 ## Constructor and field injection
 
-Use `+ioc:bean` on a constructor or `+ioc:component` on a struct. Parameters and
+Use `+at:ioc:Bean` on a constructor or `+at:ioc:Component` on a struct. Parameters and
 injected fields declare dependency contracts through Go types. Explicitly expose
-interfaces with `+ioc:expose`; implementing an interface does not register it
+interfaces with `+at:ioc:Expose`; implementing an interface does not register it
 automatically. Names, qualifiers and primary resolve multiple candidates.
 A factory receives injected parameters; its result does not receive a separate
 field-injection pass. A component is allocated directly and receives only its

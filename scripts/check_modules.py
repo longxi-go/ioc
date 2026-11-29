@@ -9,6 +9,7 @@ import tempfile
 
 from go_environment import verification_environment
 from go_module import read_module
+from workspace_modules import workspace_sources
 
 MODULE_DIRECTORIES = ("adaptors/gin", "examples/gin", "examples/coffee")
 GENERATED_MODULE_DIRECTORIES = ("examples/gin", "examples/coffee")
@@ -37,11 +38,13 @@ def external_checksums(path: Path, modules: set[str]) -> list[str]:
             if line.strip() and line.split()[0] not in modules]
 
 
-def check(root: Path, mode: str, *, paths: tuple[str, ...] = MODULE_DIRECTORIES) -> None:
+def check(root: Path, mode: str, *, paths: tuple[str, ...] = MODULE_DIRECTORIES,
+          workspace: Path | None = None) -> None:
     """Use local replacements only in the copy; original modules remain immutable."""
     env = verification_environment()
     root = root.resolve()
     go = env.get("GO", "go")
+    sources = workspace_sources(workspace, env) if workspace else {}
     selected = ("",) + paths
     names = {}
     for relative in selected:
@@ -52,19 +55,30 @@ def check(root: Path, mode: str, *, paths: tuple[str, ...] = MODULE_DIRECTORIES)
     with tempfile.TemporaryDirectory(prefix="ioc-check-modules-") as temporary:
         source = Path(temporary) / "source"
         shutil.copytree(root, source, ignore=shutil.ignore_patterns(*COPY_EXCLUSIONS), symlinks=True)
+        targets = dict(sources)
+        for relative, name in names.items():
+            if workspace and sources.get(name) != (root / relative).resolve():
+                raise ValueError(f"Module must be selected by the workspace: {root / relative}")
+            targets[name] = source / relative
         for relative in selected:
             directory = source / relative
-            for target, name in names.items():
-                if target != relative:
-                    run([go, "mod", "edit", f"-replace={name}={source / target}"], directory, env)
+            arguments = [f"-replace={name}={target}" for name, target in sorted(targets.items())
+                         if name != names[relative]]
+            if arguments:
+                run([go, "mod", "edit", *arguments], directory, env)
+        private_workspace = None
+        if workspace:
+            run([go, "work", "init", *(str(path) for path in targets.values())], Path(temporary), env)
+            private_workspace = Path(temporary) / "go.work"
+            env = dict(env, IOC_TEST_WORKSPACE=str(private_workspace))
         for relative in paths:
             directory = source / relative
             before = metadata_without_replacements(directory / "go.mod")
-            checksums = external_checksums(directory / "go.sum", set(names.values()))
+            checksums = external_checksums(directory / "go.sum", set(targets))
             run([go, "mod", "tidy"], directory, env)
             if metadata_without_replacements(directory / "go.mod") != before:
                 raise ValueError(f"{relative}/go.mod is not tidy against checkout dependencies")
-            if external_checksums(directory / "go.sum", set(names.values())) != checksums:
+            if external_checksums(directory / "go.sum", set(targets)) != checksums:
                 raise ValueError(f"{relative}/go.sum is not tidy against checkout dependencies")
             # Tidy may leave ordering untouched when the checksum set is unchanged.
             run([go, "mod", "tidy", "-diff"], directory, env)
@@ -78,16 +92,17 @@ def check(root: Path, mode: str, *, paths: tuple[str, ...] = MODULE_DIRECTORIES)
                 linter = env.get("GOLANGCI_LINT", "golangci-lint")
                 run([linter, "run", "--config", str(source / ".golangci.yml"), "--timeout=10m"], directory, env)
                 if relative in GENERATED_MODULE_DIRECTORIES:
-                    run(["make", "check-generated"], directory, env)
+                    run(["make", "check-generated", *([f"WORKSPACE={private_workspace}"] if private_workspace else [])], directory, env)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--mode", choices=("verify", "compatibility", "quality"), default="quality")
+    parser.add_argument("--workspace", type=Path, help="Select local dependency source modules explicitly")
     args = parser.parse_args()
     try:
-        check(args.root, args.mode)
+        check(args.root, args.mode, workspace=args.workspace)
     except (ValueError, OSError, subprocess.SubprocessError) as error:
         parser.error(str(error))
 

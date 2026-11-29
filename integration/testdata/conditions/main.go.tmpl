@@ -8,15 +8,15 @@ import (
 	app "github.com/longxi-go/ioc/pkg/context"
 )
 
-// +ioc:bean:name=selected
-// +ioc:conditional:on-property:name=mode,havingValue="user"
+// +at:ioc:Bean:name=selected
+// +at:ioc:ConditionalOnProperty:name={mode},havingValue="user"
 func User() string {
 	fmt.Println("create user")
 	return "user"
 }
 
-// +ioc:bean:name=selected
-// +ioc:conditional:on-missing-bean:type=string
+// +at:ioc:Bean:name=selected
+// +at:ioc:ConditionalOnMissingBean:type=string
 func Fallback() string {
 	fmt.Println("create fallback")
 	return "fallback"

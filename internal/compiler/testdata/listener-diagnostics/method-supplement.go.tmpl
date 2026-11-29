@@ -12,11 +12,11 @@ type E struct {
 
 var _ context.Context
 
-// +ioc:component
+// +at:ioc:Component
 type A struct{}
 
-// +ioc:listen
-// +ioc:scope=singleton
+// +at:ioc:Listen
+// +at:ioc:Scope=singleton
 func (*A) Observe(context.Context, E) error {
 	return nil
 }

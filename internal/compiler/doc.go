@@ -20,8 +20,9 @@
 // metadata describes the exact adapter bytes that will be written.
 // Shared codegen packages own imports, artifact snapshots, diagnostic causes,
 // strict templates and filesystem commit. The separate gosr/tools module owns
-// copied package-loading inputs and controller-tools comment adaptation.
-// Domain schemas, models and module/discovery policy remain in this package.
+// copied package-loading inputs and source annotation compilation. Gosr owns
+// portable schemas; HTTP schemas belong to pkg/annotation/http. Domain models,
+// graph policy and module isolation remain in this package.
 // Dependency syntax has a finite grammar; named condition attributes resolve
 // source-scoped types before emitting independent existence predicates.
 package compiler

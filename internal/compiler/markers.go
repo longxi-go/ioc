@@ -15,143 +15,90 @@
 package compiler
 
 import (
-	"fmt"
+	"context"
 	"go/ast"
 	"go/token"
-	"strings"
 
+	core "github.com/longxi-go/gosr/pkg/annotation"
+	httpannotation "github.com/longxi-go/gosr/pkg/annotation/http"
+	portable "github.com/longxi-go/gosr/pkg/annotation/ioc"
 	sourceannotation "github.com/longxi-go/gosr/tools/pkg/annotation"
-	"github.com/longxi-go/ioc/internal/httpcompiler"
-
-	"sigs.k8s.io/controller-tools/pkg/markers"
+	"golang.org/x/tools/go/packages"
 )
 
 const (
-	blankValueFormat = "%s: blank value"
+	portableAnnotations = portable.PackagePath
+	httpAnnotations     = httpannotation.PackagePath
 )
 
-type markerTarget uint8
-
-const (
-	declarationTarget markerTarget = iota
-	fieldTarget
-)
-
-type parameterMarker struct {
-	Parameter  string
-	Name       string   `marker:",optional"`
-	Qualifiers []string `marker:",optional"`
+// markerReader binds each comment to its actual file reference scope. The source
+// compiler validates foreign definitions too; this adapter selects only IoC data.
+type markerReader struct {
+	compiler *sourceannotation.SourceCompiler
+	files    map[*token.File]*sourceannotation.SourceFile
+	fset     *token.FileSet
 }
 
-type registrationMarker struct {
-	Name    *string  `marker:",optional"`
-	Aliases []string `marker:",optional"`
-}
-
-type injectionMarker struct {
-	Name       *string  `marker:",optional"`
-	Qualifiers []string `marker:",optional"`
-}
-
-type propertyMarker struct {
-	Prefix         string   `marker:"prefix,optional"`
-	Name           []string `marker:"name"`
-	HavingValue    *string  `marker:"havingValue,optional"`
-	MatchIfMissing bool     `marker:"matchIfMissing,optional"`
-}
-
-type annotation map[string][]any
-
-func (a annotation) flag(key string) bool {
-	return len(a[key]) != 0
-}
-
-func (a annotation) one(key string) string {
-	if len(a[key]) == 0 {
-		return ""
+func newMarkerReader(compiler *sourceannotation.SourceCompiler, pkg *packages.Package) (*markerReader, error) {
+	reader := &markerReader{
+		compiler: compiler,
+		files:    map[*token.File]*sourceannotation.SourceFile{},
+		fset:     pkg.Fset,
 	}
-	v, _ := a[key][0].(string)
-	return v
-}
-
-func (a annotation) strings(key string) []string {
-	var values []string
-	for _, value := range a[key] {
-		values = append(values, value.(string))
-	}
-	return values
-}
-
-// Registry has no function target. The explicit adapter applies declaration
-// markers to FuncDecl doc groups while retaining controller-tools validation.
-func readMarkers(fs *token.FileSet, group *ast.CommentGroup, target markerTarget) (annotation, error) {
-	definitions := map[string]any{
-		markerParam:         parameterMarker{},
-		markerBean:          registrationMarker{},
-		markerComponent:     registrationMarker{},
-		markerScope:         "",
-		markerQualifier:     "",
-		markerExpose:        "",
-		markerPrimary:       struct{}{},
-		markerLazy:          struct{}{},
-		markerOnProperty:    propertyMarker{},
-		markerProfile:       []string{},
-		markerOnMissingBean: conditionalMarker{},
-		markerOnBean:        conditionalMarker{},
-		markerOrder:         0,
-		markerDependsOn:     "",
-	}
-	definitions[httpcompiler.Controller] = registrationMarker{}
-	definitions[httpcompiler.Marker] = httpcompiler.MarkerValue{}
-	for name := range httpcompiler.Shortcuts() {
-		definitions[name] = ""
-	}
-	group = normalizeHTTPComment(group)
-	definitions[markerListener] = struct{}{}
-	definitions[markerListen] = struct{}{}
-	kind := markers.DescribesType
-	if target == fieldTarget {
-		kind = markers.DescribesField
-		definitions = map[string]any{
-			markerInject: injectionMarker{},
+	for _, file := range pkg.Syntax {
+		source, err := compiler.File(pkg.Fset, file)
+		if err != nil {
+			return nil, err
 		}
+		reader.files[pkg.Fset.File(file.Pos())] = source
 	}
-	schemas := make([]sourceannotation.Definition, 0, len(definitions))
-	for name, sample := range definitions {
-		schemas = append(schemas, sourceannotation.Definition{
-			Name:       markerNamespace + name,
-			Target:     kind,
-			Sample:     sample,
-			Repeatable: repeatableMarker(name),
-		})
-	}
-	registry, err := sourceannotation.New(annotationPrefix, schemas)
-	if err != nil {
-		return nil, err
-	}
-	parsed, err := registry.Parse(fs, group, kind)
-	if err != nil {
-		return nil, err
-	}
-	result := annotation{}
-	for _, value := range parsed {
-		if text, ok := value.Value.(string); ok && strings.TrimSpace(text) == "" {
-			return nil, fmt.Errorf(blankValueFormat, value.Raw)
-		}
-		name := strings.TrimPrefix(value.Name, markerNamespace)
-		result[name] = append(result[name], value.Value)
-	}
-	if err := normalizeMarkers(result); err != nil {
-		return nil, err
-	}
-	return result, nil
+	return reader, nil
 }
 
-func repeatableMarker(name string) bool {
-	switch name {
-	case markerParam, markerQualifier, markerExpose, markerOnProperty, markerOnMissingBean, markerOnBean, markerDependsOn:
-		return true
+func newAnnotationCompiler(ctx context.Context, input packageLoad) (*sourceannotation.SourceCompiler, error) {
+	cfg := packageConfig(ctx, input)
+	return sourceannotation.NewSourceCompiler(ctx, sourceannotation.SourceOptions{
+		Builtins:         input.Builtins,
+		RejectedPrefixes: []string{legacyAnnotationPrefix, legacyPropertiesPrefix},
+		Dir:              input.Dir,
+		Env:              cfg.Env,
+		BuildFlags:       cfg.BuildFlags,
+		Overlay:          input.Overlay,
+	})
+}
+
+func (reader *markerReader) read(group *ast.CommentGroup, target core.Target) (annotation, error) {
+	if group == nil {
+		return annotation{}, nil
+	}
+
+	file := reader.files[reader.fset.File(group.Pos())]
+	if file == nil {
+		return annotation{}, nil
+	}
+	usages, err := file.Parse(group, target)
+	if err != nil {
+		return annotation{}, err
+	}
+	result, err := decodeAnnotations(usages)
+	result.source = file
+	return result, err
+}
+
+func functionAnnotationTarget(function *ast.FuncDecl) core.Target {
+	if function.Recv != nil {
+		return core.MethodTarget
+	}
+	return core.FunctionTarget
+}
+
+func typeAnnotationTarget(spec *ast.TypeSpec) core.Target {
+	switch spec.Type.(type) {
+	case *ast.StructType:
+		return core.StructTarget
+	case *ast.InterfaceType:
+		return core.InterfaceTarget
 	default:
-		return false
+		return ""
 	}
 }

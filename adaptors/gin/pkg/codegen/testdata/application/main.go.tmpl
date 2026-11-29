@@ -11,9 +11,9 @@ import (
 
 var created, destroyed atomic.Int64
 
-// +ioc:controller:name=controller
-// +ioc:scope=request
-// +ioc:http:route=/api/
+// +at:http:Controller:name=controller
+// +at:ioc:Scope=request
+// +at:http:Request:path=/api/
 type controller struct {
 	count int
 }
@@ -28,38 +28,38 @@ func (c *controller) Destroy(context.Context) error {
 	return nil
 }
 
-// +ioc:http:get=/item/
+// +at:http:Get=/item/
 func (c *controller) private(g *gin.Context) {
 	c.count++
 	g.String(200, fmt.Sprint(c.count))
 }
 
-// +ioc:http:post=/post
+// +at:http:Post=/post
 func (c *controller) post(g *gin.Context) {
 	g.Status(201)
 }
 
-// +ioc:http:put=/put
+// +at:http:Put=/put
 func put(g *gin.Context) {
 	g.Status(202)
 }
 
-// +ioc:http:patch=/patch
+// +at:http:Patch=/patch
 func patch(g *gin.Context) {
 	g.Status(203)
 }
 
-// +ioc:http:delete=/delete
+// +at:http:Delete=/delete
 func del(g *gin.Context) {
 	g.Status(204)
 }
 
-// +ioc:http:head=/head
+// +at:http:Head=/head
 func head(g *gin.Context) {
 	g.Status(205)
 }
 
-// +ioc:http:route:method=OPTIONS,path=/options
+// +at:http:Request:method=OPTIONS,path=/options
 func options(g *gin.Context) {
 	g.Status(206)
 }
@@ -68,45 +68,45 @@ func main() {
 	_ = IOCGinRoutes()
 }
 
-// +ioc:http:get=/value
+// +at:http:Get=/value
 func (c controller) value(g *gin.Context) {
 	g.String(200, "value")
 }
 
-// +ioc:controller
-// +ioc:profile=excluded
+// +at:http:Controller
+// +at:ioc:Profile={excluded}
 type excluded struct{}
 
-// +ioc:http:get=/api/item/
+// +at:http:Get=/api/item/
 func (*excluded) same(g *gin.Context) {
 	g.Status(500)
 }
 
-// +ioc:controller
-// +ioc:profile=collision
+// +at:http:Controller
+// +at:ioc:Profile={collision}
 type conflict struct{}
 
-// +ioc:http:get=/api/item/
+// +at:http:Get=/api/item/
 func (*conflict) same(g *gin.Context) {
 	g.Status(500)
 }
 
-// +ioc:http:get="/params/:id"
+// +at:http:Get="/params/:id"
 func param(g *gin.Context) {
 	g.String(200, g.Param("id"))
 }
 
-// +ioc:http:get=/files/*tail
+// +at:http:Get=/files/*tail
 func files(g *gin.Context) {
 	g.String(200, g.Param("tail"))
 }
 
-// +ioc:http:route:method=TRACE,path=/trace
+// +at:http:Request:method=TRACE,path=/trace
 func trace(g *gin.Context) {
 	g.Status(207)
 }
 
-// +ioc:http:route:method=PURGE,path=/purge
+// +at:http:Request:method=PURGE,path=/purge
 func purge(g *gin.Context) {
 	g.Status(208)
 }

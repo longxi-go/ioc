@@ -29,7 +29,7 @@ import (
     "github.com/longxi-go/ioc"
 )
 
-// +ioc:component
+// +at:ioc:Component
 type Greeter struct{}
 
 func (*Greeter) Message() string {
@@ -83,8 +83,8 @@ Init 和 Start 接收操作 Context，Stop 和 Destroy 接收容器的清理 Con
 
 ## 构造函数与字段注入
 
-在构造函数使用 `+ioc:bean`，在结构体使用 `+ioc:component`。参数与被注入字段
-通过 Go 类型声明依赖契约。用 `+ioc:expose` 显式暴露接口，仅实现接口不会自动
+在构造函数使用 `+at:ioc:Bean`，在结构体使用 `+at:ioc:Component`。参数与被注入字段
+通过 Go 类型声明依赖契约。用 `+at:ioc:Expose` 显式暴露接口，仅实现接口不会自动
 注册。名称、限定符和主候选用于消除多个候选的歧义。
 工厂接收注入参数，返回值不会再经过独立字段注入；组件直接分配实例，只注入标注
 字段。详见[注入模型](architecture.md#injection-model)和[完整注解参考](annotations.md)。

@@ -27,8 +27,8 @@ func (r *receiver) OnEvent(context.Context, Placed) error {
 
 var instance = &receiver{}
 
-// +ioc:bean:name=receiver
-// +ioc:listener
+// +at:ioc:Bean:name=receiver
+// +at:ioc:Listener
 func NewReceiver() Receiver {
 	return instance
 }

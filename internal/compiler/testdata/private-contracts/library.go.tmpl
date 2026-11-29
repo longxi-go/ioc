@@ -4,8 +4,8 @@ type Public interface {
 	Value() string
 }
 
-// +ioc:component
-// +ioc:expose=Public
+// +at:ioc:Component
+// +at:ioc:Expose=Public
 type privateService struct{}
 
 func (*privateService) Value() string {

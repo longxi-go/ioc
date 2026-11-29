@@ -20,15 +20,15 @@ import (
 )
 
 // NewApplicationLogger is the primary logger; qualified loggers remain selectable.
-// +ioc:bean:name=applicationLogger,aliases={defaultLogger}
-// +ioc:primary
+// +at:ioc:Bean:name=applicationLogger,aliases={defaultLogger}
+// +at:ioc:Primary
 func NewApplicationLogger() *slog.Logger {
 	return slog.New(slog.NewTextHandler(os.Stderr, nil))
 }
 
 // NewAuditLogger provides a separately selectable audit channel.
-// +ioc:bean:name=auditLogger
-// +ioc:qualifier=audit
+// +at:ioc:Bean:name=auditLogger
+// +at:ioc:Qualifier=audit
 func NewAuditLogger() *slog.Logger {
 	return slog.New(slog.NewTextHandler(os.Stderr, nil)).With("channel", "audit")
 }

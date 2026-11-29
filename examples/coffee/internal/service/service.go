@@ -37,7 +37,7 @@ type Service struct {
 }
 
 // New uses ordinary constructor injection; business methods never locate Beans.
-// +ioc:bean:name=orderService,aliases={orders}
+// +at:ioc:Bean:name=orderService,aliases={orders}
 func New(
 	repository model.Repository,
 	publisher event.Publisher,

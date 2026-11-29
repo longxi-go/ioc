@@ -17,6 +17,8 @@ package compiler
 import (
 	"context"
 	"fmt"
+
+	core "github.com/longxi-go/gosr/pkg/annotation"
 )
 
 const (
@@ -40,6 +42,7 @@ func adapterSemantics(model *packageModel) (string, error) {
 // published modules. Re-analysis checks selected types and the adapter's build
 // constraints; raw GOOS/CGO/tag equality alone cannot establish compatibility.
 type publicationBuild struct {
+	Builtins []core.Builtin
 	Dir      string
 	Tags     []string
 	Module   module
@@ -65,6 +68,14 @@ func validatePublicationBuild(ctx context.Context, request publicationBuild) err
 	if err != nil {
 		return fmt.Errorf(moduleIncompatibleBuildVariantFormat, mod.Path, err)
 	}
+	annotations, err := newAnnotationCompiler(ctx, packageLoad{
+		Builtins: request.Builtins,
+		Dir:      request.Dir,
+		Tags:     request.Tags,
+	})
+	if err != nil {
+		return err
+	}
 	expected := make(map[string]publishedPackage, len(manifest.Packages))
 	for _, pkg := range manifest.Packages {
 		expected[pkg.Path] = pkg
@@ -74,7 +85,7 @@ func validatePublicationBuild(ctx context.Context, request publicationBuild) err
 		if !exists {
 			continue
 		}
-		model, err := analyze(pkg)
+		model, err := analyze(pkg, annotations)
 		if err != nil {
 			return fmt.Errorf(moduleIncompatibleBuildVariantFormat, mod.Path, err)
 		}
@@ -90,6 +101,13 @@ func validatePublicationBuild(ctx context.Context, request publicationBuild) err
 			return fmt.Errorf(staleBuildVariantFormat, mod.Path, pkg.PkgPath)
 		}
 		delete(expected, pkg.PkgPath)
+	}
+	if err := validateAnnotationSources(ctx, manifest.AnnotationSources, packageLoad{
+		Builtins: request.Builtins,
+		Dir:      request.Dir,
+		Tags:     request.Tags,
+	}); err != nil {
+		return err
 	}
 	if len(expected) > 0 {
 		return fmt.Errorf(missingBuildVariantPackageFormat, mod.Path)

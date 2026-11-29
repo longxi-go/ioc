@@ -23,7 +23,7 @@ import (
 )
 
 const (
-	missingBeanMarkerMessage                          = "supplement requires +ioc:bean"
+	missingBeanMarkerMessage                          = "supplement requires +at:ioc:Bean"
 	componentMarkerRequiresAStructMessage             = "component marker requires a struct"
 	factoryResultMustBeTOrTErrorMessage               = "factory result must be T or (T,error)"
 	listenOnlyAcceptsAnOptionalOrderSupplementMessage = "listen only accepts an optional order supplement"
@@ -34,7 +34,7 @@ const (
 
 func (analysis *packageAnalysis) function(d *ast.FuncDecl) error {
 	pkg := analysis.pkg
-	a, err := readMarkers(pkg.Fset, d.Doc, declarationTarget)
+	a, err := analysis.reader.read(d.Doc, functionAnnotationTarget(d))
 	if err != nil {
 		return at(pkg, d.Pos(), err)
 	}
@@ -51,7 +51,7 @@ func (analysis *packageAnalysis) function(d *ast.FuncDecl) error {
 		if d.Recv == nil {
 			return at(pkg, d.Pos(), errors.New(listenRequiresAReceiverMethodMessage))
 		}
-		for key := range a {
+		for key := range a.present {
 			if key != markerListen && key != markerOrder {
 				return at(pkg, d.Pos(), errors.New(listenOnlyAcceptsAnOptionalOrderSupplementMessage))
 			}
@@ -59,7 +59,7 @@ func (analysis *packageAnalysis) function(d *ast.FuncDecl) error {
 		return nil
 	}
 	if !a.flag(markerBean) {
-		if len(a) > 0 {
+		if !a.empty() {
 			return at(pkg, d.Pos(), errors.New(missingBeanMarkerMessage))
 		}
 		return nil

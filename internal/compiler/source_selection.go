@@ -15,7 +15,6 @@
 package compiler
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"fmt"
 	"go/build/constraint"
@@ -25,6 +24,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	sourceannotation "github.com/longxi-go/gosr/tools/pkg/annotation"
 
 	"golang.org/x/tools/go/packages"
 )
@@ -64,18 +65,30 @@ func ownedOverlay(root string) (map[string][]byte, error) {
 		if ignoredGoFilename(d.Name()) || !strings.HasSuffix(path, goSourceExtension) {
 			return nil
 		}
+		if d.Name() == annotationDependencyFileName {
+			// Shared imports are not IoC-owned stale outputs. Reject special
+			// destinations before Go discovery can open a pipe or follow a link.
+			info, err := d.Info()
+			if err != nil {
+				return err
+			}
+			if !info.Mode().IsRegular() {
+				return fmt.Errorf(annotationOutputNotRegularFormat, path)
+			}
+			return nil
+		}
 		b, err := os.ReadFile(path)
 		if err != nil {
 			return err
 		}
-		if !bytes.HasPrefix(b, []byte(generatedHeader)) {
+		if !generatedSource(b) {
 			return nil
 		}
 		f, err := parser.ParseFile(token.NewFileSet(), path, b, parser.PackageClauseOnly)
 		if err != nil {
 			return err
 		}
-		result[path] = []byte(packageClausePrefix + f.Name.Name + sourceLineSeparator)
+		result[path] = []byte(generatedHeader + packageClausePrefix + f.Name.Name + sourceLineSeparator)
 		return nil
 	})
 	return result, err
@@ -103,7 +116,7 @@ func sourceHashes(pkg *packages.Package) (map[string]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		if bytes.HasPrefix(b, []byte(generatedHeader)) {
+		if generatedSource(b) {
 			continue
 		}
 		result[entry.Name()] = digest(b)
@@ -132,7 +145,7 @@ func buildConstraint(pkg *packages.Package) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		if bytes.HasPrefix(b, []byte(generatedHeader)) {
+		if generatedSource(b) {
 			continue
 		}
 		expression := ""
@@ -177,4 +190,8 @@ func buildConstraint(pkg *packages.Package) (string, error) {
 	}
 	sort.Strings(terms)
 	return strings.Join(terms, buildConstraintConjunction), nil
+}
+
+func generatedSource(data []byte) bool {
+	return generatorID.Owns(data) || sourceannotation.DependencyGenerator.Owns(data)
 }

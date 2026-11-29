@@ -1,7 +1,7 @@
 # ioc Gin adapter
 
 Native Gin routing for statically generated ioc controllers. This independently
-versioned module requires Go 1.27, Gin 1.12 and ioc v0.2.0. Root ioc remains
+versioned module requires Go 1.27, Gin 1.12 and ioc v0.3.0. Root ioc remains
 independent of Gin. [简体中文](README.zh_CN.md).
 
 ```mermaid
@@ -19,8 +19,8 @@ flowchart LR
 Install the generator and add the runtime dependency:
 
 ```sh
-go install github.com/longxi-go/ioc/adaptors/gin/cmd/ginctl@v0.2.0
-go get github.com/longxi-go/ioc/adaptors/gin/pkg/router@v0.2.0
+go install github.com/longxi-go/ioc/adaptors/gin/cmd/ginctl@v0.3.0
+go get github.com/longxi-go/ioc/adaptors/gin/pkg/router@v0.3.0
 ginctl generate --entry ./cmd/app --roots ./internal/...
 ginctl check --entry ./cmd/app --roots ./internal/...
 ```
@@ -34,11 +34,12 @@ unsupported and `--library` with routes returns an error. Core `ioctl` rejects
 HTTP endpoints unless an HTTP backend is explicitly composed.
 
 ```go
-// +ioc:controller:name=health
-// +ioc:http:route=/api/
+
+// +at:http:Controller:name=health
+// +at:http:Request:path=/api/
 type healthController struct{}
 
-// +ioc:http:get=/healthz
+// +at:http:Get=/healthz
 func (*healthController) health(c *gin.Context) {
     c.Status(http.StatusNoContent)
 }
@@ -48,7 +49,7 @@ Handlers must accept exactly `*gin.Context`, return nothing and be nonvariadic.
 Private methods and standalone annotated functions work because generation occurs
 inside the declaring package. Only annotated methods are exposed. Method paths
 join the controller base at slash boundaries; trailing slashes remain significant.
-Canonical `+ioc:http:route:method=GET,path=/healthz` equals the shortcut above.
+Canonical `+at:http:Request:method=GET,path=/healthz` equals the shortcut above.
 Shortcuts cover GET, POST, PUT, PATCH, DELETE, HEAD and OPTIONS. Canonical routes
 also accept native Gin uppercase alphabetic methods such as TRACE or PURGE.
 
@@ -88,4 +89,4 @@ race detection and lint. Formatting uses the pinned golayout dependency. Tests
 compile consumer modules and exercise HTTP responses through generated routes.
 
 See the [HTTP guide](https://longxi-go.github.io/ioc/http/) and
-[v0.2.0 release notes](docs/releases/v0.2.0.md).
+[v0.3.0 release notes](docs/releases/v0.3.0.md).

@@ -10,22 +10,22 @@ type Port interface {
 	Value() string
 }
 
-// +ioc:component
-// +ioc:primary
-// +ioc:expose=Port
+// +at:ioc:Component
+// +at:ioc:Primary
+// +at:ioc:Expose=Port
 type Service struct{}
 
 func (*Service) Value() string {
 	return "ok"
 }
 
-// +ioc:component
+// +at:ioc:Component
 type Consumer struct {
-	// +ioc:inject
+	// +at:ioc:Inject
 	port Port
-	// +ioc:inject
+	// +at:ioc:Inject
 	maybe gs.Optional[Port]
-	// +ioc:inject
+	// +at:ioc:Inject
 	later gs.Provider[[]Port]
 }
 

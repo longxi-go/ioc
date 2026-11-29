@@ -2,10 +2,10 @@ package main
 
 import gs "github.com/longxi-go/gosr/pkg/ioc"
 
-// +ioc:component
+// +at:ioc:Component
 type Service struct{}
 
-// +ioc:bean
+// +at:ioc:Bean
 func New(value gs.Optional[gs.Provider[*Service]]) int {
 	return 0
 }

@@ -11,6 +11,7 @@ preflight requires an authenticated GitHub CLI.
 | `golayout.py` | Resolve the declared golayout module and delegate formatting, file selection and source notices to its shared scripts | `setup`, `format`, `check-format`, `test-format`, `license-headers`, `check-license-headers` |
 | `check_modules.py` | Check nested Gin and application modules in an isolated checkout copy, using temporary local replacements without changing source metadata | `check-adapters` |
 | `go_environment.py` | Reject process and persistent `GOFLAGS` that can substitute the checked dependency graph | `verify-environment` |
+| `workspace_modules.py` | Check module metadata and checksums using published dependencies or explicitly selected source modules in a temporary modfile | `verify-mod` |
 | `go_module.py` | Parse module declarations using Go without resolving dependencies | Imported helper |
 | `release.py` | Validate stable root/adapter tags, module identity, published dependency candidates and maintained notes; optionally read Pages settings and upstream Releases | `validate-release`, `preflight-release` |
 | `publish_release.py` | Verify the tag commit, create or reuse matching release content, and guard Pages against moved tags and superseded releases | Release and Docs Pages workflows |
@@ -21,6 +22,18 @@ executable; proxy and checksum configuration are retained. The formatter languag
 comes from this module's Go directive. The formatter adapter checks its dependency
 graph with `-mod=readonly` before delegation; missing checksums fail without
 rewriting `go.mod` or `go.sum`. There is no sibling repository requirement.
+
+For local source development, use `make check WORKSPACE=/absolute/path/to/go.work`.
+The workspace must select the checked module and each local dependency. Module
+verification maps those selections in a disposable modfile, compares dependency
+requirements and external checksums, then removes the temporary files. Existing
+checksums for selected local modules are retained because those module archives
+are not used in source mode. The workspace and tracked module metadata remain
+unchanged. Workspace and selected-module `replace` directives are rejected; use
+explicit workspace `use` entries.
+`workspace_modules.py --workspace /absolute/path/to/go.work --write` updates
+requirements and checksums without persisting local replacements. Default checks
+continue to use the published dependency graph.
 
 `make test-scripts` runs isolated unit tests, including real Go module parsing,
 missing-checksum and persistent-flag regressions. Controlled subprocess/API

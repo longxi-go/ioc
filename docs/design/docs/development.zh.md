@@ -24,6 +24,10 @@ make check
 测试和可运行示例。生成器修改需要编译/运行集成验证，包括库发布和消费方组合，
 不能只比较输出字符串。
 
+`make race` 将每个包的超时设为 20 分钟。使用
+`make race RACE_TEST_TIMEOUT=30m` 可调整时限，`make check` 也接受同一变量。
+超时覆盖该包整组 race 测试的执行时间，包括编译器 fixture。
+
 Go 源码声明以 `codequality/HEADER` 为准。`make license-headers` 更新本仓库维护的源码；
 `make check-license-headers` 只读检查。应用产物使用其自身可选声明模板，而非 ioc
 的版权所有者。
@@ -34,7 +38,8 @@ Go 源码声明以 `codequality/HEADER` 为准。`make license-headers` 更新�
 go.work：
 
 ```sh
-go work init ./golayout ./gosr ./gosr/tools ./nemo ./ioc
+go work init ./golayout ./gosr ./gosr/tools ./nemo ./ioc ./ioc/adaptors/gin
+go work use ./nemo/examples/gin ./ioc/examples/gin ./ioc/examples/coffee
 ```
 
 已有工作区使用 `go work use` 扩展。`gosr/tools` 是独立嵌套模块，必须显式选择。

@@ -2,9 +2,9 @@ package main
 
 import "context"
 
-// +ioc:component
+// +at:ioc:Component
 type Service struct {
-	// +ioc:inject
+	// +at:ioc:Inject
 	operation context.Context
 }
 

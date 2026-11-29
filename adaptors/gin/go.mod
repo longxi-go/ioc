@@ -4,7 +4,7 @@ go 1.27.0
 
 require (
 	github.com/gin-gonic/gin v1.12.0
-	github.com/longxi-go/gosr v0.1.2
+	github.com/longxi-go/gosr v0.2.0
 	github.com/longxi-go/ioc v0.2.0
 	golang.org/x/mod v0.40.0
 )
@@ -26,8 +26,8 @@ require (
 	github.com/klauspost/cpuid/v2 v2.3.0 // indirect
 	github.com/leodido/go-urn v1.4.0 // indirect
 	github.com/longxi-go/golayout v0.1.4 // indirect
-	github.com/longxi-go/gosr/tools v0.1.1 // indirect
-	github.com/longxi-go/nemo v0.2.0 // indirect
+	github.com/longxi-go/gosr/tools v0.2.0 // indirect
+	github.com/longxi-go/nemo v0.3.0 // indirect
 	github.com/magiconair/properties v1.8.10 // indirect
 	github.com/mattn/go-isatty v0.0.20 // indirect
 	github.com/modern-go/concurrent v0.0.0-20180306012644-bacd9c7ef1dd // indirect
@@ -48,9 +48,7 @@ require (
 	golang.org/x/tools v0.49.0 // indirect
 	google.golang.org/protobuf v1.36.10 // indirect
 	gopkg.in/ini.v1 v1.67.1 // indirect
-	k8s.io/apimachinery v0.35.0 // indirect
 	mvdan.cc/gofumpt v0.12.0 // indirect
-	sigs.k8s.io/controller-tools v0.20.1 // indirect
 )
 
 tool github.com/longxi-go/golayout/cmd/golayout

@@ -10,18 +10,18 @@ type AllInts = []int
 
 type DeferredInt = gs.Provider[int]
 
-// +ioc:bean
-// +ioc:primary
+// +at:ioc:Bean
+// +at:ioc:Primary
 func One() int {
 	return 1
 }
 
-// +ioc:bean
+// +at:ioc:Bean
 func Two() int {
 	return 2
 }
 
-// +ioc:bean
+// +at:ioc:Bean
 func NamedSlice() Numbers {
 	return Numbers{
 		7,
@@ -29,40 +29,40 @@ func NamedSlice() Numbers {
 	}
 }
 
-// +ioc:bean
+// +at:ioc:Bean
 func Slice() []int {
 	return []int{9}
 }
 
-// +ioc:bean
+// +at:ioc:Bean
 func Map() map[string]int {
 	return map[string]int{"x": 3}
 }
 
-// +ioc:bean
+// +at:ioc:Bean
 func Array() [2]int {
 	return [2]int{4, 5}
 }
 
-// +ioc:component
+// +at:ioc:Component
 type Consumer struct {
-	// +ioc:inject
+	// +at:ioc:Inject
 	One int
-	// +ioc:inject
+	// +at:ioc:Inject
 	Optional OptionalInt
-	// +ioc:inject
+	// +at:ioc:Inject
 	All AllInts
-	// +ioc:inject
+	// +at:ioc:Inject
 	Deferred DeferredInt
-	// +ioc:inject
+	// +at:ioc:Inject
 	DeferredOptional gs.Provider[gs.Optional[int]]
-	// +ioc:inject
+	// +at:ioc:Inject
 	DeferredAll gs.Provider[[]int]
-	// +ioc:inject
+	// +at:ioc:Inject
 	Named Numbers
-	// +ioc:inject
+	// +at:ioc:Inject
 	Map map[string]int
-	// +ioc:inject
+	// +at:ioc:Inject
 	Array [2]int
 }
 
@@ -70,7 +70,7 @@ type ConstructorConsumer struct {
 	Value Consumer
 }
 
-// +ioc:bean
+// +at:ioc:Bean
 func Construct(one int, optional OptionalInt, all AllInts, deferred DeferredInt,
 	deferredOptional gs.Provider[gs.Optional[int]], deferredAll gs.Provider[[]int],
 	named Numbers, m map[string]int, array [2]int,
@@ -90,17 +90,17 @@ func Construct(one int, optional OptionalInt, all AllInts, deferred DeferredInt,
 	}
 }
 
-// +ioc:component
+// +at:ioc:Component
 type Dependency struct{}
 
-// +ioc:component
+// +at:ioc:Component
 type Client struct {
-	// +ioc:inject
+	// +at:ioc:Inject
 	Dependency  *Dependency
 	Constructed bool
 }
 
-// +ioc:bean
+// +at:ioc:Bean
 func NewClient() *Client {
 	return &Client{
 		Constructed: true,

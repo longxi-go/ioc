@@ -58,7 +58,7 @@ func validateHTTPFunction(pkg *packages.Package, d *ast.FuncDecl, a annotation) 
 	if err := httpcompiler.Method(marker.Method); err != nil {
 		return at(pkg, d.Pos(), err)
 	}
-	for key := range a {
+	for key := range a.present {
 		if key != httpcompiler.Marker {
 			if _, ok := httpcompiler.Shortcuts()[key]; !ok {
 				return at(pkg, d.Pos(), errors.New(httpEndpointSupplementsMessage))
@@ -78,7 +78,7 @@ func (analysis *packageAnalysis) attachHTTP() error {
 			if !ok {
 				continue
 			}
-			a, err := readMarkers(pkg.Fset, d.Doc, declarationTarget)
+			a, err := analysis.reader.read(d.Doc, functionAnnotationTarget(d))
 			if err != nil {
 				return err
 			}

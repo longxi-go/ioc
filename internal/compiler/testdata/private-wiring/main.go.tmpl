@@ -10,19 +10,19 @@ type Port interface {
 	Value() string
 }
 
-// +ioc:component
-// +ioc:expose=Port
+// +at:ioc:Component
+// +at:ioc:Expose=Port
 type Service struct{}
 
 func (*Service) Value() string {
 	return "wired"
 }
 
-// +ioc:component
+// +at:ioc:Component
 type Consumer struct {
-	// +ioc:inject
+	// +at:ioc:Inject
 	port Port
-	// +ioc:inject
+	// +at:ioc:Inject
 	deferred    gs.Provider[gs.Optional[Port]]
 	initialized bool
 }
@@ -32,12 +32,12 @@ func (c *Consumer) Init(context.Context) error {
 	return nil
 }
 
-// +ioc:bean
+// +at:ioc:Bean
 func NewSlice() []int {
 	return []int{7, 8}
 }
 
-// +ioc:bean
+// +at:ioc:Bean
 func NewInt() int {
 	return 42
 }

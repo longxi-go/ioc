@@ -31,10 +31,10 @@ func TestMarkersStrictAndFunctionAdapter(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !got.flag("bean") || !got.flag("primary") || got.one("name") != "service" {
+	if !got.flag(markerBean) || !got.flag(markerPrimary) || got.one("name") != "service" {
 		t.Fatalf("wrong markers: %#v", got)
 	}
-	for _, marker := range []string{"+ioc:unknown", "+ioc:primary=maybe", "+ioc:bean=surprise", "+ioc:scope=", "+ioc:inject"} {
+	for _, marker := range []string{"+ioc:unknown", "+at:ioc:Primary=maybe", "+at:ioc:Bean=surprise", "+at:ioc:Scope=", "+at:ioc:Inject"} {
 		_, err := readMarkers(nil, &ast.CommentGroup{
 			List: []*ast.Comment{
 				{
@@ -52,14 +52,14 @@ func TestParameterMarkerQualifiersUseStructuredRegistryGrammar(t *testing.T) {
 	a, err := readMarkers(nil, &ast.CommentGroup{
 		List: []*ast.Comment{
 			{
-				Text: "// +ioc:param:parameter=read,name=readDB,qualifiers={sql,read}",
+				Text: "// +at:ioc:Param:parameter=read,name=readDB,qualifiers={sql,read}",
 			},
 		},
 	}, declarationTarget)
 	if err != nil {
 		t.Fatal(err)
 	}
-	binding := a["param"][0].(parameterMarker)
+	binding := a.parameters[0]
 	if binding.Parameter != "read" || binding.Name != "readDB" || len(binding.Qualifiers) != 2 {
 		t.Fatal(binding)
 	}

@@ -20,7 +20,6 @@ import (
 	"strings"
 
 	env "github.com/longxi-go/gosr/pkg/environment"
-	"github.com/longxi-go/ioc/internal/httpcompiler"
 )
 
 const (
@@ -31,79 +30,48 @@ const (
 // normalizeMarkers translates structured source attributes to the internal selector
 // representation only after parsing, so legacy supplements remain unknown syntax.
 func normalizeMarkers(a annotation) error {
-	for _, key := range []string{markerBean, markerComponent, httpcompiler.Controller} {
-		if !a.flag(key) {
-			continue
-		}
-		m := a[key][0].(registrationMarker)
-		if m.Name != nil {
-			if err := validateStaticMarkerValue(*m.Name); err != nil {
-				return err
-			}
-			a[markerName] = []any{*m.Name}
-		}
-		for _, alias := range m.Aliases {
-			if err := validateStaticMarkerValue(alias); err != nil {
-				return err
-			}
-			a[markerAlias] = append(a[markerAlias], alias)
+	if a.flag(markerName) {
+		if err := validateStaticMarkerValue(a.name); err != nil {
+			return err
 		}
 	}
-	if a.flag(markerInject) {
-		m := a[markerInject][0].(injectionMarker)
-		if m.Name != nil {
-			if err := validateStaticMarkerValue(*m.Name); err != nil {
-				return err
-			}
-			a[markerName] = []any{*m.Name}
-		}
-		for _, q := range m.Qualifiers {
-			if err := validateStaticMarkerValue(q); err != nil {
-				return err
-			}
-			a[markerQualifier] = append(a[markerQualifier], q)
+	for _, value := range append(append(append(append([]string{}, a.aliases...), a.qualifiers...), a.exposed...), a.prerequisites...) {
+		if err := validateStaticMarkerValue(value); err != nil {
+			return err
 		}
 	}
-	for _, key := range []string{markerName, markerAlias, markerQualifier, markerScope, markerExpose, markerDependsOn} {
-		for _, value := range a[key] {
-			if err := validateStaticMarkerValue(value.(string)); err != nil {
-				return err
-			}
+	if a.flag(markerScope) {
+		if err := validateStaticMarkerValue(a.scope); err != nil {
+			return err
 		}
 	}
-	for _, key := range []string{markerOnBean, markerOnMissingBean} {
-		for _, value := range a[key] {
-			m := value.(conditionalMarker)
-			for _, v := range []*string{m.Name, m.Type} {
-				if v != nil {
-					if err := validateStaticMarkerValue(*v); err != nil {
-						return err
-					}
+	for _, marker := range append(append([]conditionalMarker{}, a.onBean...), a.onMissingBean...) {
+		for _, value := range []*string{marker.Type, marker.Name} {
+			if value != nil {
+				if err := validateStaticMarkerValue(*value); err != nil {
+					return err
 				}
 			}
 		}
 	}
-	for _, value := range a[markerParam] {
-		m := value.(parameterMarker)
-		for _, v := range append([]string{m.Parameter}, m.Qualifiers...) {
-			if err := validateStaticMarkerValue(v); err != nil {
+	for _, marker := range a.parameters {
+		for _, value := range append([]string{marker.Parameter}, marker.Qualifiers...) {
+			if err := validateStaticMarkerValue(value); err != nil {
 				return err
 			}
 		}
-		if m.Name != "" {
-			if err := validateStaticMarkerValue(m.Name); err != nil {
+		if marker.Name != "" {
+			if err := validateStaticMarkerValue(marker.Name); err != nil {
 				return err
 			}
 		}
 	}
-	if a.flag(markerProfile) {
-		for _, p := range a[markerProfile][0].([]string) {
-			if err := validateStaticMarkerValue(p); err != nil {
-				return err
-			}
-			if _, _, err := env.ParseProfilePredicate(p); err != nil {
-				return err
-			}
+	for _, profile := range a.profiles {
+		if err := validateStaticMarkerValue(profile); err != nil {
+			return err
+		}
+		if _, _, err := env.ParseProfilePredicate(profile); err != nil {
+			return err
 		}
 	}
 	return nil

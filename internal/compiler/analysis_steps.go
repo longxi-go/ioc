@@ -107,7 +107,16 @@ func analyzeGeneration(ctx context.Context, g *generation) error {
 				continue
 			}
 		}
-		model, err := analyze(pkg)
+		annotations, err := newAnnotationCompiler(ctx, packageLoad{
+			Builtins: g.options.Builtins,
+			Dir:      g.dir,
+			Tags:     g.options.Tags,
+			Overlay:  g.overlay,
+		})
+		if err != nil {
+			return err
+		}
+		model, err := analyze(pkg, annotations)
 		if err != nil {
 			return err
 		}
@@ -119,6 +128,7 @@ func analyzeGeneration(ctx context.Context, g *generation) error {
 				return errors.New(httpBackendMessage)
 			}
 		}
+		model.Annotations = annotations
 		model.Sources, err = sourceHashes(pkg)
 		if err != nil {
 			return err

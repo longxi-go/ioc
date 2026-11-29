@@ -61,9 +61,9 @@ Here `app` imports `github.com/longxi-go/ioc/pkg/context` and `nemoenv` imports
 ## Injection and ownership
 
 ```go
-// +ioc:component
+// +at:ioc:Component
 type Service struct {
-    // +ioc:inject
+    // +at:ioc:Inject
     environment gosrenv.Environment
 }
 ```

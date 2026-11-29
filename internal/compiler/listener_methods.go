@@ -22,7 +22,7 @@ import (
 	"golang.org/x/tools/go/packages"
 )
 
-func annotatedListenerMethods(pkg *packages.Package) ([]*annotatedMethod, error) {
+func annotatedListenerMethods(pkg *packages.Package, reader *markerReader) ([]*annotatedMethod, error) {
 	var methods []*annotatedMethod
 	for _, file := range pkg.Syntax {
 		for _, declaration := range file.Decls {
@@ -30,7 +30,7 @@ func annotatedListenerMethods(pkg *packages.Package) ([]*annotatedMethod, error)
 			if !ok || method.Recv == nil {
 				continue
 			}
-			a, err := readMarkers(pkg.Fset, method.Doc, declarationTarget)
+			a, err := reader.read(method.Doc, functionAnnotationTarget(method))
 			if err != nil || !a.flag(markerListen) {
 				continue
 			}
@@ -50,8 +50,8 @@ func annotatedListenerMethods(pkg *packages.Package) ([]*annotatedMethod, error)
 				object: object,
 				pos:    method.Pos(),
 			}
-			if values := a[markerOrder]; len(values) > 0 {
-				order := values[0].(int)
+			if a.order != nil {
+				order := *a.order
 				annotation.order = &order
 			}
 			methods = append(methods, annotation)

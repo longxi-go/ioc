@@ -15,7 +15,6 @@
 package compiler
 
 import (
-	"bytes"
 	"errors"
 	"os"
 	"path/filepath"
@@ -91,7 +90,7 @@ func (v *publicationValidation) packageSources(p publishedPackage) error {
 			if err != nil {
 				return errors.New(err.Error())
 			}
-			if bytes.HasPrefix(b, []byte(generatedHeader)) {
+			if generatedSource(b) {
 				continue
 			}
 			if _, ok := p.Sources[entry.Name()]; !ok {

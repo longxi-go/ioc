@@ -12,7 +12,7 @@ type E struct {
 
 var _ context.Context
 
-// +ioc:listen
+// +at:ioc:Listen
 func Observe(context.Context, E) error {
 	return nil
 }

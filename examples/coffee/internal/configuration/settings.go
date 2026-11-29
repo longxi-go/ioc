@@ -32,7 +32,7 @@ const (
 )
 
 // Settings is bound once after Environment bootstrap and before opening resources.
-// +nemo:config:prefix=cafe
+// +at:props:ConfigurationProperties:prefix=cafe
 type Settings struct {
 	Server   Server
 	Database Database
@@ -56,7 +56,7 @@ type Receipt struct {
 }
 
 // NewSettings uses the same prepared Environment that selects conditional Beans.
-// +ioc:bean
+// +at:ioc:Bean
 func NewSettings(env gosrenv.Environment) (*Settings, error) {
 	settings, err := binding.Bind[Settings](env, "")
 	if err != nil {

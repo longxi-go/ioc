@@ -6,8 +6,8 @@ import (
 	"github.com/longxi-go/gosr/pkg/event"
 )
 
-// +ioc:component
-// +ioc:listener
+// +at:ioc:Component
+// +at:ioc:Listener
 type Audit struct{}
 
 func (*Audit) OnEvent(context.Context, event.Event) error {

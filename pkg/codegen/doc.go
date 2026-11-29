@@ -17,15 +17,20 @@
 // query plan. Compilation type-checks sources and generated overlays without
 // executing user code. Run owns only files marked as ioc-generated.
 //
+// Builtin catalogs include Gosr portable IoC, configuration and HTTP
+// definitions in their ioc, props and http namespaces. Options.Builtins adds
+// framework catalogs without activating their domain processors. Shorthand, explicit file-local
+// aliases and full references share canonical identity and duplicate validation.
+//
 // Constructor parameters can select candidates explicitly with repeatable
-// +ioc:param:parameter=read,name=readDB comments (qualifiers={sql,read} is
+// +at:ioc:Param:parameter=read,name=readDB comments (qualifiers={sql,read} is
 // optional). Parameters never infer bean names from Go parameter names.
 // Injection accepts T, Optional[T], []T and an outer Provider wrapping each.
 // Nested cardinality operators and inner Providers are generation errors.
 // Named collections, maps and arrays remain exact contracts.
 //
-// Bean conditions use +ioc:conditional:on-bean or
-// +ioc:conditional:on-missing-bean, with optional type and name attributes.
+// Bean conditions use +at:ioc:ConditionalOnBean or
+// +at:ioc:ConditionalOnMissingBean, with optional type and name attributes.
 // Type expressions resolve in the declaration's file scope; an invalid type
 // never falls back to a name. Each attribute is an independent requirement;
 // omitting both infers the declared result type. Conditions select definitions

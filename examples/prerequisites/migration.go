@@ -23,8 +23,8 @@ type Migration struct {
 
 // NewMigration leaves initialization to the container, even when resolved lazily.
 //
-// +ioc:bean:name=databaseMigration
-// +ioc:lazy
+// +at:ioc:Bean:name=databaseMigration
+// +at:ioc:Lazy
 func NewMigration(trace *Trace) *Migration {
 	return &Migration{
 		trace: trace,

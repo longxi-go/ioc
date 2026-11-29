@@ -19,14 +19,15 @@ import (
 	"strings"
 	"unicode"
 
+	httpannotation "github.com/longxi-go/gosr/pkg/annotation/http"
 	env "github.com/longxi-go/gosr/pkg/environment"
 )
 
 // Marker and Controller identify the only HTTP declaration protocol understood by
 // core; concrete transport rules such as wildcard matching belong to adapters.
 const (
-	Controller              = "controller"
-	Marker                  = "http:route"
+	Controller              = httpannotation.ControllerName
+	Marker                  = httpannotation.RequestMappingName
 	Prefix                  = "http:"
 	invalidPathFormat       = "invalid HTTP path %q"
 	pathSeparator           = "/"
@@ -36,10 +37,10 @@ const (
 	parentPathSegment       = ".."
 )
 
-// MarkerValue lets controller-tools retain strict property and duplicate checks.
+// MarkerValue carries validated source metadata into backend-independent routing.
 type MarkerValue struct {
-	Method string `marker:"method,optional"`
-	Path   string `marker:"path"`
+	Method string
+	Path   string
 }
 
 // Path joins boundary slashes without cleaning meaningful endpoint trailing slashes
@@ -49,7 +50,10 @@ func Path(base, endpoint string) (string, error) {
 		if p == "" {
 			continue
 		}
-		if !strings.HasPrefix(p, pathSeparator) || strings.Contains(p, repeatedPathSeparator) || strings.ContainsAny(p, forbiddenPathCharacters) || strings.Contains(p, env.PlaceholderPrefix) || strings.IndexFunc(p, unicode.IsSpace) >= 0 || strings.IndexFunc(p, unicode.IsControl) >= 0 {
+		invalidSeparator := !strings.HasPrefix(p, pathSeparator) || strings.Contains(p, repeatedPathSeparator)
+		invalidCharacters := strings.ContainsAny(p, forbiddenPathCharacters) || strings.Contains(p, env.PlaceholderPrefix)
+		invalidWhitespace := strings.IndexFunc(p, unicode.IsSpace) >= 0 || strings.IndexFunc(p, unicode.IsControl) >= 0
+		if invalidSeparator || invalidCharacters || invalidWhitespace {
 			return "", fmt.Errorf(invalidPathFormat, p)
 		}
 		for _, segment := range strings.Split(p, pathSeparator) {

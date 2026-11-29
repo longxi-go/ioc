@@ -29,6 +29,10 @@ freshness checks for generated examples. Each maintained package must have unit 
 runnable examples. Generator changes need compile/run integration, including
 library publication and consumer composition, not just output string assertions.
 
+`make race` uses a 20-minute timeout per package. Override the budget with
+`make race RACE_TEST_TIMEOUT=30m`; `make check` accepts the same variable.
+The timeout covers the package's entire race-test run, including compiler fixtures.
+
 The canonical Go notice is `codequality/HEADER`. `make license-headers` refreshes
 source maintained in this repository; `make check-license-headers` checks without writes. Application
 output uses its own optional header template rather than ioc's copyright owner.
@@ -39,7 +43,8 @@ For simultaneous changes across ecosystem repositories, select local modules in
 a parent workspace. From their common parent, if no go.work exists:
 
 ```sh
-go work init ./golayout ./gosr ./gosr/tools ./nemo ./ioc
+go work init ./golayout ./gosr ./gosr/tools ./nemo ./ioc ./ioc/adaptors/gin
+go work use ./nemo/examples/gin ./ioc/examples/gin ./ioc/examples/coffee
 ```
 
 Use `go work use` to extend an existing workspace. `gosr/tools` is a separate nested
@@ -54,8 +59,9 @@ make check WORKSPACE=../go.work
 
 `WORKSPACE` verifies that Go selected the specified workspace. Isolated consumer
 fixtures use its selected modules through `IOC_TEST_WORKSPACE`; replacements are
-written only to their temporary go.mod files. Production module requirements remain
-unchanged. Without `WORKSPACE`, `make check` uses `GOWORK=off` and the pinned
+written only to their temporary go.mod files. Module tidiness is checked through disposable modfiles with the selected source
+modules; tracked go.mod files retain their published version requirements and
+contain no local replacements. Without `WORKSPACE`, `make check` uses `GOWORK=off` and the pinned
 published dependencies. Workspace checks and standalone module resolution are
 separate verification paths.
 

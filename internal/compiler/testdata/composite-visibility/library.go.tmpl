@@ -13,7 +13,7 @@ type implementation struct{}
 func (*implementation) M() {
 }
 
-// +ioc:bean:name=embedded
+// +at:ioc:Bean:name=embedded
 func Embedded() interface {
 	privatePort
 } {
@@ -22,12 +22,12 @@ func Embedded() interface {
 
 type hidden struct{}
 
-// +ioc:bean:name=public
+// +at:ioc:Bean:name=public
 func New() privateAlias {
 	return Public{}
 }
 
-// +ioc:bean:name=composite
+// +at:ioc:Bean:name=composite
 func Composite() struct {
 	Value *hidden
 } {

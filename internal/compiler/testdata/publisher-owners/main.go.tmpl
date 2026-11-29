@@ -14,25 +14,25 @@ type Audit struct {
 	Calls int
 }
 
-// +ioc:listen
+// +at:ioc:Listen
 func (a *Audit) Observe(context.Context, E) error {
 	a.Calls++
 	return nil
 }
 
-// +ioc:bean
+// +at:ioc:Bean
 func First() *Audit {
 	return &Audit{}
 }
 
-// +ioc:bean
+// +at:ioc:Bean
 func Second() *Audit {
 	return &Audit{}
 }
 
-// +ioc:component
+// +at:ioc:Component
 type Service struct {
-	// +ioc:inject
+	// +at:ioc:Inject
 	Publisher event.Publisher
 }
 

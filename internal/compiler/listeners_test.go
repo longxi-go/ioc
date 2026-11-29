@@ -55,7 +55,7 @@ func TestListenerDiagnosticsDoNotPublishPartialOutput(t *testing.T) {
 		{
 			"free function",
 			"listener-diagnostics/free-function.go.tmpl",
-			"method",
+			"target",
 		},
 		{
 			"non struct",
@@ -100,7 +100,7 @@ func TestListenerDiagnosticsDoNotPublishPartialOutput(t *testing.T) {
 		{
 			"method supplement",
 			"listener-diagnostics/method-supplement.go.tmpl",
-			"listen",
+			"target",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

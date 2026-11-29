@@ -14,17 +14,21 @@
 
 package httpcompiler
 
-import "net/http"
+import (
+	"net/http"
+
+	httpannotation "github.com/longxi-go/gosr/pkg/annotation/http"
+)
 
 // Shortcuts is the closed supported shorthand vocabulary. Each call owns its map.
 func Shortcuts() map[string]string {
 	return map[string]string{
-		"http:get":     http.MethodGet,
-		"http:post":    http.MethodPost,
-		"http:put":     http.MethodPut,
-		"http:patch":   http.MethodPatch,
-		"http:delete":  http.MethodDelete,
-		"http:head":    http.MethodHead,
-		"http:options": http.MethodOptions,
+		httpannotation.GetMappingName:     http.MethodGet,
+		httpannotation.PostMappingName:    http.MethodPost,
+		httpannotation.PutMappingName:     http.MethodPut,
+		httpannotation.PatchMappingName:   http.MethodPatch,
+		httpannotation.DeleteMappingName:  http.MethodDelete,
+		httpannotation.HeadMappingName:    http.MethodHead,
+		httpannotation.OptionsMappingName: http.MethodOptions,
 	}
 }

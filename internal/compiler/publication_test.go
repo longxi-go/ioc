@@ -30,15 +30,15 @@ func libraryFixture(t *testing.T) (string, string) {
 	mod := string(mustRead(t, filepath.Join(dir, "go.mod")))
 	write(t, filepath.Join(dir, "go.mod"), strings.ReplaceAll(mod, "example.org/app", "example.org/library"))
 	write(t, filepath.Join(dir, "main.go"), `package library
-// +ioc:component
+// +at:ioc:Component
 type Public struct{}
 `)
 	write(t, filepath.Join(dir, "internal/hidden/hidden.go"), `package hidden
-// +ioc:component
+// +at:ioc:Component
 type Secret struct{}
 `)
 	write(t, filepath.Join(dir, "private/private.go"), `package private
-// +ioc:bean
+// +at:ioc:Bean
 func New() string {return "private"}
 `)
 	return dir, "example.org/library"
@@ -126,7 +126,7 @@ func TestWorkspaceAndMultipleEntries(t *testing.T) {
 		t.Fatalf("workspace foreign module %s: %#v %v", path, report, err)
 	}
 	t.Setenv("GOWORK", "off")
-	write(t, filepath.Join(app, "cmd/other/main.go"), "package main\n// +ioc:component\ntype Other struct{}\nfunc main(){}\n")
+	write(t, filepath.Join(app, "cmd/other/main.go"), "package main\n// +at:ioc:Component\ntype Other struct{}\nfunc main(){}\n")
 	if report, err := Run(context.Background(), Options{
 		Dir:   app,
 		Entry: ".",
@@ -141,7 +141,7 @@ func TestWorkspaceAndMultipleEntries(t *testing.T) {
 
 func TestTwoEntriesKeepIndependentPlans(t *testing.T) {
 	dir := fixture(t, "package main\nfunc main(){}\n")
-	write(t, filepath.Join(dir, "services/service.go"), "package services\n// +ioc:component\ntype Shared struct{}\n")
+	write(t, filepath.Join(dir, "services/service.go"), "package services\n// +at:ioc:Component\ntype Shared struct{}\n")
 	write(t, filepath.Join(dir, "cmd/other/main.go"), "package main\nfunc main(){}\n")
 	for _, entry := range []string{".", "./cmd/other", ".", "./cmd/other"} {
 		options := Options{
@@ -172,7 +172,7 @@ func TestPublicationRejectsNewUnindexedPackage(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	write(t, filepath.Join(library, "newpkg/new.go"), "package newpkg\n// +ioc:component\ntype Added struct{}\n")
+	write(t, filepath.Join(library, "newpkg/new.go"), "package newpkg\n// +at:ioc:Component\ntype Added struct{}\n")
 	app := fixture(t, "package main\nfunc main(){}\n")
 	write(t, filepath.Join(app, "go.mod"), string(mustRead(t, filepath.Join(app, "go.mod")))+"require "+path+" v1.2.3\nreplace "+path+" => "+library+"\n")
 	if _, err := Run(context.Background(), Options{
@@ -185,7 +185,7 @@ func TestPublicationRejectsNewUnindexedPackage(t *testing.T) {
 func TestPrivateImplementationExposesPublicContract(t *testing.T) {
 	library, path := libraryFixture(t)
 	write(t, filepath.Join(library, "main.go"), fixtureSource(t, "private-contracts/library.go.tmpl"))
-	write(t, filepath.Join(library, "private/private.go"), "package private\n// +ioc:bean\nfunc newPrivate()string{return \"hidden constructor\"}\n")
+	write(t, filepath.Join(library, "private/private.go"), "package private\n// +at:ioc:Bean\nfunc newPrivate()string{return \"hidden constructor\"}\n")
 	if _, err := Run(context.Background(), Options{
 		Dir:     library,
 		Library: true,
@@ -211,7 +211,7 @@ func TestPrivateImplementationExposesPublicContract(t *testing.T) {
 func TestAmbiguousMultipleEntriesRequireRoots(t *testing.T) {
 	dir := fixture(t, "package main\nfunc main(){}\n")
 	write(t, filepath.Join(dir, "cmd/worker/main.go"), "package main\nfunc main(){}\n")
-	write(t, filepath.Join(dir, "worker/component.go"), "package worker\n// +ioc:component\ntype Worker struct{}\n")
+	write(t, filepath.Join(dir, "worker/component.go"), "package worker\n// +at:ioc:Component\ntype Worker struct{}\n")
 	if _, err := Run(context.Background(), Options{
 		Dir:   dir,
 		Entry: ".",
@@ -331,8 +331,8 @@ func TestBuildEnvironmentFlagsAndSourceTarget(t *testing.T) {
 	t.Setenv("GOFLAGS", "")
 	t.Setenv("GOOS", "windows")
 	t.Setenv("GOARCH", "amd64")
-	write(t, filepath.Join(dir, "platform_windows.go"), "package main\n// +ioc:component\ntype Windows struct{}\n")
-	write(t, filepath.Join(dir, "platform_linux.go"), "package main\n// +ioc:component\ntype Linux struct{}\n")
+	write(t, filepath.Join(dir, "platform_windows.go"), "package main\n// +at:ioc:Component\ntype Windows struct{}\n")
+	write(t, filepath.Join(dir, "platform_linux.go"), "package main\n// +at:ioc:Component\ntype Linux struct{}\n")
 	report, err = Run(context.Background(), Options{
 		Dir: dir,
 	})
@@ -374,10 +374,10 @@ func TestOpenLibraryCandidateCanBeOverriddenByApplicationPrimary(t *testing.T) {
 }
 
 func TestUnmanagedDependencyStringsAndExamplesDoNotRequirePublication(t *testing.T) {
-	library := fixture(t, "package library\nconst MarkerText = \"+ioc:component\"\n")
+	library := fixture(t, "package library\nconst MarkerText = \"+at:ioc:Component\"\n")
 	path := "example.org/unmanaged"
 	write(t, filepath.Join(library, "go.mod"), strings.ReplaceAll(string(mustRead(t, filepath.Join(library, "go.mod"))), "example.org/app", path))
-	write(t, filepath.Join(library, "examples/main.go"), "package main\n// +ioc:component\ntype Example struct{}\nfunc main(){}\n")
+	write(t, filepath.Join(library, "examples/main.go"), "package main\n// +at:ioc:Component\ntype Example struct{}\nfunc main(){}\n")
 	app := fixture(t, "package main\nfunc main(){}\n")
 	write(t, filepath.Join(app, "go.mod"), string(mustRead(t, filepath.Join(app, "go.mod")))+"require "+path+" v1.2.3\nreplace "+path+" => "+library+"\n")
 	if _, err := Run(context.Background(), Options{

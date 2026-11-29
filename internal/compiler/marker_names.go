@@ -14,28 +14,35 @@
 
 package compiler
 
-// Marker names align controller-tools registration, semantic analysis and
-// dependency scans. They belong to this compiler rather than portable IoC.
+import (
+	core "github.com/longxi-go/gosr/pkg/annotation"
+	portable "github.com/longxi-go/gosr/pkg/annotation/ioc"
+)
+
+// Canonical definition names identify domain operations after source validation.
+// Source spelling, aliases and schema validation belong to the shared compiler.
 const (
-	markerNamespace     = "ioc:"
-	annotationPrefix    = "+" + markerNamespace
-	markerProfile       = "profile"
-	markerParam         = "param"
-	markerBean          = "bean"
-	markerComponent     = "component"
-	markerName          = "name"
-	markerScope         = "scope"
-	markerQualifier     = "qualifier"
-	markerExpose        = "expose"
-	markerAlias         = "alias"
-	markerPrimary       = "primary"
-	markerLazy          = "lazy"
-	markerOnProperty    = "conditional:on-property"
-	markerOnMissingBean = "conditional:on-missing-bean"
-	markerOnBean        = "conditional:on-bean"
-	markerOrder         = "order"
-	markerDependsOn     = "depends-on"
-	markerListener      = "listener"
-	markerListen        = "listen"
-	markerInject        = "inject"
+	legacyAnnotationPrefix    = "+ioc:"
+	legacyPropertiesPrefix    = "+nemo:"
+	annotationDomainSeparator = ":"
+	annotationPrefix          = core.UsagePrefix + portable.Namespace + annotationDomainSeparator
+	markerProfile             = portable.ProfileName
+	markerParam               = portable.ParamName
+	markerBean                = portable.BeanName
+	markerComponent           = portable.ComponentName
+	markerName                = portable.NameAttribute
+	markerScope               = portable.ScopeName
+	markerQualifier           = portable.QualifierName
+	markerExpose              = portable.ExposeName
+	markerAlias               = portable.AliasesAttribute
+	markerPrimary             = portable.PrimaryName
+	markerLazy                = portable.LazyName
+	markerOnProperty          = portable.ConditionalOnPropertyName
+	markerOnMissingBean       = portable.ConditionalOnMissingBeanName
+	markerOnBean              = portable.ConditionalOnBeanName
+	markerOrder               = portable.OrderName
+	markerDependsOn           = portable.DependsOnName
+	markerListener            = portable.ListenerName
+	markerListen              = portable.ListenName
+	markerInject              = portable.InjectName
 )

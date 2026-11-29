@@ -18,6 +18,8 @@ import (
 	"go/ast"
 	"go/token"
 	"testing"
+
+	core "github.com/longxi-go/gosr/pkg/annotation"
 )
 
 func TestStructuredMarkerGrammar(t *testing.T) {
@@ -28,31 +30,31 @@ func TestStructuredMarkerGrammar(t *testing.T) {
 	}{
 		{
 			"bare",
-			"+ioc:bean",
+			"+at:ioc:Bean",
 			declarationTarget,
 			true,
 		},
 		{
 			"registration",
-			"+ioc:component:name=service,aliases={one,two}",
-			declarationTarget,
+			"+at:ioc:Component:name=service,aliases={one,two}",
+			core.StructTarget,
 			true,
 		},
 		{
 			"inject",
-			"+ioc:inject:name=service,qualifiers={fast}",
+			"+at:ioc:Inject:name=service,qualifiers={fast}",
 			fieldTarget,
 			true,
 		},
 		{
 			"property",
-			"+ioc:conditional:on-property:prefix=storage,name={one,two},havingValue=\"\",matchIfMissing=true",
+			"+at:ioc:ConditionalOnProperty:prefix=storage,name={one,two},havingValue=\"\",matchIfMissing=true",
 			declarationTarget,
 			true,
 		},
 		{
 			"profile",
-			"+ioc:profile={dev,\"!prod\"}",
+			"+at:ioc:Profile={dev,\"!prod\"}",
 			declarationTarget,
 			true,
 		},
@@ -70,13 +72,13 @@ func TestStructuredMarkerGrammar(t *testing.T) {
 		},
 		{
 			"listener-name",
-			"+ioc:listener:name=service",
+			"+at:ioc:Listener:name=service",
 			declarationTarget,
 			false,
 		},
 		{
 			"placeholder",
-			"+ioc:bean:name=\"${service}\"",
+			"+at:ioc:Bean:name=\"${service}\"",
 			declarationTarget,
 			false,
 		},
@@ -93,7 +95,7 @@ func TestStructuredMarkerGrammar(t *testing.T) {
 				t.Fatalf("annotation=%v error=%v", a, err)
 			}
 			if tc.name == "property" && err == nil {
-				m := a[markerOnProperty][0].(propertyMarker)
+				m := a.properties[0]
 				if m.HavingValue == nil || *m.HavingValue != "" || len(m.Name) != 2 {
 					t.Fatalf("lost property attributes: %#v", m)
 				}

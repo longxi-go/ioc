@@ -5,7 +5,8 @@ Gin 依赖位于独立模块 `github.com/longxi-go/ioc/adaptors/gin`。
 
 ```mermaid
 flowchart TB
-    Source[Controller 与路由注解] --> Common[IoC 与公共 HTTP 分析]
+    Schema["Gosr 可移植 HTTP 声明"] --> Common[IoC 与公共 HTTP 分析]
+    Source[Controller 与路由注解] --> Common
     Common --> Native[Gin 签名校验与模板]
     Native --> Generated[zz_ioc.gen.go]
     Generated --> Graph[已启动的 ApplicationContext]
@@ -15,25 +16,30 @@ flowchart TB
     Register --> Gin[Gin 引擎]
 ```
 
+HTTP Schema 结构体定义在 `github.com/longxi-go/gosr/pkg/annotation/http`。
+共享源码编译器将其注册到 `http` 命名空间，Controller 和映射注解无须声明导入。
+显式别名和全限定引用仍然有效，见[引用形式](annotations.md)。
+
 ## 声明 Controller
 
 ```go
+
 // HealthController exposes operational endpoints.
-// +ioc:controller:name=healthController
-// +ioc:http:route=/api/v1/
+// +at:http:Controller:name=healthController
+// +at:http:Request:path=/api/v1/
 type HealthController struct {
-    // +ioc:inject
+    // +at:ioc:Inject
     service *HealthService
 }
 
-// +ioc:http:get=/healthz
+// +at:http:Get=/healthz
 func (h *HealthController) health(ctx *gin.Context) {
     ctx.JSON(http.StatusOK, h.service.Status())
 }
 ```
 
-该声明映射 `GET /api/v1/healthz`。`+ioc:controller` 已包含组件注册，不需要
-叠加 `+ioc:component`；`name`、`aliases` 与组件注册采用相同的选择规则。
+该声明映射 `GET /api/v1/healthz`。`+at:http:Controller` 已包含组件注册，不需要
+叠加 `+at:ioc:Component`；`name`、`aliases` 与组件注册采用相同的选择规则。
 同一声明不能同时使用构造函数注册与 Controller 注解。字段注入、生命周期钩子、
 限定符、条件及 Profile 沿用既有 IoC 语义。
 
@@ -45,19 +51,26 @@ Gin Handler 的签名必须为 `func(*gin.Context)`，不接受返回值或可�
 
 | 注解 | 目标 | 语义 |
 | --- | --- | --- |
-| `+ioc:controller:name=healthController,aliases={health}` | 具名、非泛型结构体 | 注册 Controller 组件；属性均可省略 |
-| `+ioc:http:route=/api/v1/` | Controller | 公共路径前缀，不创建端点 |
-| `+ioc:http:route:path=/api/v1/` | Controller | 公共前缀的结构化写法 |
-| `+ioc:http:route:method=GET,path=/healthz` | Controller 方法或包级函数 | 指定 HTTP 方法和路径 |
-| `+ioc:http:get=/healthz` | Controller 方法或包级函数 | GET 映射简写 |
-| `+ioc:http:post=/orders` | Controller 方法或包级函数 | POST 映射简写 |
-| `+ioc:http:put=/orders/:id` | Controller 方法或包级函数 | PUT 映射简写 |
-| `+ioc:http:patch=/orders/:id` | Controller 方法或包级函数 | PATCH 映射简写 |
-| `+ioc:http:delete=/orders/:id` | Controller 方法或包级函数 | DELETE 映射简写 |
-| `+ioc:http:head=/healthz` | Controller 方法或包级函数 | HEAD 映射简写 |
-| `+ioc:http:options=/orders` | Controller 方法或包级函数 | OPTIONS 映射简写 |
+| `+at:http:Controller:name=healthController,aliases={health}` | 具名、非泛型结构体 | 注册 Controller 组件；属性均可省略 |
+| `+at:http:Request:path=/api/v1/` | Controller | 公共路径前缀，不创建端点 |
+| `+at:http:Request:method=GET,path=/healthz` | Controller 方法或包级函数 | 指定 HTTP 方法和路径 |
+| `+at:http:Get=/healthz` | Controller 方法或包级函数 | GET 映射简写 |
+| `+at:http:Post=/orders` | Controller 方法或包级函数 | POST 映射简写 |
+| `+at:http:Put=/orders/:id` | Controller 方法或包级函数 | PUT 映射简写 |
+| `+at:http:Patch=/orders/:id` | Controller 方法或包级函数 | PATCH 映射简写 |
+| `+at:http:Delete=/orders/:id` | Controller 方法或包级函数 | DELETE 映射简写 |
+| `+at:http:Head=/healthz` | Controller 方法或包级函数 | HEAD 映射简写 |
+| `+at:http:Options=/orders` | Controller 方法或包级函数 | OPTIONS 映射简写 |
 
-每个 Handler 只能声明一个映射。完整写法必须包含 `method` 和 `path`，与相应简写生成相同的路由模型。
+`Request`、`Get`、`Post`、`Put`、`Patch`、`Delete`、`Head`、`Options` 分别简写
+`RequestMapping`、`GetMapping`、`PostMapping`、`PutMapping`、`PatchMapping`、
+`DeleteMapping`、`HeadMapping`、`OptionsMapping`。例如，`+at:http:Get="/healthz"` 与
+`+at:http:GetMapping="/healthz"` 指向同一 Schema。文件内包别名和全限定引用使用声明的
+类型名，例如 `routes.GetMapping`。
+
+每个 Handler 只能声明一个映射。端点上的 `Request`、`RequestMapping` 必须指定
+`method` 和 `path`；方法专用映射固定 HTTP 方法，并要求路径值。
+同一声明同时使用简写和完整名称属于重复；组合不同映射注解同样非法。
 未标注方法不会隐式暴露；Controller 前缀也不包含默认 GET 或 Any 映射。
 
 路径必须为静态绝对路径。方法路径开头的 `/` 与 Controller 前缀拼接，不会覆盖
@@ -67,8 +80,8 @@ Gin Handler 的签名必须为 `func(*gin.Context)`，不接受返回值或可�
 ## 生成与注册
 
 ```sh
-go get github.com/longxi-go/ioc/adaptors/gin@v0.2.0
-go install github.com/longxi-go/ioc/adaptors/gin/cmd/ginctl@v0.2.0
+go get github.com/longxi-go/ioc/adaptors/gin@v0.3.0
+go install github.com/longxi-go/ioc/adaptors/gin/cmd/ginctl@v0.3.0
 
 ginctl generate --entry ./cmd/server --roots ./internal/...
 ginctl check --entry ./cmd/server --roots ./internal/...

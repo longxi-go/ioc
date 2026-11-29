@@ -44,7 +44,7 @@ Controller 共用订单 Service。容器查找集中在应用装配处，业务�
 [Settings][coffee-examples-coffee-internal-configuration-settings-go] 使用 `cafe` 作为属性前缀：
 
 ```go
-// +nemo:config:prefix=cafe
+// +at:props:ConfigurationProperties:prefix=cafe
 type Settings struct {
 	Server   Server
 	Database Database
@@ -91,7 +91,7 @@ cafe:
 
 ```go
 // NewSettings uses the same prepared Environment that selects conditional Beans.
-// +ioc:bean
+// +at:ioc:Bean
 func NewSettings(env gosrenv.Environment) (*Settings, error) {
 	settings, err := binding.Bind[Settings](env, "")
 	if err != nil {
@@ -126,9 +126,9 @@ CLI 将 `-profile dev` 经 `WithEnvironmentOptions` 和 Nemo 的 `WithProfiles`
 
 ```go
 // NewSQLite requires schema readiness without storing the prerequisite object.
-// +ioc:bean
-// +ioc:expose=model.Repository
-// +ioc:depends-on=databaseMigration
+// +at:ioc:Bean
+// +at:ioc:Expose=model.Repository
+// +at:ioc:DependsOn=databaseMigration
 func NewSQLite(database *infrastructure.Database) *SQLite {
 	return &SQLite{
 		database: database,
@@ -136,8 +136,8 @@ func NewSQLite(database *infrastructure.Database) *SQLite {
 }
 ```
 
-`+ioc:expose=model.Repository` 使依赖图可以通过 `model.Repository` 解析此 Bean。
-生成代码校验 Go 类型可赋值关系并执行类型化构造。`+ioc:depends-on=databaseMigration`
+`+at:ioc:Expose=model.Repository` 使依赖图可以通过 `model.Repository` 解析此 Bean。
+生成代码校验 Go 类型可赋值关系并执行类型化构造。`+at:ioc:DependsOn=databaseMigration`
 要求迁移 Bean 初始化完成后再调用仓储工厂，为初始化增加前置条件，无需在构造函数
 中传入不使用的迁移实例。
 
@@ -150,7 +150,7 @@ func NewSQLite(database *infrastructure.Database) *SQLite {
 
 ```go
 // New uses ordinary constructor injection; business methods never locate Beans.
-// +ioc:bean:name=orderService,aliases={orders}
+// +at:ioc:Bean:name=orderService,aliases={orders}
 func New(
 	repository model.Repository,
 	publisher event.Publisher,
@@ -175,11 +175,12 @@ func New(
 [API][coffee-examples-coffee-internal-controller-api-go] 采用字段注入：
 
 ```go
+
 // API adapts JSON requests to the same use cases used by HTML forms.
-// +ioc:controller
-// +ioc:http:route=/api
+// +at:http:Controller
+// +at:http:Request:path=/api
 type API struct {
-	// +ioc:inject:name=orders
+	// +at:ioc:Inject:name=orders
 	orders *service.Service
 }
 ```
@@ -228,10 +229,11 @@ IoC 进行类型分析前，需要已有 Nemo 生成的方法。IoC 将包适配
 4. 创建 `gin.New()`，依次安装 Recovery 和 RequestScope，再调用适配器的
    `router.Register`，最后以 `http.CrossOriginProtection` 包装路由。
 
-Controller 上的 `+ioc:http:route=/api` 定义公共前缀，方法注解声明相对路径：
+Controller 上的 `+at:http:Request:path=/api` 定义公共前缀，方法注解声明相对路径：
 
 ```go
-// +ioc:http:get=/orders/:id
+
+// +at:http:Get=/orders/:id
 func (a *API) get(ctx *gin.Context) {
 	id, err := positive(ctx.Param(idParameter))
 	if err != nil {
@@ -249,7 +251,7 @@ func (a *API) get(ctx *gin.Context) {
 
 该声明注册 `GET /api/orders/:id`。生成器在 Controller 包内写入类型化桥接代码，
 私有方法无需导出。`Pages` 使用相同机制声明 HTML 端点。两种 Controller 均由
-`+ioc:controller` 注册，无需另加 `+ioc:component`。
+`+at:http:Controller` 注册，无需另加 `+at:ioc:Component`。
 
 `cmd/coffee` 将生成的 `IOCGinRoutes()` 传给 `application.Run`，装配层在容器
 启动后注册活动路由。条件排除的 Controller 不发布路由；活动映射冲突时启动失败。
@@ -267,8 +269,8 @@ HTTP 请求完成，再关闭依赖图。排空等待上限为五秒；超时后
 
 ```go
 // NewOperation is cached once per explicitly opened HTTP request scope.
-// +ioc:bean
-// +ioc:scope=request
+// +at:ioc:Bean
+// +at:ioc:Scope=request
 func NewOperation(ctx context.Context) (*model.Operation, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -301,8 +303,8 @@ Bean 不保存 `*gin.Context` 或操作 Context。请求资源归作用域所有
 
 ```go
 // NewConsolePrinter is eligible only when the receipt feature is enabled.
-// +ioc:bean
-// +ioc:conditional:on-property:prefix=cafe.features.receipt,name=enabled,havingValue=true
+// +at:ioc:Bean
+// +at:ioc:ConditionalOnProperty:prefix=cafe.features.receipt,name={enabled},havingValue=true
 func NewConsolePrinter(logger *slog.Logger) ReceiptPrinter {
 	return &ConsolePrinter{
 		logger: logger,
@@ -314,16 +316,16 @@ func NewConsolePrinter(logger *slog.Logger) ReceiptPrinter {
 
 ```go
 // ReceiptListener is eligible only when a ReceiptPrinter can satisfy its dependency.
-// +ioc:component
-// +ioc:conditional:on-bean:type=ReceiptPrinter
+// +at:ioc:Component
+// +at:ioc:ConditionalOnBean:type=ReceiptPrinter
 type ReceiptListener struct {
-	// +ioc:inject
+	// +at:ioc:Inject
 	printer ReceiptPrinter
 }
 
 // onOrder prints creation events after the audit listener (order 100).
-// +ioc:listen
-// +ioc:order=200
+// +at:ioc:Listen
+// +at:ioc:Order=200
 func (l *ReceiptListener) onOrder(ctx context.Context, fact model.OrderChanged) error {
 	if fact.Action != model.Created {
 		return nil
@@ -332,9 +334,9 @@ func (l *ReceiptListener) onOrder(ctx context.Context, fact model.OrderChanged) 
 }
 ```
 
-`on-property` 决定打印定义是否合格，`on-bean` 在没有合格 ReceiptPrinter 时排除
-监听器。`+ioc:listen` 只订阅 `onOrder`，方法顺序值为 200。
-[AuditListener][coffee-examples-coffee-internal-observation-audit-go] 在 Bean 上使用 `+ioc:listener`，
+`ConditionalOnProperty` 决定打印定义是否合格，`ConditionalOnBean` 在没有合格 ReceiptPrinter 时排除
+监听器。`+at:ioc:Listen` 只订阅 `onOrder`，方法顺序值为 200。
+[AuditListener][coffee-examples-coffee-internal-observation-audit-go] 在 Bean 上使用 `+at:ioc:Listener`，
 实现 `OnEvent` 和返回 100 的 `Order() int`。两种订阅形式都生成类型化调用；
 方法形式允许自定义方法名，并可在同一个 Bean 上处理多种事件，Bean 级形式约定
 使用 `OnEvent`。
@@ -346,8 +348,8 @@ func (l *ReceiptListener) onOrder(ctx context.Context, fact model.OrderChanged) 
 | 默认 Profile、取餐单开启 | ConciseSink 默认实现 | 包含 |
 | dev Profile、取餐单开启 | VerboseSink | 包含 |
 
-`+ioc:profile={dev}` 启用详细审计工厂，简明审计工厂通过
-`on-missing-bean:type=AuditSink` 提供默认实现。`primary` 在合格候选中解决单值
+`+at:ioc:Profile={dev}` 启用详细审计工厂，简明审计工厂通过
+`ConditionalOnMissingBean:type=AuditSink` 提供默认实现。`Primary` 在合格候选中解决单值
 依赖歧义，不决定条件是否成立。审计和打印工厂返回接口类型，使类型化装饰器可以
 替换实现而不影响消费者。
 

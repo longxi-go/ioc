@@ -24,30 +24,30 @@ func (r *Resource) Destroy(context.Context) error {
 	return nil
 }
 
-// +ioc:bean
-// +ioc:lazy
+// +at:ioc:Bean
+// +at:ioc:Lazy
 func NilResource() *Resource {
 	return nil
 }
 
-// +ioc:bean
-// +ioc:lazy
+// +at:ioc:Bean
+// +at:ioc:Lazy
 func FailedNilResource() (*Resource, error) {
 	return nil, constructorFailure
 }
 
-// +ioc:bean
-// +ioc:lazy
+// +at:ioc:Bean
+// +at:ioc:Lazy
 func ValidResource() *Resource {
 	return &Resource{}
 }
 
-// +ioc:bean
+// +at:ioc:Bean
 func ZeroValue() int {
 	return 0
 }
 
-// +ioc:bean
+// +at:ioc:Bean
 func NilMap() map[string]int {
 	return nil
 }

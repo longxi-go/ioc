@@ -31,9 +31,9 @@ const (
 type ErrorHandlerFunc = func(error)
 
 // Handler uses an injected Service without retaining request instances.
-// +ioc:controller:name=requestHandler
+// +at:http:Controller:name=requestHandler
 type Handler struct {
-	// +ioc:inject
+	// +at:ioc:Inject
 	service *Service
 }
 
@@ -42,7 +42,7 @@ func (h *Handler) Describe(ctx context.Context) (View, error) {
 	return h.service.describe(ctx)
 }
 
-// +ioc:http:get=/request
+// +at:http:Get=/request
 func (h *Handler) serve(ctx *gin.Context) {
 	view, err := h.Describe(ctx.Request.Context())
 	if err != nil {

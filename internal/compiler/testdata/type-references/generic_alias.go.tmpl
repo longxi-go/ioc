@@ -12,7 +12,7 @@ type FunctionAlias[T any] = func(T)
 
 type Phantom[T any] = int
 
-// +ioc:bean
+// +at:ioc:Bean
 // TYPE_MARKER
 func Value() int {
 	return 1

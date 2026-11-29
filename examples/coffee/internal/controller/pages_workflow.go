@@ -19,22 +19,22 @@ import (
 	"github.com/longxi-go/ioc/examples/coffee/internal/model"
 )
 
-// +ioc:http:post=/orders/:id/prepare
+// +at:http:Post=/orders/:id/prepare
 func (p *Pages) prepare(ctx *gin.Context) {
 	p.transition(ctx, model.Preparing)
 }
 
-// +ioc:http:post=/orders/:id/ready
+// +at:http:Post=/orders/:id/ready
 func (p *Pages) ready(ctx *gin.Context) {
 	p.transition(ctx, model.Ready)
 }
 
-// +ioc:http:post=/orders/:id/collect
+// +at:http:Post=/orders/:id/collect
 func (p *Pages) collect(ctx *gin.Context) {
 	p.transition(ctx, model.Collected)
 }
 
-// +ioc:http:post=/orders/:id/cancel
+// +at:http:Post=/orders/:id/cancel
 func (p *Pages) cancel(ctx *gin.Context) {
 	p.transition(ctx, model.Cancelled)
 }

@@ -7,19 +7,19 @@ The default publisher is a reserved per-application primary; alternatives must b
 selected by name and cannot replace it as primary.
 
 ```go
-// +ioc:component:name=orderAudit
-// +ioc:listener
+// +at:ioc:Component:name=orderAudit
+// +at:ioc:Listener
 type Audit struct{}
 
 func (*Audit) OnEvent(ctx context.Context, placed OrderPlaced) error {
     return nil
 }
 
-// +ioc:component
+// +at:ioc:Component
 type Notifications struct{}
 
-// +ioc:listen
-// +ioc:order=200
+// +at:ioc:Listen
+// +at:ioc:Order=200
 func (*Notifications) onPlaced(ctx context.Context, placed OrderPlaced) error {
     return nil
 }
@@ -27,8 +27,8 @@ func (*Notifications) onPlaced(ctx context.Context, placed OrderPlaced) error {
 
 This declaration fragment assumes `OrderPlaced` implements `event.Event`.
 The [executable example](https://github.com/longxi-go/ioc/tree/main/examples/events)
-contains a complete producer, listeners, startup and cleanup. `listener` subscribes
-typed OnEvent on an explicitly registered Bean. `listen` subscribes an
+contains a complete producer, listeners, startup and cleanup. `Listener` subscribes
+typed OnEvent on an explicitly registered Bean. `Listen` subscribes an
 explicit method on a managed concrete owner; ordinary OnEvent methods do not
 implicitly subscribe. Both require `(context.Context, E) error`, validated at
 generation time, and generate direct same-package calls. A twice-annotated OnEvent
@@ -74,11 +74,11 @@ returns.
 The dispatcher samples `ordered.Ordered.Order()` once per owner per publication.
 It sorts `PriorityOrdered` instances first, then ascending numeric order, then
 stable listener declaration ID. Unordered instances use `ordered.LowestPrecedence`.
-A listen method's `+ioc:order` overrides that method's numeric event order while
+A listen method's `+at:ioc:Order` overrides that method's numeric event order while
 preserving its instance's priority group. Ordering does not construct unrelated
 listener instances.
 
-`BeanDefinition.Order` (a declaration-level `+ioc:order`) controls
+`BeanDefinition.Order` (a declaration-level `+at:ioc:Order`) controls
 injected-collection order, not condition or construction order. It does not supply
 event order. Event instance order
 and method overrides do not change Bean selection or collection order.

@@ -45,9 +45,18 @@ Context 准备 Environment 并固定启动快照，不调用普通 Bean 工厂�
 预期结果。报告包含潜在的条件候选，不代表某次启动实际选中的依赖图。
 
 共享产物、诊断、模板和输出机制来自 gosr。包加载和注解解析使用独立的
-`gosr/tools` 模块。ioc 定义注解 schema、图策略、模块隔离和发布兼容规则；
-golayout 提供格式化。目标模块可选的 `codequality/HEADER` 提供生成源码声明，
-生成器不会将 ioc 的版权所有者复制到消费方产物。
+`gosr/tools` 模块。Gosr 定义可移植的 IoC、配置和 HTTP 注解 Schema；ioc 负责 HTTP 分析、
+图策略、模块隔离和发布兼容规则；
+golayout 提供格式化。生成标记位于首行，使用 `ioc`、`nemo` 或 `gosr` 等简短工程名。
+目标模块可选的 `codequality/HEADER` 在其下提供版权与许可声明；
+ioc 的版权所有者不会复制到消费方产物。
+
+源码编译将每个 `+at:` 用法解析为具名 Schema 结构体。文件内生成期别名与
+普通 Go 导入使用相同的规范包身份。属性和目标校验通过后，已知的 IoC、HTTP
+定义才转换为领域模型；其他已知定义不产生 IoC 副作用。带标签的
+`zz_annotations.import.gen.go` 为模块工具保留仅在注解中引用的 Schema 和类型依赖。
+每个包只有一份，由 Gosr 源码编译器拥有；IoC 与 Nemo 根据相同的完整注解集合生成该文件。
+见[源码依赖](annotations.md#source-dependencies)。
 
 ## 库发布 {#library-publication}
 
@@ -69,7 +78,7 @@ vendor 或外部 replace 模块。发布物缺失、过期，或 schema/装配�
 产生诊断。库中未绑定的依赖可由应用装配满足，但每个应用入口都必须满足其全部
 必需依赖。普通 `go build` 和应用启动都不执行生成。
 
-发布 schema **5** 记录每个包的静态适配语义指纹，装配描述 ABI 为 **4**。生成的
+发布 schema **6** 记录每个包的静态适配语义指纹，装配描述 ABI 为 **4**。生成的
 注册批次固定其生成时的 ABI 数值；升级运行时不会改变旧适配代码的 ABI 声明。
 版本不匹配时，库作者必须使用配套的生成器重新生成并发布。编译器在
 消费方类型环境中重新加载托管包，在内存中生成适配代码，即使目标、tags 和 GOFLAGS
@@ -84,10 +93,10 @@ vendor 或外部 replace 模块。发布物缺失、过期，或 schema/装配�
 
 ```mermaid
 flowchart TD
-    F[+ioc:bean 函数] --> PF[初始化具名前置依赖]
+    F[+at:ioc:Bean 函数] --> PF[初始化具名前置依赖]
     PF --> P[解析构造参数]
     P --> CALL[调用工厂]
-    T[+ioc:component 结构体] --> PT[初始化具名前置依赖]
+    T[+at:ioc:Component 结构体] --> PT[初始化具名前置依赖]
     PT --> D[解析标注字段的依赖]
     D --> NEW[分配结构体并赋值字段]
     CALL --> V[装饰并校验结果]
@@ -100,10 +109,10 @@ flowchart TD
 
 | 注册方式 | 构造与注入 |
 | --- | --- |
-| `+ioc:bean` | 解析参数，调用返回 `T` 或 `(T, error)` 的包级函数 |
-| `+ioc:component` | 解析标注字段，分配 `&T{}` 并赋值这些字段 |
+| `+at:ioc:Bean` | 解析参数，调用返回 `T` 或 `(T, error)` 的包级函数 |
+| `+at:ioc:Component` | 解析标注字段，分配 `&T{}` 并赋值这些字段 |
 
-`+ioc:controller` 是组件注册的专用形式，使用相同的字段注入路径；HTTP 映射
+`+at:http:Controller` 是组件注册的专用形式，使用相同的字段注入路径；HTTP 映射
 由所选框架后端生成。
 
 工厂返回值不会再经过独立的字段注入阶段。同时标注结构体与工厂会注册两个定义，
@@ -116,7 +125,7 @@ flowchart TD
 
 ## 选择与图绑定
 
-Go 类型声明依赖契约。结果自身类型始终暴露，额外接口需要 `+ioc:expose`；仅实现
+Go 类型声明依赖契约。结果自身类型始终暴露，额外接口需要 `+at:ioc:Expose`；仅实现
 接口不会将其注册为可查询类型。选择器同时约束契约、名称/别名和全部所需限定符。
 参数名和字段名不会隐式选择 Bean 名称。
 
@@ -126,10 +135,10 @@ Provider 表示延迟访问，必须位于最外层。只接受 T、Optional[T]�
 包装这三种形态；嵌套基数操作在生成期报错。具名集合、map 和数组保留精确 Bean
 类型标识。依赖类型和选择器语法见[注解参考](annotations.md)。
 
-条件在创建实例前选择定义。`conditional:on-property` 从启动 Environment 快照
+条件在创建实例前选择定义。`ConditionalOnProperty` 从启动 Environment 快照
 读取属性，其结构化属性区分存在性判断、精确标量比较和缺失键策略。Profile 条件
 使用同一快照，两者均不独立读取进程变量。见[属性与 Profile 条件](annotations.md#property-and-profile-conditions)。
-`conditional:on-bean` 与 `conditional:on-missing-bean` 按条件观察图的拓扑顺序检查
+`ConditionalOnBean` 与 `ConditionalOnMissingBean` 按条件观察图的拓扑顺序检查
 已接受定义。观察边来自其他符合条件的匹配定义，自身不参与匹配。可选的 `type`、
 `name` 是独立要求，可以由不同定义满足。均省略时使用
 工厂声明的结果类型或组件指针类型。类型表达式在源码文件作用域解析，内部使用包含

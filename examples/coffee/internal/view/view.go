@@ -63,7 +63,7 @@ type Renderer struct {
 }
 
 // New fails application startup on malformed templates.
-// +ioc:bean
+// +at:ioc:Bean
 func New() (*Renderer, error) {
 	functions := template.FuncMap{
 		"money": Money,

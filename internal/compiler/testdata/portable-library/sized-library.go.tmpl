@@ -2,7 +2,7 @@ package library
 
 import "unsafe"
 
-// +ioc:bean
+// +at:ioc:Bean
 func Word() [unsafe.Sizeof(uintptr(0))]byte {
 	return [unsafe.Sizeof(uintptr(0))]byte{}
 }

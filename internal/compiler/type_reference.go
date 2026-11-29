@@ -15,10 +15,13 @@
 package compiler
 
 import (
+	"context"
 	"fmt"
 	"go/token"
 	"go/types"
 	"strings"
+
+	sourceannotation "github.com/longxi-go/gosr/tools/pkg/annotation"
 
 	"golang.org/x/tools/go/packages"
 )
@@ -33,23 +36,38 @@ const (
 
 // resolveTypeReference uses the declaration's file scope, including import
 // aliases. Package-name guesses and value expressions cannot become contracts.
-func resolveTypeReference(pkg *packages.Package, pos token.Pos, text, purpose string) (types.Type, error) {
+func resolveTypeReference(pkg *packages.Package, pos token.Pos, text, purpose string, file *sourceannotation.SourceFile) (types.Type, error) {
 	if strings.TrimSpace(text) == "" {
 		return nil, fmt.Errorf(mustBeNonblankFormat, purpose)
 	}
-	value, err := types.Eval(pkg.Fset, pkg.Types, pos, text)
-	if err != nil {
-		return nil, fmt.Errorf(resolveFormat, purpose, text, err)
+	var resolved types.Type
+	if file != nil {
+		var err error
+		resolved, err = file.ResolveType(context.Background(), sourceannotation.TypeContext{
+			Package:    pkg.Types,
+			Position:   pos,
+			Expression: text,
+		})
+		if err != nil {
+			return nil, fmt.Errorf(resolveFormat, purpose, text, err)
+		}
+	} else {
+		value, err := types.Eval(pkg.Fset, pkg.Types, pos, text)
+		if err != nil {
+			return nil, fmt.Errorf(resolveFormat, purpose, text, err)
+		}
+		if !value.IsType() {
+			return nil, fmt.Errorf(mustBeAGoTypeFormat, purpose, text)
+		}
+		resolved = value.Type
 	}
-	if !value.IsType() {
-		return nil, fmt.Errorf(mustBeAGoTypeFormat, purpose, text)
-	}
+
 	// Inspect the original alias before unaliasing: even an unused generic
 	// parameter (type Phantom[T any] = int) still requires instantiation.
-	if requiresTypeArguments(value.Type) {
+	if requiresTypeArguments(resolved) {
 		return nil, fmt.Errorf(requiresGenericTypeArgumentsFormat, purpose, text)
 	}
-	t := types.Unalias(value.Type)
+	t := types.Unalias(resolved)
 	if iface, ok := t.Underlying().(*types.Interface); ok && !iface.IsMethodSet() {
 		return nil, fmt.Errorf(mustBeAValueTypeNotAConstraintFormat, purpose, text)
 	}

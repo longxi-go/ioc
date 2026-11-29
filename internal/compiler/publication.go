@@ -22,6 +22,8 @@ import (
 	"sort"
 	"strings"
 
+	core "github.com/longxi-go/gosr/pkg/annotation"
+
 	"github.com/longxi-go/gosr/pkg/codegen/imports"
 
 	"github.com/longxi-go/ioc/pkg/bean"
@@ -38,15 +40,16 @@ const (
 )
 
 type publication struct {
-	Schema      int
-	RecipeABI   int
-	Module      string
-	Version     string
-	Target      target
-	Tags        []string
-	Packages    []publishedPackage
-	Recipes     []publishedRecipe
-	Fingerprint string
+	Schema            int
+	RecipeABI         int
+	Module            string
+	Version           string
+	Target            target
+	Tags              []string
+	Packages          []publishedPackage
+	Recipes           []publishedRecipe
+	AnnotationSources []annotationSource
+	Fingerprint       string
 }
 
 type publishedPackage struct {
@@ -61,24 +64,26 @@ type publishedPackage struct {
 
 // publicationInput ties semantic metadata to the exact rendered adapters it fingerprints.
 type publicationInput struct {
-	Module   module
-	Target   target
-	Tags     []string
-	Packages []*packageModel
-	Recipes  []publishedRecipe
-	Outputs  map[string][]byte
+	Module            module
+	Target            target
+	Tags              []string
+	Packages          []*packageModel
+	Recipes           []publishedRecipe
+	AnnotationSources []annotationSource
+	Outputs           map[string][]byte
 }
 
 func publish(input publicationInput) ([]byte, []byte, error) {
 	mod := input.Module
 	manifest := publication{
-		Schema:    schema,
-		RecipeABI: bean.SchemaVersion,
-		Module:    mod.Path,
-		Version:   mod.Version,
-		Target:    input.Target,
-		Tags:      normalized(input.Tags),
-		Recipes:   input.Recipes,
+		Schema:            schema,
+		RecipeABI:         bean.SchemaVersion,
+		Module:            mod.Path,
+		Version:           mod.Version,
+		Target:            input.Target,
+		Tags:              normalized(input.Tags),
+		Recipes:           input.Recipes,
+		AnnotationSources: input.AnnotationSources,
 	}
 	for _, m := range input.Packages {
 		semantics, err := adapterSemantics(m)
@@ -127,7 +132,7 @@ func normalized(values []string) []string {
 	return r
 }
 
-func readPublication(mod module, env target, tags []string) (publication, bool, error) {
+func readPublication(mod module, env target, tags []string, builtins []core.Builtin) (publication, bool, error) {
 	var manifest publication
 	if mod.Path == runtimeModule || mod.Path == contractsModule {
 		return manifest, false, nil
@@ -154,7 +159,7 @@ func readPublication(mod module, env target, tags []string) (publication, bool, 
 	if os.IsNotExist(err) {
 		// Missing publication is an error only for modules declaring managed beans.
 		// Annotation-free dependencies need no generated artifact.
-		declared, scanErr := publicationDeclarations(mod.Dir, mod.Path, env, tags)
+		declared, scanErr := publicationDeclarations(mod.Dir, mod.Path, env, tags, builtins)
 		found := len(declared) > 0
 		if scanErr != nil {
 			return manifest, false, scanErr
@@ -168,6 +173,7 @@ func readPublication(mod module, env target, tags []string) (publication, bool, 
 		return manifest, false, err
 	}
 	validation := publicationValidation{
+		builtins:    builtins,
 		module:      mod,
 		target:      env,
 		tags:        tags,
