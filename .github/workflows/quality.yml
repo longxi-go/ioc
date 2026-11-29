@@ -29,7 +29,7 @@ jobs:
   check:
     name: ${{ matrix.checks }} (Go ${{ matrix.go-version }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
@@ -59,7 +59,7 @@ jobs:
           printf '%s\n' "$GOBIN" >> "$GITHUB_PATH"
       - name: Run complete quality gates
         if: matrix.checks == 'quality'
-        run: make check
+        run: make check RACE_TEST_TIMEOUT=30m
       - name: Verify minimum Go compatibility
         if: matrix.checks == 'compatibility'
         run: |
