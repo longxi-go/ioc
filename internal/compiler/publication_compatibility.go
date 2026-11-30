@@ -72,7 +72,7 @@ func validatePublicationBuild(ctx context.Context, request publicationBuild) err
 		Builtins: request.Builtins,
 		Dir:      request.Dir,
 		Tags:     request.Tags,
-	})
+	}, packages...)
 	if err != nil {
 		return err
 	}
@@ -85,7 +85,7 @@ func validatePublicationBuild(ctx context.Context, request publicationBuild) err
 		if !exists {
 			continue
 		}
-		model, err := analyze(pkg, annotations)
+		model, err := analyze(pkg, annotations.Scope())
 		if err != nil {
 			return fmt.Errorf(moduleIncompatibleBuildVariantFormat, mod.Path, err)
 		}

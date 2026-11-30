@@ -30,6 +30,15 @@ const (
 
 func validateGenerationOutput(ctx context.Context, g *generation) error {
 	restoreHTTPOverlay(g)
+	// Rendering and publication have consumed semantic types and schema inputs.
+	// Final validation owns a new source selection and must not retain that graph.
+	for _, model := range g.models {
+		model.Annotations = nil
+		model.Pkg = nil
+		model.Recipes = nil
+	}
+	g.recipes = nil
+	g.local = nil
 	set, err := outputArtifacts(g.outputs, goLanguageVersionPrefix+g.module.GoVersion)
 	if err != nil {
 		return err

@@ -41,9 +41,22 @@ runtime module list.
 
 ## Generation and validation
 
-The compiler loads source from the target module and metadata from dependencies,
-parses annotations and Go types, and assembles the entry dependency closure: the
-packages and definitions selected for one application entry. It checks dependency
+```mermaid
+flowchart LR
+    R[Selected application packages] --> A[Syntax and type analysis]
+    E[Dependency export data] --> A
+    S[Referenced schemas and consulted declarations] --> C[Shared source compiler]
+    A --> C
+    C --> P[Package models and entry plan]
+    P --> G[Generated adapters]
+    G --> V[Final Go type check]
+```
+
+The compiler analyzes source for selected application packages, resolving ordinary
+imports through Go export data. Schema definitions and consulted declarations load
+on demand; published IoC libraries follow the compatibility checks described below.
+It assembles the entry dependency closure: the packages and definitions selected
+for one application entry. It checks dependency
 relationships that can be determined statically. Embedded templates generate
 same-package adapters, golayout formats them, and a Go overlay loads and
 type-checks the result before any output files are written.

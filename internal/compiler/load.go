@@ -235,9 +235,7 @@ func packageConfig(ctx context.Context, request packageLoad) *packages.Config {
 
 func load(ctx context.Context, request packageLoad) ([]*packages.Package, error) {
 	cfg := packageConfig(ctx, request)
-	cfg.Mode = packages.NeedName | packages.NeedFiles | packages.NeedCompiledGoFiles |
-		packages.NeedImports | packages.NeedDeps | packages.NeedTypes |
-		packages.NeedSyntax | packages.NeedTypesInfo | packages.NeedModule
+	cfg.Mode = packageload.RootSyntaxMode
 	pkgs, err := packageload.Load(cfg, request.Patterns...)
 	if err != nil {
 		return nil, err

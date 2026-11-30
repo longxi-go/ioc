@@ -55,7 +55,7 @@ func newMarkerReader(compiler *sourceannotation.SourceCompiler, pkg *packages.Pa
 	return reader, nil
 }
 
-func newAnnotationCompiler(ctx context.Context, input packageLoad) (*sourceannotation.SourceCompiler, error) {
+func newAnnotationCompiler(ctx context.Context, input packageLoad, pkgs ...*packages.Package) (*sourceannotation.SourceCompiler, error) {
 	cfg := packageConfig(ctx, input)
 	return sourceannotation.NewSourceCompiler(ctx, sourceannotation.SourceOptions{
 		Builtins:         input.Builtins,
@@ -64,6 +64,7 @@ func newAnnotationCompiler(ctx context.Context, input packageLoad) (*sourceannot
 		Env:              cfg.Env,
 		BuildFlags:       cfg.BuildFlags,
 		Overlay:          input.Overlay,
+		Packages:         pkgs,
 	})
 }
 

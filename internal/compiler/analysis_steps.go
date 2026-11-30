@@ -66,7 +66,14 @@ func prepareGeneration(ctx context.Context, g *generation) error {
 	return nil
 }
 
-func analyzeGeneration(ctx context.Context, g *generation) error {
+func analyzeGeneration(ctx context.Context, g *generation) (resultErr error) {
+	cleanup, err := materializeAnalysisAdditions(g)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		resultErr = errors.Join(resultErr, cleanup())
+	}()
 	pkgs, err := load(ctx, packageLoad{
 		Dir:      g.dir,
 		Tags:     g.options.Tags,
@@ -87,35 +94,29 @@ func analyzeGeneration(ctx context.Context, g *generation) error {
 			return errors.New(ambiguousApplicationRootsMessage)
 		}
 	}
+	entryPath, err := selectedEntryPath(ctx, g)
+	if err != nil {
+		return err
+	}
+	compiler, err := newAnnotationCompiler(ctx, packageLoad{
+		Builtins: g.options.Builtins,
+		Dir:      g.dir,
+		Tags:     g.options.Tags,
+		Overlay:  g.overlay,
+	}, pkgs...)
+	if err != nil {
+		return err
+	}
 	for _, pkg := range pkgs {
 		if pkg.Module == nil ||
 			pkg.Module.Path != g.module.Path ||
 			strings.HasSuffix(pkg.PkgPath, importPathSeparator+indexPackageName) {
 			continue
 		}
-		if pkg.Name == mainPackage && g.options.Entry != "" {
-			entries, err := load(ctx, packageLoad{
-				Dir:      g.dir,
-				Tags:     g.options.Tags,
-				Patterns: []string{g.options.Entry},
-				Overlay:  g.overlay,
-			})
-			if err != nil {
-				return err
-			}
-			if len(entries) != 1 || pkg.PkgPath != entries[0].PkgPath {
-				continue
-			}
+		if pkg.Name == mainPackage && g.options.Entry != "" && pkg.PkgPath != entryPath {
+			continue
 		}
-		annotations, err := newAnnotationCompiler(ctx, packageLoad{
-			Builtins: g.options.Builtins,
-			Dir:      g.dir,
-			Tags:     g.options.Tags,
-			Overlay:  g.overlay,
-		})
-		if err != nil {
-			return err
-		}
+		annotations := compiler.Scope()
 		model, err := analyze(pkg, annotations)
 		if err != nil {
 			return err
