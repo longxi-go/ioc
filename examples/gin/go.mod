@@ -6,7 +6,7 @@ require (
 	github.com/gin-gonic/gin v1.12.0
 	github.com/longxi-go/gosr v0.2.1
 	github.com/longxi-go/ioc v0.3.1
-	github.com/longxi-go/ioc/adaptors/gin v0.3.0
+	github.com/longxi-go/ioc/adaptors/gin v0.3.1
 )
 
 require (
