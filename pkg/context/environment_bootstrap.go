@@ -89,11 +89,19 @@ func (c environmentConfiguration) prepare(ctx context.Context) (owner env.Enviro
 }
 
 func environmentFailure(cause error) error {
-	return &env.Error{
+	failure := &env.Error{
 		Code:    env.InvalidState,
 		Message: cannotPrepareApplicationEnvironmentMessage,
 		Cause:   cause,
 	}
+	var detail *env.Error
+	if errors.As(cause, &detail) && detail != nil {
+		// Preserve safe source identity without exposing provider messages or
+		// arbitrary causes, which may include configuration values.
+		failure.Key = detail.Key
+		failure.Origin = detail.Origin
+	}
+	return failure
 }
 
 func bootstrapPanicCause(value any) error {

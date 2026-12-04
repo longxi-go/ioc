@@ -6,7 +6,7 @@ require (
 	github.com/longxi-go/golayout v0.1.4
 	github.com/longxi-go/gosr v0.2.1
 	github.com/longxi-go/gosr/tools v0.2.1
-	github.com/longxi-go/nemo v0.3.1
+	github.com/longxi-go/nemo v0.3.2
 	golang.org/x/mod v0.42.0
 	golang.org/x/tools v0.52.0
 )

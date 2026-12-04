@@ -7,7 +7,7 @@ require (
 	github.com/longxi-go/gosr v0.2.1
 	github.com/longxi-go/ioc v0.3.1
 	github.com/longxi-go/ioc/adaptors/gin v0.3.1
-	github.com/longxi-go/nemo v0.3.1
+	github.com/longxi-go/nemo v0.3.2
 	modernc.org/sqlite v1.63.0
 )
 

@@ -65,6 +65,26 @@ jobs:
         run: |
           make compatibility
 
+  portability:
+    name: Runtime tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest, macos-15-intel]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.source_ref }}
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      - name: Verify environment bootstrap and container lifecycle
+        run: go test -count=1 -v ./pkg/context ./internal/container
+
   adapters:
     name: Gin adapter and applications (Go ${{ matrix.go-version }})
     runs-on: ubuntu-24.04
