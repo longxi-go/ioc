@@ -32,6 +32,7 @@ const (
 func decodeAnnotations(usages []core.Usage) (annotation, error) {
 	result := annotation{
 		present: map[string]bool{},
+		usages:  usages,
 	}
 	for _, usage := range usages {
 		if usage.Definition.PackagePath != portableAnnotations && usage.Definition.PackagePath != httpAnnotations {

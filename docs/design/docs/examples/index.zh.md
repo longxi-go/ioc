@@ -13,6 +13,7 @@ flowchart LR
 
 | 示例 | 能力 | 模块与运行方式 |
 | --- | --- | --- |
+| [AOP](aop.md) | 类型化参数替换、方法注解、观测与显式重试 | 根模块：`go run ./examples/aop` |
 | [Hello](https://github.com/longxi-go/ioc/tree/main/examples/hello) | 构造/字段注入、请求 Provider、启动与清理 | 根模块：`go run ./examples/hello` |
 | [Events](https://github.com/longxi-go/ioc/tree/main/examples/events) | 类型化订阅和监听顺序 | 根模块：`go run ./examples/events` |
 | [Environment](https://github.com/longxi-go/ioc/tree/main/examples/environment) | 预先准备的 Environment 和类型化配置访问 | 根模块：`go run ./examples/environment` |

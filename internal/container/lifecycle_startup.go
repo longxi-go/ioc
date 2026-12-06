@@ -115,6 +115,7 @@ func (e *Engine) rollbackStartup(ctx context.Context, t *task) error {
 	e.mu.Lock()
 	for _, b := range e.bound {
 		b.singleton.value = nil
+		b.singleton.target = nil
 	}
 	e.mu.Unlock()
 	return cleanupErr

@@ -1,0 +1,15 @@
+package contracts
+
+import "context"
+
+type Input struct {
+	ID string
+}
+
+type Order struct {
+	ID string
+}
+
+type Reader interface {
+	Find(context.Context, Input) (Order, error)
+}

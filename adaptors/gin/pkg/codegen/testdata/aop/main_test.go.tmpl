@@ -1,0 +1,67 @@
+package main
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/gin-gonic/gin"
+	"github.com/longxi-go/gosr/pkg/web"
+	"github.com/longxi-go/ioc"
+	"github.com/longxi-go/ioc/adaptors/gin/pkg/router"
+)
+
+func TestGeneratedNativeAOPAndServiceExchange(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	ctx := context.Background()
+	application, err := ioc.NewApplicationContext(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := application.Start(ctx); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := application.Close(ctx); err != nil {
+			t.Error(err)
+		}
+	}()
+	engine := gin.New()
+	err = router.RegisterWithOptions(ctx, engine, application, router.BoundaryOptions{
+		Policy: web.ErrorHandlerFunc(func(_ context.Context, exchange web.Exchange, err error) error {
+			if err != unauthenticated {
+				t.Errorf("unexpected failure: %v", err)
+			}
+			exchange.Response().WriteHeader(http.StatusUnauthorized)
+			return nil
+		}),
+	}, IOCGinRoutes()...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, test := range []struct {
+		header, body string
+		status       int
+	}{
+		{
+			status: http.StatusUnauthorized,
+		},
+		{
+			header: "user",
+			body:   "user:42",
+			status: http.StatusOK,
+		},
+	} {
+		request := httptest.NewRequest(http.MethodGet, "/orders/42", nil)
+		request.Header.Set("Authorization", test.header)
+		response := httptest.NewRecorder()
+		engine.ServeHTTP(response, request)
+		if response.Code != test.status || response.Body.String() != test.body {
+			t.Fatalf("HTTP %d %q, want %d %q", response.Code, response.Body.String(), test.status, test.body)
+		}
+	}
+	if serviceAdviceCalls != 1 {
+		t.Fatalf("service advice calls = %d, want 1", serviceAdviceCalls)
+	}
+}

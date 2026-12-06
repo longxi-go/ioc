@@ -38,6 +38,7 @@ const (
 	goVariadic              = "..."
 	goFunctionOpen          = "func("
 	goResultsOpen           = ")("
+	goCallOpen              = "("
 	goCallClose             = ")"
 	goArgumentSeparator     = ", "
 )

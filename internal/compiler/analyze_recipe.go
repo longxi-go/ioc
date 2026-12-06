@@ -35,6 +35,11 @@ const (
 )
 
 func completeRecipe(pkg *packages.Package, r *recipe, a annotation, pos token.Pos) error {
+	policy, err := compileProxyPolicy(pkg, pos, a)
+	if err != nil {
+		return at(pkg, pos, err)
+	}
+	r.ProxyPolicy = policy
 	r.ListenerType = a.flag(markerListener)
 	name := r.Function
 	if name == "" {

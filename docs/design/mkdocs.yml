@@ -74,10 +74,12 @@ plugins:
                 - 注解参考: annotations.md
                 - Environment: environment.md
                 - HTTP 与 Gin: http.md
+                - 生成式 AOP: aop.md
             - 示例:
                 - 示例索引: examples/index.md
                 - Gin 请求作用域: examples/gin.md
                 - Coffee MVC 应用: examples/coffee.md
+                - AOP 应用: examples/aop.md
             - 项目维护:
                 - 架构: architecture.md
                 - 事件: events.md
@@ -126,10 +128,12 @@ nav:
       - Annotation Reference: annotations.md
       - Environment: environment.md
       - HTTP and Gin: http.md
+      - Generated AOP: aop.md
   - Examples:
       - Example Index: examples/index.md
       - Gin Request Scopes: examples/gin.md
       - Coffee MVC Application: examples/coffee.md
+      - AOP Application: examples/aop.md
   - Project:
       - Architecture: architecture.md
       - Events: events.md

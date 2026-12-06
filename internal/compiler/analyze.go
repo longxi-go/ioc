@@ -83,6 +83,9 @@ func analyze(pkg *packages.Package, compiler *sourceannotation.SourceCompiler) (
 	if err := attachListeners(pkg, model, reader); err != nil {
 		return nil, err
 	}
+	if err := analysis.analyzeAOP(); err != nil {
+		return nil, err
+	}
 	sort.Slice(model.Recipes, func(i, j int) bool {
 		return model.Recipes[i].Definition.ID < model.Recipes[j].Definition.ID
 	})

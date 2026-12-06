@@ -50,6 +50,12 @@ type Route struct {
 // Registration must finish before serving. On any error discard the engine:
 // Gin cannot roll back registrations or arbitrary binder side effects.
 func Register(ctx context.Context, engine *gin.Engine, application *managed.Application, routes ...Route) (err error) {
+	return RegisterWithOptions(ctx, engine, application, BoundaryOptions{}, routes...)
+}
+
+// RegisterWithOptions fixes the portable failure policy for all registered
+// routes. Policy selection is performed once, before native dispatch begins.
+func RegisterWithOptions(ctx context.Context, engine *gin.Engine, application *managed.Application, options BoundaryOptions, routes ...Route) (err error) {
 	if ctx == nil || engine == nil || application == nil {
 		return errors.New(registrationArgumentsMessage)
 	}
@@ -100,6 +106,14 @@ func Register(ctx context.Context, engine *gin.Engine, application *managed.Appl
 		h := r.Bind(application)
 		if h == nil {
 			return fmt.Errorf(nilHandlerFormat, r.Method, r.Path)
+		}
+		native := h
+		h, err = Boundary(options, func(c *gin.Context) error {
+			native(c)
+			return nil
+		})
+		if err != nil {
+			return err
 		}
 		engine.Handle(r.Method, r.Path, h)
 	}

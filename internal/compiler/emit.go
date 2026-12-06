@@ -147,15 +147,19 @@ func (e *emitter) convert(shape *shape, values string, port int) (string, error)
 func (e *emitter) registration(recipe *recipe) (registrationView, error) {
 	_, pointerResult := recipe.Result.Underlying().(*types.Pointer)
 	view := registrationView{
-		Definition:    recipe.Definition,
-		Conditions:    recipe.Conditions,
-		Result:        e.typ(recipe.Result),
-		Component:     recipe.Component,
-		Function:      recipe.Function,
-		ReturnsError:  recipe.Error,
-		PointerResult: pointerResult,
-		Hooks:         recipe.Hooks,
-		Listeners:     e.listenerViews(recipe),
+		AssemblyProcessor: recipe.AssemblyProcessor,
+		Definition:        recipe.Definition,
+		Conditions:        recipe.Conditions,
+		Result:            e.typ(recipe.Result),
+		Component:         recipe.Component,
+		Function:          recipe.Function,
+		ReturnsError:      recipe.Error,
+		PointerResult:     pointerResult,
+		Hooks:             recipe.Hooks,
+		Listeners:         e.listenerViews(recipe),
+	}
+	if recipe.Proxy != nil {
+		view.Proxy = recipe.Proxy.Name
 	}
 	var calls []string
 	for i, argument := range recipe.Args {
@@ -201,6 +205,11 @@ func emitPackage(model *packageModel) ([]byte, error) {
 	if err := e.render(packageTemplate, view); err != nil {
 		return nil, err
 	}
+	aopBody, err := e.aopBody(model)
+	if err != nil {
+		return nil, err
+	}
+	e.body += aopBody
 	return e.finish(model.Name, model.Constraint)
 }
 
@@ -229,6 +238,13 @@ func emitPlan(entry *packageModel, id string, recipes []publishedRecipe, indexes
 	sort.Strings(keys)
 	view := queryView{
 		ID: id,
+	}
+	for _, recipe := range entry.Overrides {
+		view.Proxies = append(view.Proxies, proxyOverrideView{
+			ID:        recipe.Definition.ID,
+			Name:      recipe.Proxy.Name,
+			Contracts: recipe.Definition.Contracts,
+		})
 	}
 	for _, recipe := range recipes {
 		view.DefinitionIDs = append(view.DefinitionIDs, recipe.Definition.ID)

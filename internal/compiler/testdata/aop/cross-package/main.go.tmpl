@@ -1,0 +1,31 @@
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"example.org/app/contracts"
+	"github.com/longxi-go/ioc"
+)
+
+func main() {
+	ctx := context.Background()
+	application, err := ioc.NewApplicationContext(ctx)
+	if err != nil {
+		panic(err)
+	}
+	if err := application.Start(ctx); err != nil {
+		panic(err)
+	}
+	reader, err := application.GetBean[contracts.Reader](ctx)
+	if err != nil {
+		panic(err)
+	}
+	order, err := reader.Find(ctx, contracts.Input{
+		ID: "42",
+	})
+	fmt.Println(order.ID, err)
+	if err := application.Close(ctx); err != nil {
+		panic(err)
+	}
+}

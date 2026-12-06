@@ -26,11 +26,42 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/longxi-go/gosr/tools/pkg/annotation/generate"
 	"github.com/longxi-go/ioc/pkg/cli"
 
 	core "github.com/longxi-go/ioc/pkg/codegen"
 	"golang.org/x/mod/modfile"
 )
+
+func TestCompiledNativeAOPConsumer(t *testing.T) {
+	for _, scenario := range []string{"aop", "aop-interface", "aop-composed"} {
+		t.Run(scenario, func(t *testing.T) {
+			testNativeAOPConsumer(t, scenario)
+		})
+	}
+}
+
+func testNativeAOPConsumer(t *testing.T, scenario string) {
+	t.Helper()
+	dir := consumer(t, scenario)
+	if _, err := generate.Run(context.Background(), generate.Options{
+		Dir:   dir,
+		Roots: []string{"."},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := core.Run(context.Background(), core.Options{
+		Dir:  dir,
+		HTTP: Adapter{},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command("go", "test", "-race", "./...")
+	cmd.Dir = dir
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("native AOP consumer: %v\n%s", err, out)
+	}
+}
 
 func consumer(t *testing.T, scenario string) string {
 	t.Helper()

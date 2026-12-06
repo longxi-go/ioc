@@ -1,0 +1,32 @@
+package library
+
+import (
+	"context"
+
+	"github.com/longxi-go/gosr/pkg/aop"
+)
+
+type Order struct {
+	ID string
+}
+
+type Orders interface {
+	Get(context.Context, string) (Order, error)
+}
+
+type getFunc func(context.Context, string) (Order, error)
+
+// +at:ioc:Bean
+func NewAudit() *audit {
+	return &audit{}
+}
+
+// +at:aop:Aspect
+type audit struct{}
+
+// +at:aop:Around="execution(Orders.Get)"
+func (*audit) around(ctx context.Context, point aop.TypedJoinPoint[getFunc], id string) (Order, error) {
+	value, err := point.Next()(ctx, id)
+	value.ID = "library:" + value.ID
+	return value, err
+}

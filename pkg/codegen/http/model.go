@@ -29,6 +29,10 @@ type Adapter interface {
 // Route retains typed signatures so a transport can validate its native handler
 // contract without making the common compiler depend on that transport.
 type Route struct {
+	// Entry names a generated typed execution bridge when native callbacks carry
+	// an explicit framework failure channel outside their original signature.
+	Entry                 string
+	EntryContract         gs.Contract
 	Method, Path, Handler string
 	Signature             *types.Signature
 	Source                gs.Source

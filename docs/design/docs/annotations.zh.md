@@ -1,5 +1,7 @@
 # 注解参考
 
+AOP Schema、属性和签名约束见 [AOP 参考](aop.md)。
+
 注解采用 Gosr 的源码 Schema 系统。框架内置注解支持命名空间／名称简写：
 `+at:ioc:Bean` 引用 Gosr 的可移植定义，`+at:http:Controller` 引用
 `github.com/longxi-go/gosr/pkg/annotation/http` 中的定义。

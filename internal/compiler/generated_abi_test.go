@@ -28,7 +28,7 @@ func TestGeneratedBatchPinsGeneratorABI(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := string(source)
-	if strings.Contains(text, "bean.SchemaVersion") || !strings.Contains(text, "Schema: 4,") {
+	if strings.Contains(text, "bean.SchemaVersion") || !strings.Contains(text, "Schema: 5,") {
 		t.Fatal("generated batch must keep its generation-time ABI after a runtime upgrade")
 	}
 }

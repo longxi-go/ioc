@@ -1,0 +1,54 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"io"
+
+	"github.com/longxi-go/gosr/pkg/aop"
+	"github.com/longxi-go/ioc"
+)
+
+type Buffer = *bytes.Buffer
+
+// +at:ioc:Bean
+// +at:ioc:Expose=io.Writer
+func NewBuffer() Buffer {
+	return new(bytes.Buffer)
+}
+
+var observed bool
+
+// +at:ioc:Component
+// +at:aop:Aspect
+type Audit struct{}
+
+// +at:aop:Observe="execution(io.Writer.Write)"
+func (*Audit) Observe(aop.Observation) aop.ObservationExitFunc {
+	observed = true
+	return nil
+}
+
+func main() {
+	ctx := context.Background()
+	app, err := ioc.NewApplicationContext(ctx)
+	if err != nil {
+		panic(err)
+	}
+	if err := app.Start(ctx); err != nil {
+		panic(err)
+	}
+	writer, err := app.GetBean[io.Writer](ctx)
+	if err != nil {
+		panic(err)
+	}
+	if _, err := writer.Write([]byte("raw")); err != nil {
+		panic(err)
+	}
+	if observed {
+		panic("pointer alias bypassed third-party opt-in")
+	}
+	if err := app.Close(ctx); err != nil {
+		panic(err)
+	}
+}

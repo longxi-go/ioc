@@ -49,7 +49,7 @@ type publicationBuild struct {
 	Manifest publication
 }
 
-func validatePublicationBuild(ctx context.Context, request publicationBuild) error {
+func publicationModels(ctx context.Context, request publicationBuild) ([]*packageModel, error) {
 	mod, manifest := request.Module, request.Manifest
 	// Load from the consumer, so replacements and selected dependency versions
 	// come from its module graph rather than the library author's go.mod.
@@ -66,7 +66,7 @@ func validatePublicationBuild(ctx context.Context, request publicationBuild) err
 		Patterns: paths,
 	})
 	if err != nil {
-		return fmt.Errorf(moduleIncompatibleBuildVariantFormat, mod.Path, err)
+		return nil, fmt.Errorf(moduleIncompatibleBuildVariantFormat, mod.Path, err)
 	}
 	annotations, err := newAnnotationCompiler(ctx, packageLoad{
 		Builtins: request.Builtins,
@@ -74,43 +74,54 @@ func validatePublicationBuild(ctx context.Context, request publicationBuild) err
 		Tags:     request.Tags,
 	}, packages...)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	expected := make(map[string]publishedPackage, len(manifest.Packages))
 	for _, pkg := range manifest.Packages {
 		expected[pkg.Path] = pkg
 	}
+	var models []*packageModel
 	for _, pkg := range packages {
-		published, exists := expected[pkg.PkgPath]
+		_, exists := expected[pkg.PkgPath]
 		if !exists {
 			continue
 		}
 		model, err := analyze(pkg, annotations.Scope())
 		if err != nil {
-			return fmt.Errorf(moduleIncompatibleBuildVariantFormat, mod.Path, err)
+			return nil, fmt.Errorf(moduleIncompatibleBuildVariantFormat, mod.Path, err)
 		}
 		model.Constraint, err = buildConstraint(pkg)
 		if err != nil {
-			return err
+			return nil, err
 		}
+		models = append(models, model)
+	}
+	if err := compileAOPGeneration(ctx, &generation{
+		module: mod,
+		models: models,
+	}); err != nil {
+		return nil, err
+	}
+	for _, model := range models {
+		published := expected[model.Path]
 		fingerprint, err := adapterSemantics(model)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if fingerprint != published.Semantics {
-			return fmt.Errorf(staleBuildVariantFormat, mod.Path, pkg.PkgPath)
+			return nil, fmt.Errorf(staleBuildVariantFormat, mod.Path, model.Path)
 		}
-		delete(expected, pkg.PkgPath)
+		delete(expected, model.Path)
 	}
 	if err := validateAnnotationSources(ctx, manifest.AnnotationSources, packageLoad{
 		Builtins: request.Builtins,
 		Dir:      request.Dir,
 		Tags:     request.Tags,
 	}); err != nil {
-		return err
+		return nil, err
 	}
 	if len(expected) > 0 {
-		return fmt.Errorf(missingBuildVariantPackageFormat, mod.Path)
+		return nil, fmt.Errorf(missingBuildVariantPackageFormat, mod.Path)
 	}
-	return nil
+	return models, nil
 }

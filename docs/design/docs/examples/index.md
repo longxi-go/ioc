@@ -13,6 +13,7 @@ flowchart LR
 
 | Example | Capabilities | Module / execution |
 | --- | --- | --- |
+| [AOP](aop.md) | Typed parameter replacement, method annotations, observation and explicit retry | Root module: `go run ./examples/aop` |
 | [Hello](https://github.com/longxi-go/ioc/tree/main/examples/hello) | Constructor/field injection, request Provider, startup and cleanup | Root module: `go run ./examples/hello` |
 | [Events](https://github.com/longxi-go/ioc/tree/main/examples/events) | Typed subscriptions and listener ordering | Root module: `go run ./examples/events` |
 | [Environment](https://github.com/longxi-go/ioc/tree/main/examples/environment) | Prepared Environment and typed configuration access | Root module: `go run ./examples/environment` |

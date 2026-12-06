@@ -1,0 +1,62 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"github.com/longxi-go/gosr/pkg/aop"
+	"github.com/longxi-go/ioc"
+)
+
+type Orders interface {
+	Get(context.Context, string, ...string) (string, int, error)
+}
+
+// +at:ioc:Component
+// +at:ioc:Expose=Orders
+type Memory struct{}
+
+func (*Memory) Get(_ context.Context, id string, tags ...string) (string, int, error) {
+	return id + "/" + strings.Join(tags, "/"), len(tags), nil
+}
+
+type GetFunc = func(context.Context, string, ...string) (string, int, error)
+
+// +at:ioc:Component
+// +at:aop:Aspect:group=audit
+type Audit struct{}
+
+// +at:aop:Pointcut="execution(Orders.Get)"
+func (*Audit) reads() {}
+
+// +at:aop:Around:value="reads()",order=0
+func (*Audit) AroundGet(ctx context.Context, point aop.TypedJoinPoint[GetFunc], id string, tags ...string) (string, int, error) {
+	if point.Signature().Name() != "Get" || len(point.Args()) != 3 {
+		panic("incorrect static signature")
+	}
+	value, count, err := point.Next()(ctx, id+"+default", append(tags, "audit")...)
+	return "audit:" + value, count, err
+}
+
+func main() {
+	ctx := context.Background()
+	application, err := ioc.NewApplicationContext(ctx)
+	if err != nil {
+		panic(err)
+	}
+	if err := application.Start(ctx); err != nil {
+		panic(err)
+	}
+	orders, err := application.GetBean[Orders](ctx)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(orders.Get(ctx, "42", "x"))
+	if err := application.Close(ctx); err != nil {
+		panic(err)
+	}
+	if _, _, err := orders.Get(ctx, "closed"); err == nil {
+		panic("closed target remained callable")
+	}
+}

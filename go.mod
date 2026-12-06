@@ -4,8 +4,8 @@ go 1.27.0
 
 require (
 	github.com/longxi-go/golayout v0.1.4
-	github.com/longxi-go/gosr v0.3.0
-	github.com/longxi-go/gosr/tools v0.3.0
+	github.com/longxi-go/gosr v0.4.0
+	github.com/longxi-go/gosr/tools v0.4.0
 	github.com/longxi-go/nemo v0.4.0
 	golang.org/x/mod v0.42.0
 	golang.org/x/tools v0.52.0

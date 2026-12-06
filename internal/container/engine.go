@@ -19,6 +19,7 @@ import (
 	"slices"
 	"sync"
 
+	gosraop "github.com/longxi-go/gosr/pkg/aop"
 	"github.com/longxi-go/gosr/pkg/environment"
 	gs "github.com/longxi-go/gosr/pkg/ioc"
 	"github.com/longxi-go/ioc/internal/eventdispatch"
@@ -36,6 +37,7 @@ const (
 
 // Options are snapshotted before callbacks can observe the application.
 type Options struct {
+	AOPReporter gosraop.ReportFunc
 	Environment environment.Environment
 	Snapshot    environment.Snapshot
 	Scopes      []gs.ScopeID
@@ -81,10 +83,11 @@ type (
 )
 
 type slot struct {
-	done  chan struct{}
-	task  *task
-	value any
-	err   error
+	target any
+	done   chan struct{}
+	task   *task
+	value  any
+	err    error
 }
 
 type allocation struct {

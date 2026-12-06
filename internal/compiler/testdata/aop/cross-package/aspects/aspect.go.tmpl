@@ -1,0 +1,20 @@
+package aspects
+
+import (
+	"context"
+
+	"example.org/app/contracts"
+	"github.com/longxi-go/gosr/pkg/aop"
+)
+
+type findNext func(context.Context, contracts.Input) (contracts.Order, error)
+
+// +at:ioc:Component
+// +at:aop:Aspect
+type audit struct{}
+
+// +at:aop:Around="execution(contracts.Reader.Find)"
+func (*audit) aroundFind(ctx context.Context, point aop.TypedJoinPoint[findNext], input contracts.Input) (contracts.Order, error) {
+	input.ID = "audit:" + input.ID
+	return point.Next()(ctx, input)
+}

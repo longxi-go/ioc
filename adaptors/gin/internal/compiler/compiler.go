@@ -42,6 +42,7 @@ var templates embed.FS
 
 type routeView struct {
 	Method, Path, Handler, Bean, Name, Contract, Type string
+	Entry                                             string
 }
 
 type packageView struct {
@@ -50,6 +51,7 @@ type packageView struct {
 	Entry       bool
 	Packages    []string
 	Controllers bool
+	Entries     bool
 }
 
 // Generate returns a native typed fragment; the owning compiler alone persists it.
@@ -76,11 +78,16 @@ func Generate(p protocol.Package) ([]byte, error) {
 			if !strings.HasPrefix(contract, "*") {
 				contract = "*" + contract
 			}
+			if r.Entry != "" {
+				contract = string(r.EntryContract)
+				v.Entries = true
+			}
 			v.Controllers = true
 			v.Routes = append(v.Routes, routeView{
 				Method:   r.Method,
 				Path:     r.Path,
 				Handler:  r.Handler,
+				Entry:    r.Entry,
 				Bean:     c.Definition.ID,
 				Name:     c.Definition.Name,
 				Contract: contract,

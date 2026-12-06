@@ -35,7 +35,7 @@ const (
 	eventPackage                         = "github.com/longxi-go/gosr/pkg/event"
 	generatorID      generated.Generator = "ioc"
 	generatedHeader                      = generated.Prefix + string(generatorID) + generated.Suffix
-	schema                               = 6
+	schema                               = 7
 )
 
 // Options is private to the compiler boundary; pkg/codegen owns the public API.
@@ -85,18 +85,22 @@ type argument struct {
 }
 
 type recipe struct {
-	Definition   gs.BeanDefinition
-	Package      string
-	Function     string
-	Component    string
-	Result       types.Type
-	Error        bool
-	Args         []argument
-	Exposed      []types.Type
-	Conditions   []condition
-	Hooks        []lifecycleHook
-	ListenerType bool
-	Listeners    []listener
+	AssemblyProcessor bool
+	ProxyPolicy       proxyPolicy
+	Proxy             *proxyModel
+	Aspect            *aspectModel
+	Definition        gs.BeanDefinition
+	Package           string
+	Function          string
+	Component         string
+	Result            types.Type
+	Error             bool
+	Args              []argument
+	Exposed           []types.Type
+	Conditions        []condition
+	Hooks             []lifecycleHook
+	ListenerType      bool
+	Listeners         []listener
 }
 
 type listener struct {
@@ -110,6 +114,8 @@ type listener struct {
 type condition = bean.Condition
 
 type packageModel struct {
+	Overrides       []*recipe
+	AOP             *aopPackage
 	Annotations     *sourceannotation.SourceCompiler
 	Path, Name, Dir string
 	Recipes         []*recipe

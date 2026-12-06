@@ -20,6 +20,8 @@ import (
 	"fmt"
 	"slices"
 
+	gosraop "github.com/longxi-go/gosr/pkg/aop"
+
 	"github.com/longxi-go/gosr/pkg/environment"
 	"github.com/longxi-go/gosr/pkg/event"
 	gs "github.com/longxi-go/gosr/pkg/ioc"
@@ -48,6 +50,14 @@ type configuration struct {
 
 // Option configures composition before metadata is snapshotted.
 type Option func(*configuration)
+
+// WithAOPReporter replaces the independent callback-failure diagnostic sink.
+// It is invoked outside Advice and business events; sink panic is isolated.
+func WithAOPReporter(report gosraop.ReportFunc) Option {
+	return func(o *configuration) {
+		o.engine.AOPReporter = report
+	}
+}
 
 // WithCatalog selects a definition-only registry reusable across applications.
 func WithCatalog(c *catalog.Catalog) Option {

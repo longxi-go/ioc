@@ -1,0 +1,151 @@
+# 生成式 AOP
+
+```mermaid
+sequenceDiagram
+    participant Caller as 调用方
+    participant Proxy as 生成代理
+    participant Host as 容器所有者
+    participant Advice
+    participant Target as 目标方法
+    Caller->>Proxy: Orders.Get(ctx, id)
+    Proxy->>Host: 获取实际目标的调用许可
+    Proxy->>Advice: Around(ctx, point, id)
+    Advice->>Proxy: point.Next()(ctx, replacementID)
+    Proxy->>Target: Get(effectiveContext, replacementID)
+    Target-->>Advice: 完整返回元组
+    Advice-->>Proxy: 原始或映射后的元组
+    Proxy->>Host: 节点清理完成后释放许可
+    Proxy-->>Caller: 完整返回元组
+```
+
+IoC 将 Aspect 声明与 Pointcut 编译为类型化 Go 代理。运行时装配选择已激活的
+Advice Bean 并固定顺序，业务分发不使用反射。可执行的 [AOP 示例](examples/aop.md)
+展示注解查询、参数替换、观测和有界重试。
+
+## 注解参考
+
+以下 Gosr Schema 使用内置 `aop` 命名空间。完整包路径／类型引用和显式别名解析为
+相同定义，所有注解均不可重复。
+
+| 注解 | 目标 | 属性与行为 |
+| --- | --- | --- |
+| `+at:aop:Aspect` | 结构体 | 可选 `group`；声明 Advice 来源，不自动注册 Bean |
+| `+at:aop:Pointcut` | 无参数、无返回值且方法体为空的接收者方法 | 必填 `value`；定义具名选择器 |
+| `+at:aop:Around` | 接收者方法 | 必填 `value`，可选整数 `order` |
+| `+at:aop:Observe` | 接收者方法 | 必填 `value`，可选整数 `order`；签名为 `Observe(aop.Observation) aop.ObservationExitFunc` |
+| `+at:aop:Proxy` | 结构体或工厂 | `enabled=true`、`metadata=full`，可选 `implementations` 类型引用列表 |
+
+Aspect 通过 `Component` 或 Bean 工厂注册，条件与 Scope 作用于该注册。
+`group` 是链装配元数据，不是请求 Scope，也不是 HTTP 执行开关。
+
+```go
+// +at:ioc:Component
+// +at:aop:Aspect:group=orders
+type Audit struct{}
+
+// +at:aop:Pointcut="execution(Orders.Get)"
+func (*Audit) reads() {}
+
+type GetFunc = func(context.Context, string) (Order, error)
+
+// +at:aop:Around:value="reads()",order=100
+func (*Audit) AroundGet(ctx context.Context, point aop.TypedJoinPoint[GetFunc], id string) (Order, error) {
+    return point.Next()(ctx, id)
+}
+```
+
+具名 Next 函数与业务方法的参数、返回类型及可变参数标记完全一致。Around 将
+JoinPoint 放在首位标准 Context 之后；没有首位 Context 时放在最前。例如
+`Name() string` 对应 `AroundName(point aop.TypedJoinPoint[NameFunc]) string`。
+已选方法与 Advice 不兼容时生成失败，框架不按 Advice 签名静默过滤选择结果。
+
+通用 Around 使用 `(context.Context, aop.ProceedingJoinPoint) error` 和
+`point.Proceed(ctx)`。普通业务方法必须具有首位 Context 与末位 error 才能使用
+此形式。不推进时可以返回拒绝错误，业务结果槽为零值；未推进却返回 nil 不能
+伪造多结果方法的成功，框架返回 `aop:invalid_result`。
+
+## Pointcut 与有效元数据
+
+| 形式 | 含义 |
+| --- | --- |
+| `@annotation(audit.Audited)` | 按 Schema 的规范身份匹配有效方法注解 |
+| `execution(Orders.Get)` | 显式暴露接口上的指定方法 |
+| `execution(Orders.*)` | 该接口的全部方法 |
+| `reads()` | 同一 Aspect 上的具名 Pointcut |
+| `!x`、`x && y`、`x || y`、`(x)` | 排除、与、或及分组 |
+
+引用按声明文件中的 Go import 与注解 import 解析。未知引用、循环、非法分支和
+不支持的语法都会报错，包括未使用或位于短路分支内的声明。这是静态元数据语言，
+不等同于 Spring 的通用 execution 表达式或 SpEL。动态判断应写在 Advice 内部。
+
+同一 Bean 的同名方法通过多个接口暴露时仍是一个逻辑方法，同一绑定只入链一次。
+独立绑定分别保留，包括同一 Aspect 上的不同 Advice 方法。接口声明和实现方法的
+注解共同构成有效元数据。等值注解折叠并保留来源位置，冲突属性导致生成失败；
+可重复性不意味着跨声明自动求并集。
+
+`point.Signature().Lookup[audit.Audited]()` 返回具体注解值。
+`point.Args()` 提供带有静态类型描述的浅快照。参数替换通过类型化 Next 显式传递，
+不使用全链可变参数表；指针、map 和 slice 的修改遵循 Go 的共享语义。
+
+## 代理发布与生命周期
+
+Pointcut 选中显式暴露的业务方法时，当前模块的具体 Bean 自动生成代理。调用方
+获取暴露接口，原始具体指针不再作为绕过代理的查询契约。原始接收者上的内部调用、
+构造函数、生命周期回调和事件回调不经过业务增强链。
+
+第三方结果类型必须显式声明 `Proxy`，`enabled=false` 可关闭代理。不透明的接口
+工厂在 full 模式下必须通过 `implementations={Memory,Remote}` 关联实现，或显式
+使用 `metadata=interface`。full 模式分别校验允许的实现，并采用各自的元数据和
+绑定；工厂返回未声明的实现时构造失败。interface 模式不补造实现注解。依赖源码
+保持只读，生成的所属包桥接函数保留私有 Advice 的访问权限。跨模块目标的暴露
+契约必须能从应用包合法访问。
+
+原始目标完成 Init 后才发布代理，Start、Stop 和 Destroy 仍操作原始目标。启动期
+业务调用必须携带有效启动 Context，但这不表示全部依赖均已完成 Start。关闭时
+拒绝新调用，并等待已接纳调用与清理退出。请求代理必须使用其实际请求所有者，
+不能借用另一个同种 Scope 的身份。具名 Scope 的代理方法必须以
+`context.Context` 为首参数；无法携带调用方所有者身份的方法会在生成期报错。
+原生 HTTP 入口从路由边界接收该 Context。singleton 和 prototype 方法在 Advice
+签名兼容且 Advice 不要求具名 Scope 时可以不声明 Context。
+
+PriorityOrdered 绑定先于普通组，之后按 Order 升序及稳定绑定 ID 排序。显式
+`order=0` 属于普通组，不继承 Advice 实例的 PriorityOrdered。没有显式顺序时，
+生命周期兼容的直接 singleton 实例提供排序值；request 与 prototype Advice 不会
+为了排序提前实例化。实例复用和清理由注册 Scope 决定，prototype Advice 在节点
+退出时释放，request Advice 保留到请求结束。
+
+singleton `BeforeAssemblyProcessor` 与 `AfterAssemblyProcessor` 分别在排序前和
+固定顺序后接收隔离的方法、group 和绑定元数据。处理器通过常规分配图解析，循环
+或处理失败会阻止发布。处理器不参与每次业务调用。
+
+## 失败与重放
+
+普通 Next 只能调用一次，Advice 退出后失效。并发、重复、外部 Context 或过期
+调用触发 `aop:protocol_misuse` panic。允许派生 Context 添加数据，但必需的取消、
+deadline 与所有者约束始终保留，`context.WithoutCancel` 也不能移除这些控制。
+
+没有显式映射时保留业务部分结果和 error。框架释放资源后继续传播原始 panic。
+观测结束回调接收稳定的 Returned、Panicked 或 Aborted Outcome；已有 panic 展开
+期间的第二个回调 panic 独立报告。清理回调逐个隔离，某项失败不阻止其余清理。
+默认诊断使用 slog；托管 context 选项的 `context.WithAOPReporter` 可以替换报告器，
+诊断不进入 Advice 或业务事件。
+
+Replay 使用 `ReplayJoinPoint[F]`，仅支持首位 Context／末位 error 方法。
+`point.Replay()(ctx, args...)` 每次重建下游节点。`pkg/aop.Retry` 要求正数总尝试
+上限与显式错误谓词，仅重试符合条件的非 nil error，不恢复 panic，也不重试
+Aborted。嵌套预算相互独立。退避可取消，下次尝试前重新检查所有者和清理门禁。
+正常耗尽返回最后元组与原 error，实际中断才增加停止原因。尝试清理失败会禁止
+活动祖先继续重放，错误映射不能解除该标记。
+
+## HTTP 入口
+
+Gin 适配器在每次入口显式绑定原生 Exchange。Controller 或下游 Service 的 Advice
+均可通过 `web.Lookup(ctx)` 查询；Controller Advice 添加的 Context 值会传入原生
+请求及下游业务调用。
+
+Gin 原生方法保持 `func(*gin.Context)`。生成的路由桥接使用独立的 Context/error
+入口，让通用 Around 能在调用 Controller 之前拒绝请求。此类原生入口使用方法
+注解 Pointcut。适配器在增强链展开完成后停止后续 handler，再调用配置的
+`router.BoundaryOptions.Policy`；默认返回 HTTP 500。响应已提交时仅报告，不重复
+写入。Service error 被忽略时不会自动变成入口拒绝，Controller 的错误处理仍须
+显式编写。

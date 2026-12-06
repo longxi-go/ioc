@@ -24,7 +24,7 @@ func renderGeneration(ctx context.Context, g *generation) error {
 		return err
 	}
 	for _, model := range g.local {
-		if len(model.Recipes) == 0 {
+		if len(model.Recipes) == 0 && len(model.Overrides) == 0 {
 			continue
 		}
 		data, err := emitPackage(model)

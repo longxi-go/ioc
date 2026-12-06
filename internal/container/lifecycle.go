@@ -164,6 +164,7 @@ func (e *Engine) close(idle <-chan struct{}) {
 	e.mu.Lock()
 	for _, b := range e.bound {
 		b.singleton.value = nil
+		b.singleton.target = nil
 	}
 	e.closeErr = errors.Join(errs...)
 	e.events = nil

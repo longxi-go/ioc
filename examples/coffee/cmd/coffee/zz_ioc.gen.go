@@ -49,7 +49,8 @@ func IOCGinRoutes() []router.Route {
 
 func init() {
 	catalog.Default().Install(bean.Plan{
-		ID: "github.com/longxi-go/ioc/examples/coffee/cmd/coffee",
+		ID:      "github.com/longxi-go/ioc/examples/coffee/cmd/coffee",
+		Proxies: []bean.ProxyOverride{},
 		DefinitionIDs: []string{
 			"github.com/longxi-go/ioc/examples/coffee/internal/configuration.NewSettings",
 			"github.com/longxi-go/ioc/examples/coffee/internal/controller.API",

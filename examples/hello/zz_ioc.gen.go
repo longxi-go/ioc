@@ -31,7 +31,8 @@ import (
 
 func init() {
 	catalog.Default().Install(bean.Plan{
-		ID: "github.com/longxi-go/ioc/examples/hello",
+		ID:      "github.com/longxi-go/ioc/examples/hello",
+		Proxies: []bean.ProxyOverride{},
 		DefinitionIDs: []string{
 			"github.com/longxi-go/ioc/examples/hello/repository.Database",
 			"github.com/longxi-go/ioc/examples/hello/service.Greeting",

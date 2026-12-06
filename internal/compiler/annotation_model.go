@@ -15,6 +15,7 @@
 package compiler
 
 import (
+	core "github.com/longxi-go/gosr/pkg/annotation"
 	sourceannotation "github.com/longxi-go/gosr/tools/pkg/annotation"
 	"github.com/longxi-go/ioc/internal/httpcompiler"
 )
@@ -22,6 +23,7 @@ import (
 // annotation is the domain boundary after source validation. Presence, selectors,
 // independent conditions and HTTP routes remain typed instead of sample objects.
 type annotation struct {
+	usages                                                []core.Usage
 	source                                                *sourceannotation.SourceFile
 	present                                               map[string]bool
 	name                                                  string

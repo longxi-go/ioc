@@ -81,7 +81,12 @@ Destroy 使用容器的清理 Context。不得保存回调 Context，也不能�
 | 事件 | 类型化同步监听器、实例排序和生命周期屏障 |
 | 配置 | 内置 Nemo Environment、Gosr 接口注入、启动快照条件与 Profile |
 | HTTP | Controller 与路由注解、类型化 Gin 桥接、独立适配模块中的请求作用域集成 |
+| AOP | 静态方法 Pointcut、类型化 Around/Replay、只读观测与实际所有者调用保护 |
 | 组合 | 库发布适配代码和元数据，应用生成入口计划和查询分派 |
+
+[生成式 AOP](docs/design/docs/aop.zh.md) 说明 Aspect、Pointcut、Around、观测、
+类型化续体与 HTTP 入口行为。[AOP 应用](docs/design/docs/examples/aop.zh.md)
+提供可执行的注解调用链。
 
 条件注册采用显式属性：
 

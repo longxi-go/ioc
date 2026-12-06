@@ -1,0 +1,78 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+
+	"github.com/longxi-go/gosr/pkg/aop"
+	"github.com/longxi-go/ioc"
+)
+
+// +at:ioc:Bean
+// PROXY_POLICY
+func NewTransport() http.RoundTripper {
+	return transport{}
+}
+
+type transport struct{}
+
+func (transport) RoundTrip(*http.Request) (*http.Response, error) {
+	return &http.Response{
+		StatusCode: http.StatusOK,
+		Body:       io.NopCloser(strings.NewReader("raw")),
+	}, nil
+}
+
+type roundTripFunc = func(*http.Request) (*http.Response, error)
+
+// +at:ioc:Component
+// +at:aop:Aspect
+type Trace struct{}
+
+// +at:aop:Around="execution(http.RoundTripper.RoundTrip)"
+func (*Trace) Around(point aop.TypedJoinPoint[roundTripFunc], request *http.Request) (*http.Response, error) {
+	response, err := point.Next()(request)
+	response.Header = http.Header{
+		"Trace": {
+			"advised",
+		},
+	}
+	return response, err
+}
+
+func main() {
+	ctx := context.Background()
+	application, err := ioc.NewApplicationContext(ctx)
+	if err != nil {
+		panic(err)
+	}
+	if err := application.Start(ctx); err != nil {
+		panic(err)
+	}
+	client, err := application.GetBean[http.RoundTripper](ctx)
+	if err != nil {
+		panic(err)
+	}
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://example.invalid", nil)
+	if err != nil {
+		panic(err)
+	}
+	response, err := client.RoundTrip(request)
+	if err != nil {
+		panic(err)
+	}
+	data, err := io.ReadAll(response.Body)
+	if err != nil {
+		panic(err)
+	}
+	if err := response.Body.Close(); err != nil {
+		panic(err)
+	}
+	fmt.Printf("%s:%s\n", response.Header.Get("Trace"), data)
+	if err := application.Close(ctx); err != nil {
+		panic(err)
+	}
+}

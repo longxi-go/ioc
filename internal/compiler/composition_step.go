@@ -89,15 +89,17 @@ func composeGeneration(ctx context.Context, g *generation) error {
 		if !exists {
 			continue
 		}
-		if err := validatePublicationBuild(ctx, publicationBuild{
+		models, err := publicationModels(ctx, publicationBuild{
 			Builtins: g.options.Builtins,
 			Dir:      g.dir,
 			Tags:     g.options.Tags,
 			Module:   dependency,
 			Manifest: manifest,
-		}); err != nil {
+		})
+		if err != nil {
 			return err
 		}
+		g.foreign = append(g.foreign, models...)
 		g.recipes = append(g.recipes, manifest.Recipes...)
 		for _, pkg := range manifest.Packages {
 			if pkg.Constraint != "" {

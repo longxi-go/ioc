@@ -178,7 +178,7 @@ func (e *Engine) eventReceiver(ctx context.Context, id string, existing bool) (a
 	if existing {
 		e.mu.Lock()
 		s := target.singleton
-		value, ready := s.value, s.done != nil && s.task == nil && s.err == nil
+		value, ready := s.target, s.done != nil && s.task == nil && s.err == nil
 		e.mu.Unlock()
 		return value, ready, nil
 	}
@@ -190,6 +190,11 @@ func (e *Engine) eventReceiver(ctx context.Context, id string, existing bool) (a
 	value, err := e.get(call, target, resolution{
 		task: child,
 	})
+	if err == nil {
+		e.mu.Lock()
+		value = target.singleton.target
+		e.mu.Unlock()
+	}
 	return value, err == nil, err
 }
 

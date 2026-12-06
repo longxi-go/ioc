@@ -1,0 +1,82 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+
+	runtimeaop "github.com/longxi-go/ioc/pkg/aop"
+
+	"github.com/longxi-go/gosr/pkg/aop"
+	"github.com/longxi-go/ioc"
+)
+
+type Orders interface {
+	Get(context.Context, string, ...string) (string, int, error)
+}
+
+// +at:ioc:Component
+// +at:ioc:Expose=Orders
+type Memory struct {
+	calls int
+}
+
+var retryable = errors.New("retryable")
+
+func (m *Memory) Get(_ context.Context, id string, tags ...string) (string, int, error) {
+	m.calls++
+	value := id + "/" + strings.Join(tags, "/")
+	if m.calls < 3 {
+		return value, m.calls, retryable
+	}
+	return value, m.calls, nil
+}
+
+type GetFunc = func(context.Context, string, ...string) (string, int, error)
+
+// +at:ioc:Component
+// +at:aop:Aspect:group=audit
+type Audit struct{}
+
+// +at:aop:Pointcut="execution(Orders.Get)"
+func (*Audit) reads() {}
+
+// +at:aop:Around:value="reads()",order=0
+func (*Audit) AroundGet(ctx context.Context, point aop.ReplayJoinPoint[GetFunc], id string, tags ...string) (string, int, error) {
+	var value string
+	var count int
+	err := runtimeaop.Retry(ctx, runtimeaop.RetryOptions{
+		MaxAttempts: 3,
+		Retryable: func(err error) bool {
+			return err == retryable
+		},
+	}, func(ctx context.Context) error {
+		var err error
+		value, count, err = point.Replay()(ctx, id, tags...)
+		return err
+	})
+	return value, count, err
+}
+
+func main() {
+	ctx := context.Background()
+	application, err := ioc.NewApplicationContext(ctx)
+	if err != nil {
+		panic(err)
+	}
+	if err := application.Start(ctx); err != nil {
+		panic(err)
+	}
+	orders, err := application.GetBean[Orders](ctx)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(orders.Get(ctx, "42", "x"))
+	if err := application.Close(ctx); err != nil {
+		panic(err)
+	}
+	if _, _, err := orders.Get(ctx, "closed"); err == nil {
+		panic("closed target remained callable")
+	}
+}

@@ -1,0 +1,77 @@
+// +annotation:import:alias=self,path="example.org/app"
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+
+	"github.com/longxi-go/gosr/pkg/aop"
+	"github.com/longxi-go/ioc"
+)
+
+// +at:annotation:Definition
+// +at:annotation:Target={method}
+type Audited struct {
+	// +at:annotation:Attribute:name=value
+	Value string
+}
+
+type Orders interface {
+	Get(context.Context, string) (string, error)
+}
+
+// +at:ioc:Bean
+// +at:aop:Proxy:implementations={"*Memory","*Remote"}
+func NewOrders() Orders {
+	if os.Getenv("AOP_IMPLEMENTATION") == "remote" {
+		return &Remote{}
+	}
+	return &Memory{}
+}
+
+type Memory struct{}
+
+// +at:self.Audited="memory"
+func (*Memory) Get(_ context.Context, id string) (string, error) {
+	return id, nil
+}
+
+type Remote struct{}
+
+// +at:self.Audited="remote"
+func (*Remote) Get(_ context.Context, id string) (string, error) {
+	return id, nil
+}
+
+type GetFunc = func(context.Context, string) (string, error)
+
+// +at:ioc:Component
+// +at:aop:Aspect
+type Audit struct{}
+
+// +at:aop:Around="@annotation(self.Audited)"
+func (*Audit) AroundGet(ctx context.Context, point aop.TypedJoinPoint[GetFunc], id string) (string, error) {
+	metadata := point.Signature().Lookup[Audited]().Unwrap()
+	value, err := point.Next()(ctx, id)
+	return metadata.Value + ":" + value, err
+}
+
+func main() {
+	ctx := context.Background()
+	application, err := ioc.NewApplicationContext(ctx)
+	if err != nil {
+		panic(err)
+	}
+	if err := application.Start(ctx); err != nil {
+		panic(err)
+	}
+	orders, err := application.GetBean[Orders](ctx)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(orders.Get(ctx, "42"))
+	if err := application.Close(ctx); err != nil {
+		panic(err)
+	}
+}

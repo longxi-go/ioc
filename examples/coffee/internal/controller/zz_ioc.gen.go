@@ -604,7 +604,7 @@ func IOCGinPackageRoutes() []router.Route {
 func init() {
 	catalog.Default().Contribute(bean.Batch{
 		ID:     "github.com/longxi-go/ioc/examples/coffee/internal/controller",
-		Schema: 4,
+		Schema: 5,
 		Registrations: []bean.Registration{
 			{
 				Definition: gs.BeanDefinition{

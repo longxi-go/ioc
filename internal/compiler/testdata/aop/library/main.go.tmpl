@@ -1,0 +1,39 @@
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"example.org/library"
+	"github.com/longxi-go/ioc"
+)
+
+// +at:ioc:Component
+// +at:ioc:Expose=library.Orders
+type Memory struct{}
+
+func (*Memory) Get(_ context.Context, id string) (library.Order, error) {
+	return library.Order{
+		ID: id,
+	}, nil
+}
+
+func main() {
+	ctx := context.Background()
+	application, err := ioc.NewApplicationContext(ctx)
+	if err != nil {
+		panic(err)
+	}
+	if err := application.Start(ctx); err != nil {
+		panic(err)
+	}
+	orders, err := application.GetBean[library.Orders](ctx)
+	if err != nil {
+		panic(err)
+	}
+	value, err := orders.Get(ctx, "42")
+	fmt.Println(value.ID, err)
+	if err := application.Close(ctx); err != nil {
+		panic(err)
+	}
+}

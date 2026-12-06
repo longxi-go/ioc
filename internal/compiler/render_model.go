@@ -36,6 +36,8 @@ type packageView struct {
 }
 
 type registrationView struct {
+	AssemblyProcessor                          bool
+	Proxy                                      string
 	Definition                                 gs.BeanDefinition
 	Conditions                                 []condition
 	Result, Component, Function, CallArguments string
@@ -65,6 +67,7 @@ type (
 )
 
 type queryView struct {
+	Proxies       []proxyOverrideView
 	ID            string
 	DefinitionIDs []string
 	Cases         []queryCase
@@ -85,4 +88,9 @@ type (
 type conversionView struct {
 	Optional, Many      bool
 	Type, Values, Inner string
+}
+
+type proxyOverrideView struct {
+	ID, Name  string
+	Contracts []gs.Contract
 }

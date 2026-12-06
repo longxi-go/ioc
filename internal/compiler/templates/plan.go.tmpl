@@ -1,6 +1,11 @@
 {{define "plan"}}func init() {
     catalog.Default().Install(bean.Plan{
         ID: {{printf "%q" .ID}},
+        Proxies: []bean.ProxyOverride{
+{{range .Proxies}}            {ID: {{printf "%q" .ID}}, Factory: new{{.Name}}, Accept: func(value any) bool { typed, ok := value.(*{{.Name}}); return ok && typed != nil }, Contracts: []gs.Contract{
+{{range .Contracts}}                {{printf "%q" .}},
+{{end}}            }},
+{{end}}        },
         DefinitionIDs: {{template "strings" .DefinitionIDs}},
         Query: func(ctx context.Context, factory gs.BeanFactory, target any, names []string, collection bool) error {
             if len(names) > 1 {

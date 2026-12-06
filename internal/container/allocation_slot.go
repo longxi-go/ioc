@@ -88,6 +88,11 @@ func (e *Engine) get(ctx context.Context, b *bound, request resolution) (any, er
 		// The close gate and publication share one linearization point. No
 		// closer can revoke ownership between validation and slot exposure.
 		s.value = value
+		if record != nil {
+			s.target = record.value
+		} else {
+			s.target = value
+		}
 		s.task = nil
 		t.bean = nil
 		close(s.done)

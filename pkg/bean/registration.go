@@ -26,6 +26,8 @@ const (
 	duplicateListenerDeclarationMessage                  = "duplicate listener declaration "
 	invalidConditionPredicateMessage                     = "invalid condition predicate"
 	invalidListenerMessage                               = "listener requires identity, event type, valid source and static adapters"
+	proxyRequiresContractValidationMessage               = "proxy factory requires a published-contract validator"
+	assemblyProcessorScopeMessage                        = "assembly processors require singleton ownership and cannot be proxied"
 
 	reservedEnvironmentIdentityCannotBeContributedMessage    = "reserved Environment identity cannot be contributed"
 	reservedEventPublisherIdentityCannotBeContributedMessage = "reserved event publisher identity cannot be contributed"
@@ -49,7 +51,13 @@ func (r Registration) Validate() error {
 	if r.Create == nil {
 		return invalid(MissingFactoryMessage)
 	}
+	if r.Proxy != nil && r.AcceptProxy == nil {
+		return invalid(proxyRequiresContractValidationMessage)
+	}
 	d := r.Definition
+	if r.AssemblyProcessor && (d.Scope != gs.Singleton || r.Proxy != nil) {
+		return invalid(assemblyProcessorScopeMessage)
+	}
 	if d.ID == EventPublisherID ||
 		d.Name == EventPublisherName ||
 		slices.Contains(d.Aliases, EventPublisherName) {

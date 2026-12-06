@@ -18,10 +18,11 @@ import (
 	"context"
 
 	gs "github.com/longxi-go/gosr/pkg/ioc"
+	"github.com/longxi-go/ioc/pkg/aop"
 )
 
 // SchemaVersion identifies the generated recipe ABI.
-const SchemaVersion = 4
+const SchemaVersion = 5
 
 // Ports resolves a validated dependency position using the invocation context.
 type Ports interface {
@@ -40,6 +41,9 @@ type Hook func(context.Context, any) error
 
 // Registration combines portable metadata with static executable adapters.
 type Registration struct {
+	AssemblyProcessor          bool
+	Proxy                      aop.ProxyFactory
+	AcceptProxy                AcceptFunc
 	Definition                 gs.BeanDefinition
 	Create                     Factory
 	Init, Start, Stop, Destroy Hook
@@ -61,6 +65,7 @@ type Query func(context.Context, gs.BeanFactory, any, []string, bool) error
 
 // Plan fixes application discovery closure independently of global contributions.
 type Plan struct {
+	Proxies       []ProxyOverride
 	ID            string
 	DefinitionIDs []string
 	Query         Query

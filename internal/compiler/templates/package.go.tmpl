@@ -4,6 +4,14 @@
         Schema: {{.Schema}},
         Registrations: []bean.Registration{
 {{range .Registrations}}            {
+{{if .AssemblyProcessor}}                AssemblyProcessor: true,
+{{end}}
+{{if .Proxy}}                Proxy: new{{.Proxy}},
+                AcceptProxy: func(value any) bool {
+                    typed, ok := value.(*{{.Proxy}})
+                    return ok && typed != nil
+                },
+{{end}}
                 Definition: {{template "definition" .Definition}},
 {{if .Conditions}}                Conditions: []bean.Condition{
 {{range .Conditions}}                    {

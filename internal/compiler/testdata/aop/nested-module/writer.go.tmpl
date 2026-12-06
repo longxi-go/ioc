@@ -1,0 +1,7 @@
+package sdk
+
+type Writer struct{}
+
+func (*Writer) Write(value []byte) (int, error) {
+	return len(value), nil
+}

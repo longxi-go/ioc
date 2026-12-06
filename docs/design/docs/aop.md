@@ -1,0 +1,176 @@
+# Generated AOP
+
+```mermaid
+sequenceDiagram
+    participant Caller
+    participant Proxy as Generated proxy
+    participant Host as Container owner
+    participant Advice
+    participant Target
+    Caller->>Proxy: Orders.Get(ctx, id)
+    Proxy->>Host: Admit actual target owner
+    Proxy->>Advice: Around(ctx, point, id)
+    Advice->>Proxy: point.Next()(ctx, replacementID)
+    Proxy->>Target: Get(effectiveContext, replacementID)
+    Target-->>Advice: complete return tuple
+    Advice-->>Proxy: mapped or original tuple
+    Proxy->>Host: Release after node cleanup
+    Proxy-->>Caller: complete return tuple
+```
+
+IoC compiles Aspect declarations and Pointcuts into typed Go proxies. Runtime
+assembly selects active Advice Beans and freezes their order; business dispatch
+does not use reflection. The executable [AOP example](examples/aop.md) combines
+annotation lookup, parameter replacement, observation and bounded retry.
+
+## Annotation reference
+
+These Gosr schemas use the builtin `aop` namespace. Full package/type references
+and explicit aliases identify the same definitions. None is repeatable.
+
+| Annotation | Target | Attributes and behavior |
+| --- | --- | --- |
+| `+at:aop:Aspect` | Struct | Optional `group`; declares a source of Advice, does not register a Bean |
+| `+at:aop:Pointcut` | Receiver method with no parameters or results and an empty body | Required `value`; names a validated selector |
+| `+at:aop:Around` | Receiver method | Required `value`; optional integer `order` |
+| `+at:aop:Observe` | Receiver method | Required `value`; optional integer `order`; signature `Observe(aop.Observation) aop.ObservationExitFunc` |
+| `+at:aop:Proxy` | Struct or factory | `enabled=true`, `metadata=full`, optional `implementations` type references |
+
+Register an Aspect using `Component` or a Bean factory. Conditions and Scope apply
+to that registration. `group` is descriptive assembly metadata, not a request
+Scope or an HTTP execution switch.
+
+```go
+// +at:ioc:Component
+// +at:aop:Aspect:group=orders
+type Audit struct{}
+
+// +at:aop:Pointcut="execution(Orders.Get)"
+func (*Audit) reads() {}
+
+type GetFunc = func(context.Context, string) (Order, error)
+
+// +at:aop:Around:value="reads()",order=100
+func (*Audit) AroundGet(ctx context.Context, point aop.TypedJoinPoint[GetFunc], id string) (Order, error) {
+    return point.Next()(ctx, id)
+}
+```
+
+The named Next function has exactly the method's parameters, result types and
+variadicness. Around inserts its JoinPoint after a leading standard Context, or
+first when no leading Context exists. `Name() string`, for example, uses
+`AroundName(point aop.TypedJoinPoint[NameFunc]) string`. An incompatible selected
+method is a generation error; selection never silently filters by Advice shape.
+
+Common Around methods use `(context.Context, aop.ProceedingJoinPoint) error` and
+`point.Proceed(ctx)`. Ordinary business methods require leading Context and
+trailing error for this form. Rejecting without proceeding returns the error and
+zero business slots. Returning nil without proceeding cannot fabricate a
+multi-result success and produces `aop:invalid_result`.
+
+## Pointcuts and effective metadata
+
+| Form | Meaning |
+| --- | --- |
+| `@annotation(audit.Audited)` | Effective method annotation with canonical Schema identity |
+| `execution(Orders.Get)` | Method on an explicitly exposed interface |
+| `execution(Orders.*)` | All methods on that interface |
+| `reads()` | Named Pointcut on the same Aspect |
+| `!x`, `x && y`, `x || y`, `(x)` | Exclusion, conjunction, disjunction and grouping |
+
+References resolve in their source file, using actual Go imports and explicit
+annotation imports. Unknown references, cycles, invalid branches and unsupported
+syntax are diagnosed even when unused or hidden behind a logical short circuit.
+This is a static metadata language, not Spring's general execution expression or
+SpEL language. Dynamic conditions belong inside Advice.
+
+One Bean and method name identify one logical method across its exposed
+interfaces. A binding matching several memberships appears once. Distinct
+bindings remain distinct, including two Advice methods on the same Aspect.
+Interface and implementation annotations form the effective metadata. Equivalent
+occurrences fold with retained source positions; conflicting values fail
+generation. Repeatability does not imply union across declarations.
+
+`point.Signature().Lookup[audit.Audited]()` retrieves a concrete annotation value.
+`point.Args()` returns shallow snapshots with static type descriptors. Change
+arguments by passing replacements to typed Next; there is no global mutable
+argument list. Pointer, map and slice mutations retain Go's normal visibility.
+
+## Proxy publication and lifecycle
+
+Own concrete Beans are automatically proxied when a Pointcut selects an exposed
+business method. Callers retrieve the exposed interfaces. Raw concrete pointers
+are not published as alternate routes around the proxy. Self-invocation on the
+raw receiver, constructors, lifecycle callbacks and event callbacks do not pass
+through the business chain.
+
+Third-party result types require explicit `Proxy`; `enabled=false` opts out.
+An opaque interface factory requires `implementations={Memory,Remote}` for full
+metadata, or explicit `metadata=interface`. Full mode checks each permitted
+implementation and selects its own metadata and bindings; an undeclared returned
+type fails construction. Interface-only mode does not invent implementation
+annotations. Dependency sources stay read-only; generated owner bridges preserve
+private Advice access. Cross-module target contracts must be accessible from the
+application package.
+
+Raw Init completes before proxy publication. Start, Stop and Destroy still own
+the raw target. Startup business calls require the active startup Context; this
+does not imply every dependency has completed Start. Closing rejects new calls
+and waits for admitted work and cleanup. Request proxies require their actual
+request owner, not merely another Scope of the same kind. Proxied methods on a
+named Scope require a leading `context.Context`; generation rejects methods
+that cannot carry the caller's owner identity. Native HTTP entries receive that
+Context from the route boundary. Singleton and prototype methods may retain
+Context-free signatures when the selected Advice is compatible and does not
+require a named Scope.
+
+PriorityOrdered bindings precede ordinary bindings, then Order increases, then a
+stable binding ID breaks ties. Explicit `order=0` selects ordinary ordering and
+does not inherit PriorityOrdered from the Advice instance. Without explicit
+order, a compatible direct singleton supplies ordering; deferred request and
+prototype Advice are not instantiated for sorting. Instance reuse and cleanup
+follow their registered Scope. Prototype Advice is released at node exit;
+request Advice remains owned by the request.
+
+Singleton `BeforeAssemblyProcessor` and `AfterAssemblyProcessor` implementations
+receive detached method/group/binding metadata before sorting and after freezing.
+They are resolved through the ordinary allocation graph; cycles and failures
+prevent publication. They do not intercept individual calls.
+
+## Failure and replay
+
+Ordinary Next is single-use and expires when the Advice exits. Concurrent,
+repeated, foreign-Context or late use panics with `aop:protocol_misuse`. Derived
+Context values are allowed, but required cancellation, deadline and owner
+constraints remain active, including when `context.WithoutCancel` is supplied.
+
+Business partial results and errors remain intact unless an Advice maps them.
+Panic identity is preserved while framework resources are released. Observation
+exit callbacks see a stable Returned, Panicked or Aborted Outcome. A second
+callback panic during an existing panic is reported independently. Cleanup
+callbacks are isolated; remaining cleanup still runs. The default diagnostic sink
+uses slog; `context.WithAOPReporter` on managed context options replaces it without
+entering Advice or business events.
+
+Replay requires `ReplayJoinPoint[F]` and a leading Context/trailing error method.
+Use `point.Replay()(ctx, args...)` for fresh downstream nodes. `pkg/aop.Retry`
+requires a positive total attempt limit and an explicit error predicate. It retries
+eligible non-nil errors only; it neither recovers panic nor retries Aborted.
+Nested retry budgets are independent. Backoff is cancellable and rechecks owner
+and cleanup gates before the next attempt. Normal exhaustion returns the last
+tuple and original error; an actual interruption adds its cause. Attempt cleanup
+failure prevents further replay along active ancestors, even after error mapping.
+
+## HTTP entry
+
+The Gin adapter binds a native Exchange for each entry. Advice on a Controller
+or a downstream Service can use `web.Lookup(ctx)`; values added by Controller
+Advice reach the native request Context and downstream business calls.
+
+Native Gin methods keep `func(*gin.Context)`. The generated route bridge uses a
+separate Context/error entry, allowing common Around to reject before calling the
+Controller. Use a method annotation Pointcut for these native entries. The
+adapter aborts further handlers only after the chain unwinds and applies the
+configured `router.BoundaryOptions.Policy`. Its default is HTTP 500. A committed
+response is reported without another write. An ignored Service error is not
+automatically a handler rejection; Controller error handling remains explicit.

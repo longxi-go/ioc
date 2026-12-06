@@ -1,0 +1,12 @@
+package main
+
+// +at:aop:Aspect
+type Audit struct{}
+
+// +at:aop:Pointcut="second()"
+func (*Audit) first() {}
+
+// +at:aop:Pointcut="first()"
+func (*Audit) second() {}
+
+func main() {}

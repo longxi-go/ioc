@@ -1,0 +1,209 @@
+{{define "aop"}}
+{{range .Pointcuts}}
+var _ = {{.}}
+{{end}}
+{{if .Proxies}}
+func iocAOPType(definition gosraop.TypeDefinition) gosraop.TypeDescriptor {
+    value, err := gosraop.NewType(definition)
+    if err != nil {
+        panic(err)
+    }
+    return value
+}
+{{end}}
+{{range .Proxies}}{{$proxy := .}}
+{{range .Declarations}}
+{{.}}
+{{end}}
+type {{.Name}} struct {
+    target {{.Target}}
+    host iocaop.Registry
+{{range .Methods}}    {{.Field}} iocaop.Chain
+    {{.Field}}Signature gosraop.Signature
+{{end}}
+}
+
+func new{{.Name}}(ctx context.Context, value any, host iocaop.Registry) (any, error) {
+    proxy := &{{.Name}}{target: value.({{.Target}}), host: host}
+{{if .TypeSwitch}}    switch value.(type) {
+{{range .Variants}}    case {{.Type}}:
+{{template "aopInitialize" (.)}}
+{{end}}    default:
+        return nil, errors.New({{printf "%q" .UnexpectedImplementation}})
+    }
+{{else}}{{range .Variants}}{{template "aopInitialize" (.)}}{{end}}{{end}}
+    return proxy, nil
+}
+{{range .Methods}}{{$method := .}}
+{{if .Native}}func (proxy *{{$proxy.Name}}) {{.Name}}({{.Parameters}}) {
+    if err := proxy.{{.NativeEntry}}(arg0.Request.Context(){{if .Arguments}}, {{.Arguments}}{{end}}); err != nil {
+        panic(err)
+    }
+}
+
+func (proxy *{{$proxy.Name}}) {{.NativeEntry}}(entryContext context.Context{{if .Parameters}}, {{.Parameters}}{{end}}){{else}}func (proxy *{{$proxy.Name}}) {{.Name}}({{.Parameters}}){{end}} {{if .Results}}({{.Results}}){{end}} {
+    executeInvocation := func(execution context.Context, call *iocaop.Call) error {
+        entries := proxy.{{.Field}}.Entries()
+        parameters := proxy.{{.Field}}Signature.Parameters()
+        _ = parameters
+        var invoke func(index int, execution context.Context{{if .Parameters}}, {{.Parameters}}{{end}}) {{if .Results}}({{.Results}}){{end}}
+        invoke = func(index int, execution context.Context{{if .Parameters}}, {{.Parameters}}{{end}}) {{if .Results}}({{.Results}}){{end}} {
+            if index == len(entries) {
+{{if .Native}}                originalRequest := arg0.Request
+                arg0.Request = originalRequest.WithContext(execution)
+                defer func() {
+                    arg0.Request = originalRequest
+                }()
+                proxy.target.{{.Name}}({{.Arguments}})
+                return nil
+{{else if .Results}}                return proxy.target.{{.Name}}({{.Arguments}})
+{{else}}                proxy.target.{{.Name}}({{.Arguments}})
+                return
+{{end}}            }
+            entry := entries[index]
+            resource, resolveErr := entry.Resolve(execution)
+            if resolveErr != nil {
+{{if .HasError}}                {{.ErrorResult}} = resolveErr
+                return
+{{else}}                panic(resolveErr)
+{{end}}            }
+            node := call.Node(execution, []gosraop.Argument{
+{{range .ArgumentsMetadata}}                {{.}},
+{{end}}            })
+{{if .HasTyped}}            next := {{.Function}} {
+                stepErr := node.Step({{if .HasContext}}arg0{{else}}execution{{end}}, func(effective context.Context) error {
+{{if .Results}}                    {{.ResultNames}} = {{end}}invoke(index+1, effective{{if .EffectiveArguments}}, {{.EffectiveArguments}}{{end}})
+                    return {{if .HasError}}{{.ErrorResult}}{{else}}nil{{end}}
+                })
+{{if .HasError}}                {{.ErrorResult}} = stepErr
+{{else}}                if stepErr != nil {
+                    panic(stepErr)
+                }
+{{end}}                return
+            }
+{{end}}
+{{if .HasReplay}}            var replayValues struct {
+{{range .ResultSlots}}                {{.Name}} {{.Type}}
+{{end}}            }
+            attempt := {{.Function}} {
+                stepErr := node.Replay({{if .HasContext}}arg0{{else}}execution{{end}}, iocaop.ReplayAttempt{Work: func(effective context.Context) error {
+{{if .Results}}                    {{.ResultNames}} = {{end}}invoke(index+1, effective{{if .EffectiveArguments}}, {{.EffectiveArguments}}{{end}})
+{{range .ResultSlots}}                    replayValues.{{.Name}} = {{.Name}}
+{{end}}
+                    return {{if .HasError}}{{.ErrorResult}}{{else}}nil{{end}}
+                }, Rejected: func(stopped error) error {
+{{range .ResultSlots}}                    {{.Name}} = replayValues.{{.Name}}
+{{end}}                    return iocaop.CombineReplayStop({{.ErrorResult}}, stopped)
+                }})
+{{if .HasError}}                {{.ErrorResult}} = stepErr
+{{else}}                if stepErr != nil {
+                    panic(stepErr)
+                }
+{{end}}                return
+            }
+{{end}}
+            executeAdvice := func(execution context.Context) error {
+                switch entry.ID() {
+{{range .Bindings}}                case {{printf "%q" .ID}}:
+{{if .Observe}}                    observeErr := node.Observe(gosraop.ObserveFunc(func({{.ObservationParameter}}) {{.ObservationResult}} {
+                        return {{.Bridge}}(resource.Value, {{.Arguments}})
+                    }), func(effective context.Context) error {
+                        {{if $method.Results}}{{$method.ResultNames}} = {{end}}invoke(index+1, effective{{if $method.EffectiveArguments}}, {{$method.EffectiveArguments}}{{end}})
+                        return {{if $method.HasError}}{{$method.ErrorResult}}{{else}}nil{{end}}
+                    })
+{{if $method.HasError}}                    {{$method.ErrorResult}} = observeErr
+{{else}}                    if observeErr != nil {
+                    panic(observeErr)
+                }
+{{end}}{{else if .Common}}                    var downstream struct {
+{{range $method.ResultSlots}}                        {{.Name}} {{.Type}}
+{{end}}                    }
+{{if $method.NeedsTuple}}                    tupleReturned := false
+{{end}}                    point := iocaop.Common(node, func(effective context.Context) error {
+                        {{range $i, $result := $method.ResultSlots}}{{if $i}}, {{end}}downstream.{{.Name}}{{end}} = invoke(index+1, effective{{if $method.EffectiveArguments}}, {{$method.EffectiveArguments}}{{end}})
+{{if $method.NeedsTuple}}                        tupleReturned = true
+{{end}}                        return downstream.{{$method.ErrorResult}}
+                    })
+                    mappedError := {{.Bridge}}(resource.Value, {{.Arguments}})
+                    node.Close()
+{{range $method.ResultSlots}}                    {{.Name}} = downstream.{{.Name}}
+{{end}}                    {{$method.ErrorResult}} = mappedError
+{{if $method.NeedsTuple}}                    if !tupleReturned && {{$method.ErrorResult}} == nil {
+                        {{$method.ErrorResult}} = &gosraop.Error{Code: gosraop.InvalidResult}
+                    }
+{{end}}{{else}}{{if .Replay}}                    point := iocaop.Replaying(node, attempt)
+{{else}}                    point := iocaop.Typed(node, next)
+{{end}}
+                    {{template "aopAdviceCall" (.)}}
+{{end}}
+{{end}}                default:
+                    panic(&gosraop.Error{Code: gosraop.ProtocolMisuse})
+                }
+                return {{if .HasError}}{{.ErrorResult}}{{else}}nil{{end}}
+            }
+            callErr := node.Execute(executeAdvice, resource.Cleanup)
+{{if .HasError}}            {{.ErrorResult}} = callErr
+{{else}}            if callErr != nil {
+                    panic(callErr)
+                }
+{{end}}            return
+        }
+{{if .Results}}        {{.ResultNames}} = {{end}}invoke(0, execution{{if .EntryArguments}}, {{.EntryArguments}}{{end}})
+        return {{if .HasError}}{{.ErrorResult}}{{else}}nil{{end}}
+    }
+    failure := iocaop.Run(iocaop.Options{Context: {{.InputContext}}, Host: proxy.host, Signature: proxy.{{.Field}}Signature}, executeInvocation)
+{{if .HasError}}    {{.ErrorResult}} = failure
+{{else}}    if failure != nil {
+                    panic(failure)
+                }
+{{end}}    return
+}
+{{end}}
+{{end}}
+{{range .Bridges}}
+type {{.Receiver}} interface {
+    {{.ReceiverMethod}}
+}
+
+// {{.Name}} preserves owner-local method and named function access for generated callers.
+func {{.Name}}(value any{{if .Parameters}}, {{.Parameters}}{{end}}) {{if .Results}}({{.Results}}){{end}} {
+    {{if .Results}}return {{end}}value.({{.Receiver}}).{{.Method}}({{.Arguments}})
+}
+{{end}}
+{{end}}
+
+{{define "aopAdviceCall"}}{{if .ResultNames}}{{.ResultNames}} = {{end}}{{.Bridge}}(resource.Value{{if .Arguments}}, {{.Arguments}}{{end}}){{end}}
+
+{{define "aopInitialize"}}{{$variant := .}}
+    var err error
+{{range .Methods}}{{if .Records}}    {{.Field}}Metadata, err := {{.MetadataConstructor}}(
+{{range .Records}}        {{.}},
+{{end}}    )
+    if err != nil {
+        return nil, err
+    }
+{{end}}    proxy.{{.Field}}Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
+{{if .Records}}        Metadata: {{.Field}}Metadata,
+{{end}}
+        Identity: gosraop.MethodIdentity{BeanID: {{printf "%q" $variant.Bean}}, Name: {{printf "%q" .Name}}},
+        Parameters: []gosraop.Parameter{
+{{range .ParameterMetadata}}            {{.}},
+{{end}}        },
+        Results: []gosraop.TypeDescriptor{
+{{range .ResultMetadata}}            {{.}},
+{{end}}        },
+        Interfaces: []gosraop.TypeDescriptor{
+{{range .InterfaceMetadata}}            {{.}},
+{{end}}        },
+    })
+    if err != nil {
+        return nil, err
+    }
+    proxy.{{.Field}}, err = iocaop.AssembleMethod(ctx, host, proxy.{{.Field}}Signature, []iocaop.Binding{
+{{range .Bindings}}        {ID: {{printf "%q" .ID}}, Bean: {{printf "%q" .Bean}}, Group: {{printf "%q" .Group}}, Singleton: {{.Singleton}}{{if .HasOrder}}, Order: new({{.Order}}){{end}}},
+{{end}}    })
+    if err != nil {
+        return nil, err
+    }
+{{end}}
+{{end}}

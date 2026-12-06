@@ -1,0 +1,13 @@
+package library
+
+import "context"
+
+// +at:ioc:Component
+// +at:ioc:Expose=Orders
+type memory struct{}
+
+func (*memory) Get(_ context.Context, id string) (Order, error) {
+	return Order{
+		ID: id,
+	}, nil
+}

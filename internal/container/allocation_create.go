@@ -31,6 +31,7 @@ const (
 	factoryFailedMessage                            = "factory failed"
 	factoryReturnedNoObjectMessage                  = "factory returned no object"
 	initializationFailedMessage                     = "initialization failed"
+	proxyPublicationFailedMessage                   = "proxy publication failed"
 )
 
 func invoke(fn operationFunc) (err error) {
@@ -119,6 +120,25 @@ func (e *Engine) create(ctx context.Context, t *task, b *bound, o *owner) (any, 
 	}
 	if err = ctx.Err(); err != nil {
 		return value, record, err
+	}
+	if r.Proxy != nil {
+		var proxy any
+		err = invoke(func() error {
+			var err error
+			proxy, err = r.Proxy(ctx, value, &proxyHost{
+				engine: e,
+				target: b,
+				owner:  o,
+			})
+			if err == nil && (proxy == nil || !r.AcceptProxy(proxy)) {
+				return recipeFailure(r, gs.ContractMismatch, constructedValueViolatesExposedContractsMessage, nil)
+			}
+			return err
+		})
+		if err != nil {
+			return value, record, recipeFailure(r, gs.CreationFailed, proxyPublicationFailedMessage, err)
+		}
+		value = proxy
 	}
 	return value, record, nil
 }

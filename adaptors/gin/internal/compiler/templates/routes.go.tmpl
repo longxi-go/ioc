@@ -1,6 +1,7 @@
 package {{.Name}}
 import (
  {{if .Controllers}}"net/http"{{end}}
+ {{if .Entries}}"context"{{end}}
  {{if .Routes}}
  "github.com/gin-gonic/gin"
  gs "github.com/longxi-go/gosr/pkg/ioc"
@@ -25,13 +26,18 @@ func IOCGinPackageRoutes() []router.Route {
  c.AbortWithStatus(http.StatusServiceUnavailable)
  return
  }
- controller,ok:=value.({{.Type}})
+ {{if .Entry}}controller,ok:=value.(interface { {{.Entry}}(context.Context, *gin.Context) error })
+{{else}}controller,ok:=value.({{.Type}}){{end}}
  if !ok || controller==nil {
  _=c.Error(&gs.Error{Code:gs.ContractMismatch})
  c.AbortWithStatus(http.StatusServiceUnavailable)
  return
  }
- controller.{{.Handler}}(c)
+ {{if .Entry}}if entryErr:=controller.{{.Entry}}(c.Request.Context(), c); entryErr!=nil {
+ router.HandleFailure(c, entryErr)
+ return
+ }
+{{else}}controller.{{.Handler}}(c){{end}}
  }
  {{else}}return {{.Handler}}
  {{end}}

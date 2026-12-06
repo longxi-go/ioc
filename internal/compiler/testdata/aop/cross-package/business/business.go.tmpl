@@ -1,0 +1,17 @@
+package business
+
+import (
+	"context"
+
+	"example.org/app/contracts"
+)
+
+// +at:ioc:Component
+// +at:ioc:Expose=contracts.Reader
+type memory struct{}
+
+func (*memory) Find(_ context.Context, input contracts.Input) (contracts.Order, error) {
+	return contracts.Order{
+		ID: input.ID,
+	}, nil
+}

@@ -1,0 +1,14 @@
+package main
+
+type Unused interface {
+	Other()
+}
+
+// +at:ioc:Component
+// +at:aop:Aspect
+type Audit struct{}
+
+// +at:aop:Around="execution(Unused.Other)"
+func (*Audit) around() {}
+
+func main() {}

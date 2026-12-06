@@ -29,7 +29,7 @@ import (
 func init() {
 	catalog.Default().Contribute(bean.Batch{
 		ID:     "github.com/longxi-go/ioc/examples/prerequisites",
-		Schema: 4,
+		Schema: 5,
 		Registrations: []bean.Registration{
 			{
 				Definition: gs.BeanDefinition{
@@ -225,7 +225,8 @@ func init() {
 
 func init() {
 	catalog.Default().Install(bean.Plan{
-		ID: "github.com/longxi-go/ioc/examples/prerequisites",
+		ID:      "github.com/longxi-go/ioc/examples/prerequisites",
+		Proxies: []bean.ProxyOverride{},
 		DefinitionIDs: []string{
 			"github.com/longxi-go/ioc/examples/prerequisites.NewMigration",
 			"github.com/longxi-go/ioc/examples/prerequisites.NewRepository",

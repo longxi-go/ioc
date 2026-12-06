@@ -135,6 +135,7 @@ func (c *Catalog) Install(p bean.Plan) {
 		return
 	}
 	p.DefinitionIDs = slices.Clone(p.DefinitionIDs)
+	p.Proxies = bean.CloneProxyOverrides(p.Proxies)
 	c.plans[p.ID] = p
 }
 
@@ -188,5 +189,9 @@ func (c *Catalog) Snapshot(planID string) (bean.Plan, []bean.Registration, error
 		rs = append(rs, r.Clone())
 	}
 	p.DefinitionIDs = slices.Clone(p.DefinitionIDs)
+	p.Proxies = bean.CloneProxyOverrides(p.Proxies)
+	if err := applyProxyOverrides(p, rs); err != nil {
+		return p, nil, err
+	}
 	return p, rs, nil
 }

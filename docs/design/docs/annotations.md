@@ -1,5 +1,7 @@
 # Annotation reference
 
+AOP schemas and their signature constraints are listed in the [AOP reference](aop.md).
+
 Annotations use Gosr's source-defined Schema system. Framework builtins support
 namespace/name shorthand: `+at:ioc:Bean` refers to Gosr's portable definition,
 while `+at:http:Controller` refers to `github.com/longxi-go/gosr/pkg/annotation/http`.

@@ -32,6 +32,7 @@ const (
 	stageSourceHeaders      = "apply source headers"
 	stageValidateGraph      = "validate graph"
 	stageValidateOverlay    = "validate generated overlay"
+	stageAnalyzeAOP         = "compile AOP selectors"
 )
 
 func generationSteps(options Options) []pipeline.Step[*generation] {
@@ -44,6 +45,7 @@ func generationSteps(options Options) []pipeline.Step[*generation] {
 	steps = append(steps,
 		pipeline.NewStep(stageAnalyze, analyzeGeneration),
 		pipeline.NewStep(stageCompose, composeGeneration),
+		pipeline.NewStep(stageAnalyzeAOP, compileAOPGeneration),
 		pipeline.NewStep(stageValidateGraph, validateGenerationGraph),
 		pipeline.NewStep(stageRender, renderGeneration),
 		pipeline.NewStep(stageSourceHeaders, licenseGeneration),

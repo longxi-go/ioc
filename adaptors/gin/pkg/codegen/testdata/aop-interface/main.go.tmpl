@@ -1,0 +1,83 @@
+// +annotation:import:alias=self,path="example.org/consumer"
+package main
+
+import (
+	"context"
+	"errors"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+	"github.com/longxi-go/gosr/pkg/aop"
+	"github.com/longxi-go/gosr/pkg/web"
+)
+
+// +at:annotation:Definition
+// +at:annotation:Target={method}
+type Secured struct{}
+
+type Orders interface {
+	Get(context.Context, string) (string, error)
+}
+
+// +at:ioc:Component
+// +at:ioc:Expose=Orders
+type Memory struct{}
+
+func (*Memory) Get(ctx context.Context, id string) (string, error) {
+	return web.Lookup(ctx).Unwrap().Request().Header.Get("Authorization") + ":" + id, nil
+}
+
+type Native interface {
+	// +at:self.Secured
+	Get(*gin.Context)
+}
+
+// +at:http:Controller
+// +at:ioc:Expose=Native
+type Controller struct {
+	// +at:ioc:Inject
+	Orders Orders
+}
+
+// +at:http:Get=/orders/:id
+func (c *Controller) Get(request *gin.Context) {
+	value, err := c.Orders.Get(request.Request.Context(), request.Param("id"))
+	if err != nil {
+		request.String(http.StatusServiceUnavailable, "unavailable")
+		return
+	}
+	request.String(http.StatusOK, "%s", value)
+}
+
+var unauthenticated = errors.New("not authenticated")
+
+var serviceAdviceCalls int
+
+type authenticationKey struct{}
+
+// +at:ioc:Component
+// +at:aop:Aspect:group=authentication
+type Authentication struct{}
+
+// +at:aop:Around="@annotation(self.Secured)"
+func (*Authentication) Authenticate(ctx context.Context, point aop.ProceedingJoinPoint) error {
+	exchange := web.Lookup(ctx)
+	if !exchange.IsSome() || exchange.Unwrap().Request().Header.Get("Authorization") != "user" {
+		return unauthenticated
+	}
+	return point.Proceed(context.WithValue(ctx, authenticationKey{}, "authenticated"))
+}
+
+// +at:aop:Around="execution(Orders.Get)"
+func (*Authentication) TraceService(ctx context.Context, point aop.ProceedingJoinPoint) error {
+	if !web.Lookup(ctx).IsSome() {
+		return errors.New("missing service Exchange")
+	}
+	if ctx.Value(authenticationKey{}) != "authenticated" {
+		return errors.New("Controller Advice context did not reach Service Advice")
+	}
+	serviceAdviceCalls++
+	return point.Proceed(ctx)
+}
+
+func main() {}

@@ -82,8 +82,8 @@ jobs:
         with:
           go-version-file: go.mod
           cache-dependency-path: go.sum
-      - name: Verify environment bootstrap and container lifecycle
-        run: go test -count=1 -v ./pkg/context ./internal/container
+      - name: Verify environment bootstrap, AOP and container lifecycle
+        run: go test -count=1 -v ./pkg/context ./internal/container ./pkg/aop ./internal/aop ./internal/pointcut
 
   adapters:
     name: Gin adapter and applications (Go ${{ matrix.go-version }})

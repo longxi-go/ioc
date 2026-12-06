@@ -1,0 +1,19 @@
+package main
+
+import "github.com/longxi-go/gosr/pkg/aop"
+
+type Orders interface {
+	Get()
+}
+
+type ObservationExit aop.ObservationExitFunc
+
+// +at:aop:Aspect
+type Audit struct{}
+
+// +at:aop:Observe="execution(Orders.Get)"
+func (*Audit) Observe(aop.Observation) ObservationExit {
+	return nil
+}
+
+func main() {}

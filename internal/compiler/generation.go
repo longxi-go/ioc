@@ -25,6 +25,7 @@ type generation struct {
 	overlay, outputs, owned map[string][]byte
 	bootstrapOverlay        map[string][]byte
 	models, local           []*packageModel
+	foreign                 []*packageModel
 	recipes                 []publishedRecipe
 	indexes                 []string
 	entry                   *packageModel

@@ -1,0 +1,25 @@
+package library
+
+import (
+	"context"
+
+	"github.com/longxi-go/gosr/pkg/aop"
+)
+
+type Store interface {
+	Get(context.Context) (string, error)
+}
+
+// +at:ioc:Component
+// +at:aop:Aspect
+type Audit struct{}
+
+// +at:aop:Around="execution(Store.Get)"
+func (*Audit) Around(ctx context.Context, point aop.ProceedingJoinPoint) error {
+	return point.Proceed(ctx)
+}
+
+// +at:aop:Observe="execution(Store.Get)"
+func (*Audit) Observe(aop.Observation) aop.ObservationExitFunc {
+	return nil
+}
