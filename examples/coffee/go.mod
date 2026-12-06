@@ -6,7 +6,7 @@ require (
 	github.com/gin-gonic/gin v1.12.0
 	github.com/longxi-go/gosr v0.4.0
 	github.com/longxi-go/ioc v0.5.0
-	github.com/longxi-go/ioc/adaptors/gin v0.4.0
+	github.com/longxi-go/ioc/adaptors/gin v0.5.0
 	github.com/longxi-go/nemo v0.4.0
 	modernc.org/sqlite v1.63.0
 )
