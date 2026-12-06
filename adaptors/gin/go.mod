@@ -5,7 +5,7 @@ go 1.27.0
 require (
 	github.com/gin-gonic/gin v1.12.0
 	github.com/longxi-go/gosr v0.3.0
-	github.com/longxi-go/ioc v0.3.1
+	github.com/longxi-go/ioc v0.4.0
 	golang.org/x/mod v0.42.0
 )
 
