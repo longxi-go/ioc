@@ -57,6 +57,9 @@ creating instances. Each application context manages its own instances; call
 receive the current operation's Context. Stop and Destroy use the container's
 cleanup Context. Do not retain callback contexts; Context fields cannot be injected.
 
+Custom Schema owners can generate `annotation.Annotation` identity methods with
+`atctl`. See [runtime Schema methods](docs/design/docs/annotations.md#runtime-schema-methods) for generation order and ownership.
+
 ## Application examples
 
 | Example | Coverage | Guide |

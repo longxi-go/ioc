@@ -1,0 +1,9 @@
+package policy
+
+// +at:annotation:Definition
+// +at:annotation:Target={struct}
+// +at:annotation:Repeatable
+type Marked struct {
+	// +at:annotation:Attribute:name=enabled,default=true
+	Enabled bool
+}

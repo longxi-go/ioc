@@ -111,3 +111,9 @@ Gin 和 Coffee 模块通过 Go tool 指令声明 `ginctl`，生成目标使用 `
 根模块使用 `vX.Y.Z`，Gin 模块使用 `adaptors/gin/vX.Y.Z` 标签。先发布根模块，
 再发布依赖它的适配器；适配器发布不修改 Latest，也不部署 Pages。
 适配器发布说明位于 `adaptors/gin/docs/releases/`。
+
+## 注解所属包检查
+
+修改参与运行时查询的自定义 Schema 后，先在所属模块执行 `atctl generate`，再生成应用代码。
+身份方法与 Schema 源码一并提交。对分发的各构建标签和平台选择执行 `atctl check` 校验产物。
+仅进行源码 Schema 分析不要求运行时方法。生成顺序和文件所有权见注解指南。

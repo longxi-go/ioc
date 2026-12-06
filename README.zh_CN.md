@@ -52,6 +52,9 @@ type Greeting struct {
 退出路径上关闭上下文。构造函数、Init 和 Start 接收当前操作的 Context，Stop 和
 Destroy 使用容器的清理 Context。不得保存回调 Context，也不能向字段注入 Context。
 
+自定义 Schema 可通过 `atctl` 在所属包生成 `annotation.Annotation` 身份方法。
+生成顺序与文件所有权见 [Schema 的运行时方法](docs/design/docs/annotations.zh.md#runtime-schema-methods)。
+
 ## 应用示例
 
 | 示例 | 内容 | 使用指南 |
