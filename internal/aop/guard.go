@@ -48,6 +48,8 @@ func (g *guard) enter() {
 			Code: aop.ProtocolMisuse,
 		})
 	}
+	// Commit the single-use permit while holding the same lock as close;
+	// Close must never miss work admitted just before it starts waiting.
 	g.used = true
 	g.running.Add(1)
 }
@@ -60,6 +62,8 @@ func (g *guard) enterReplay() {
 			Code: aop.ProtocolMisuse,
 		})
 	}
+	// replaying permanently excludes ordinary Next; busy excludes only an
+	// overlapping attempt, so a completed Replay may be followed by another.
 	g.replaying, g.busy = true, true
 	g.running.Add(1)
 }
@@ -73,6 +77,7 @@ func (g *guard) finishReplay() {
 
 func (g *guard) close() {
 	g.mu.Lock()
+	// Revoke first, then wait without the lock so admitted work can finish.
 	g.active = false
 	g.mu.Unlock()
 	g.running.Wait()

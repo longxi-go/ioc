@@ -29,6 +29,7 @@ import (
 	catalog "github.com/longxi-go/ioc/pkg/catalog"
 )
 
+// IOCGinPackageRoutes describes local handlers without creating controllers.
 func IOCGinPackageRoutes() []router.Route {
 	return []router.Route{
 		{

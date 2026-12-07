@@ -18,6 +18,7 @@ import (
 	"context"
 	"fmt"
 	"go/types"
+	"maps"
 	"slices"
 	"sort"
 
@@ -37,15 +38,16 @@ const (
 )
 
 func compileAOPGeneration(ctx context.Context, g *generation) error {
+	// 1. Unify source type identities before matching declarations across packages.
+	// Collect owned and foreign method metadata into one lookup, then associate
+	// Aspect declarations with their actual Bean factories. No Advice is executed.
 	if err := unifyAOPModels(ctx, g); err != nil {
 		return err
 	}
 	var advices []*adviceModel
 	metadata := map[*types.Func]annotation{}
 	for _, model := range append(slices.Clone(g.models), g.foreign...) {
-		for method, annotations := range model.AOP.methods {
-			metadata[method] = annotations
-		}
+		maps.Copy(metadata, model.AOP.methods)
 	}
 	linkAspectFactories(g)
 	for _, model := range append(slices.Clone(g.models), g.foreign...) {
@@ -63,6 +65,8 @@ func compileAOPGeneration(ctx context.Context, g *generation) error {
 			}
 		}
 	}
+	// 2. Compile owned business proxies and native HTTP entries. Infrastructure
+	// stays outside its own chain; scope checks run before output can be emitted.
 	for _, model := range g.models {
 		for i, recipe := range model.Recipes {
 			recipe.AssemblyProcessor = assemblyProcessor(recipe.Result)
@@ -71,6 +75,8 @@ func compileAOPGeneration(ctx context.Context, g *generation) error {
 			}
 			infrastructure := recipe.Aspect != nil || recipe.AssemblyProcessor
 			externalOptInMissing := externalProxyTarget(recipe, model) && !recipe.ProxyPolicy.Declared
+			// Infrastructure cannot advise its own assembly. External targets
+			// need explicit consent because generated wrappers change dispatch.
 			if infrastructure || !recipe.ProxyPolicy.Enabled || externalOptInMissing {
 				continue
 			}
@@ -82,6 +88,9 @@ func compileAOPGeneration(ctx context.Context, g *generation) error {
 			}
 		}
 	}
+	// 3. Add application-owned overrides for selected foreign Beans, then publish
+	// the final exposed contracts. Downstream graph validation must see proxy
+	// contracts rather than stale concrete contracts that could bypass Advice.
 	if err := compileForeignProxies(g, advices, metadata); err != nil {
 		return err
 	}
@@ -89,6 +98,9 @@ func compileAOPGeneration(ctx context.Context, g *generation) error {
 }
 
 func compileProxy(model *packageModel, recipe *recipe, advices []*adviceModel, index int, metadata map[*types.Func]annotation) error {
+	// 1. Restrict the callable surface to explicitly exposed, nonempty interfaces.
+	// A concrete method existing on the implementation is not itself an opt-in
+	// to interception and must not expand the application's published contracts.
 	if len(advices) == 0 {
 		return nil
 	}
@@ -103,8 +115,13 @@ func compileProxy(model *packageModel, recipe *recipe, advices []*adviceModel, i
 		return nil
 	}
 	if !possibleProxy(interfaces, advices) {
+		// Avoid demanding implementation associations from opaque factories
+		// when no Pointcut can select any of their exposed methods.
 		return nil
 	}
+	// 2. Resolve the permitted implementations only after the conservative
+	// Pointcut check succeeds. Opaque factories unrelated to every Pointcut do
+	// not need an implementation association merely because AOP is enabled.
 	implementations, err := proxyImplementations(recipe)
 	if err != nil {
 		return fmt.Errorf(aopSourceFailureFormat, recipe.Definition.Source, err)
@@ -113,6 +130,9 @@ func compileProxy(model *packageModel, recipe *recipe, advices []*adviceModel, i
 		Name: fmt.Sprintf(aopProxyNameFormat, index),
 	}
 	matched := false
+	// 3. Build a method model per implementation, merge declaration metadata and
+	// validate every matching Advice signature. Different implementations can have
+	// different annotation matches, so they must not share one mutable method set.
 	for _, implementation := range implementations {
 		methods := exposedProxyMethods(interfaces)
 		for _, method := range methods {
@@ -134,11 +154,17 @@ func compileProxy(model *packageModel, recipe *recipe, advices []*adviceModel, i
 	if !matched {
 		return nil
 	}
+	// 4. Validate the union of possible bindings against ownership requirements,
+	// then replace the raw publication surface only if some method is advised.
+	// Unmatched methods remain in each variant so the proxy still implements the
+	// complete exposed interfaces without inventing an Advice chain for them.
 	proxy.Methods = mergeProxyMethods(proxy.Variants)
 	if err := validateProxyOwner(recipe, proxy.Methods); err != nil {
 		return err
 	}
 	recipe.Proxy = proxy
+	// Publishing the raw concrete contract alongside the proxy would offer
+	// callers an unguarded route around the selected Advice chain.
 	recipe.Exposed = interfaces
 	recipe.Definition.Contracts = nil
 	for _, iface := range interfaces {
@@ -165,11 +191,12 @@ func possibleProxy(interfaces []types.Type, advices []*adviceModel) bool {
 }
 
 func exposedProxyMethods(interfaces []types.Type) []*proxyMethod {
+	// One concrete Go method may satisfy several exposed interfaces. Merge
+	// memberships into one logical entry so interface choice cannot bypass AOP.
 	methods := map[string]*proxyMethod{}
 	for _, exposed := range interfaces {
 		iface := exposed.Underlying().(*types.Interface).Complete()
-		for i := 0; i < iface.NumMethods(); i++ {
-			method := iface.Method(i)
+		for method := range iface.Methods() {
 			if methods[method.Name()] == nil {
 				methods[method.Name()] = &proxyMethod{
 					Method: method,
@@ -203,6 +230,8 @@ func selectMethodAdvices(method *proxyMethod, advices []*adviceModel) error {
 			continue
 		}
 		if !compatibleBinding(advice, method) {
+			// A Pointcut match is a declared binding, not an opportunity to
+			// silently skip Advice whose typed signature is incompatible.
 			return at(advice.Aspect.Package.AOP.pkg, advice.Method.Pos(), fmt.Errorf(aopSignatureMismatchFormat, advice.Method.FullName(), method.Method.FullName()))
 		}
 		method.Advices = append(method.Advices, advice)

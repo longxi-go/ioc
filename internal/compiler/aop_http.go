@@ -17,6 +17,7 @@ package compiler
 import (
 	"fmt"
 	"go/types"
+	"maps"
 	"slices"
 
 	gs "github.com/longxi-go/gosr/pkg/ioc"
@@ -41,9 +42,7 @@ func nativeControllerMethod(model *packageModel, recipe *recipe, name string) bo
 func linkAspectFactories(g *generation) {
 	aspects := map[*types.Named]*aspectModel{}
 	for _, model := range append(slices.Clone(g.models), g.foreign...) {
-		for named, aspect := range model.AOP.aspects {
-			aspects[named] = aspect
-		}
+		maps.Copy(aspects, model.AOP.aspects)
 	}
 	for _, model := range append(slices.Clone(g.models), g.foreign...) {
 		for _, recipe := range model.Recipes {
@@ -83,6 +82,9 @@ func compileNativeEntries(model *packageModel, recipe *recipe, advices []*advice
 			}
 			methods = append(methods, method)
 		}
+		// A native Controller needs no wrapper when no Advice matches. When
+		// an interface proxy already exists, retain its single logical entry
+		// instead of adding another Advice traversal at the HTTP boundary.
 		matched := false
 		for _, method := range methods {
 			matched = matched || len(method.Advices) > 0
@@ -115,12 +117,14 @@ func compileNativeEntries(model *packageModel, recipe *recipe, advices []*advice
 					continue
 				}
 				route.Entry = nativeEntryPrefix + route.Handler
-				proxyType := types.NewPointer(types.NewNamed(types.NewTypeName(method.Method.Pos(), model.Pkg, recipe.Proxy.Name, nil), types.NewStruct(nil, nil), nil))
+				proxyName := types.NewTypeName(method.Method.Pos(), model.Pkg, recipe.Proxy.Name, nil)
+				proxyNamed := types.NewNamed(proxyName, types.NewStruct(nil, nil), nil)
+				proxyType := types.NewPointer(proxyNamed)
 				route.EntryContract = gs.Contract(canonical(proxyType))
+				// Several routes may share this generated boundary contract.
+				// Publish it once, keeping exposed types and contracts aligned.
 				if !slices.Contains(recipe.Definition.Contracts, route.EntryContract) {
 					recipe.Exposed = append(recipe.Exposed, proxyType)
-				}
-				if !slices.Contains(recipe.Definition.Contracts, route.EntryContract) {
 					recipe.Definition.Contracts = append(recipe.Definition.Contracts, route.EntryContract)
 				}
 			}

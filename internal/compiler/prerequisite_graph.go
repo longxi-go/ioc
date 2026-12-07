@@ -52,6 +52,8 @@ func prerequisiteGraph(recipes []publishedRecipe, closed bool) ([]Edge, map[stri
 			if closed && !r.Conditional && len(matches) == 0 {
 				return nil, nil, prerequisiteFailure(gs.MissingBean, d, missingInitializationPrerequisiteMessage+name)
 			}
+			// Keep uncertain candidates as report edges. They cannot yet prove
+			// an active cycle or ownership violation before condition selection.
 			if r.Conditional || len(matches) != 1 || matches[0].Conditional {
 				continue
 			}
@@ -60,6 +62,9 @@ func prerequisiteGraph(recipes []publishedRecipe, closed bool) ([]Edge, map[stri
 				return nil, nil, prerequisiteFailure(gs.InvalidDefinition, d, bean.InvalidPrerequisiteMessage+name)
 			}
 			resolved[target.ID] = true
+			// A prerequisite must outlive the dependent's initialization: a
+			// singleton is shared globally, or both use the same named owner.
+			// Prototype has no reusable owner, even for another prototype.
 			if target.Scope != gs.Singleton && (target.Scope != d.Scope || target.Scope == gs.Prototype) {
 				return nil, nil, prerequisiteFailure(gs.ScopeViolation, d, unsupportedInitializationOwnershipForMessage+name)
 			}

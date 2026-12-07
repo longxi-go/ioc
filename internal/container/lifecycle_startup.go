@@ -26,6 +26,9 @@ const (
 )
 
 func (e *Engine) initializeEager(ctx context.Context) error {
+	// 1. Select active definitions and validate infrastructure before publishing
+	// the bound graph. Candidate selection and listener metadata do not allocate
+	// Beans, so a graph error cannot leave partially initialized application state.
 	bs, order, err := bind(e.recipes, e.opts)
 	if err == nil {
 		err = validateEnvironmentPrimary(bs)
@@ -38,6 +41,9 @@ func (e *Engine) initializeEager(ctx context.Context) error {
 		e.bound = bs
 		e.order = order
 		e.mu.Unlock()
+		// 2. Initialize every eager singleton in dependency/prerequisite order.
+		// Finish each child task even on construction failure; startup rollback
+		// relies on those task counts when draining asynchronous owned work.
 		for _, b := range order {
 			d := b.recipe.Definition
 			if d.Scope != gs.Singleton || d.Lazy {
@@ -61,6 +67,8 @@ func (e *Engine) initializeEager(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	// 3. Activate only after all eager initialization succeeds. A Start hook can
+	// therefore use initialized dependencies without triggering partial startup.
 	return e.activate(ctx, order)
 }
 
@@ -84,6 +92,9 @@ func (e *Engine) activate(ctx context.Context, order []*bound) error {
 			err = recipeFailure(b.recipe, gs.CreationFailed, missingInitializedLifecycleObjectMessage, nil)
 			break
 		}
+		// Record ownership before entering user code. Even a failing Start may
+		// acquire resources, and rollback must give its matching Stop a chance
+		// to release them instead of treating the activation as never attempted.
 		record.startAttempted = true
 		err = invoke(func() error {
 			return b.recipe.Start(ctx, record.value)
@@ -100,8 +111,10 @@ func (e *Engine) activate(ctx context.Context, order []*bound) error {
 }
 
 func (e *Engine) rollbackStartup(ctx context.Context, t *task) error {
-	// Failure owns all callbacks launched during activation. Drain them before
+	// 1. Failure owns all callbacks launched during activation. Drain them before
 	// compensating so no allocation can arrive after the rollback snapshot.
+	// Startup itself occupies one active slot; waiting for zero here would make
+	// rollback wait for the Start function that cannot return until rollback ends.
 	e.mu.Lock()
 	for e.active > 1 {
 		changed := e.activity
@@ -111,8 +124,12 @@ func (e *Engine) rollbackStartup(ctx context.Context, t *task) error {
 	}
 	records := append([]*allocation(nil), e.application.records...)
 	e.mu.Unlock()
+	// 2. Compensate with a non-cancelable view of the same task identity. The
+	// startup failure cancels useful work, but must not suppress Stop/Destroy.
 	cleanupErr := e.cleanupRecords(context.WithoutCancel(ctx), t, records)
 	e.mu.Lock()
+	// 3. Drop slot references after compensation, including underlying targets
+	// retained by proxies. Failed startup must not retain an otherwise dead graph.
 	for _, b := range e.bound {
 		b.singleton.value = nil
 		b.singleton.target = nil

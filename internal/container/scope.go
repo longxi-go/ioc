@@ -39,9 +39,12 @@ func (e *Engine) OpenScope(ctx context.Context, kind gs.ScopeID) (context.Contex
 	if err := ctx.Err(); err != nil {
 		return nil, nil, err
 	}
-	if kind != gs.Request && !slices.Contains(e.opts.Scopes, kind) ||
-		kind == gs.Singleton ||
-		kind == gs.Prototype {
+	// Request is built in; other named scopes need explicit enablement.
+	// Singleton belongs to the application and Prototype to an allocation,
+	// so neither can be created as an explicit named scope.
+	enabled := kind == gs.Request || slices.Contains(e.opts.Scopes, kind)
+	namedScope := kind != gs.Singleton && kind != gs.Prototype
+	if !enabled || !namedScope {
 		return nil, nil, failure(gs.ScopeViolation, "", unsupportedExplicitScopeMessage, nil)
 	}
 	o := e.newOwner(kind)
@@ -70,6 +73,8 @@ func (o *owner) Close(ctx context.Context) error {
 			}
 			e.waits[o.cleanupTask][t] += count
 		}
+		// Revoke new admission before waiting for existing users. Cleanup
+		// runs once independently of any individual Close caller's deadline.
 		idle := o.idle
 		go o.close(idle)
 	}
@@ -84,6 +89,8 @@ func (o *owner) Close(ctx context.Context) error {
 		e.unwait(caller, o.cleanupTask)
 		e.mu.Unlock()
 	}()
+	// An already completed cleanup wins over a caller that is also canceled.
+	// Canceling this wait does not abandon the owner's shared cleanup task.
 	select {
 	case <-done:
 		return o.result()

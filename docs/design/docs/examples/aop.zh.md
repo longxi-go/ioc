@@ -39,11 +39,19 @@ ioctl generate --entry ./examples/aop --roots ./examples/aop/...
 | --- | --- | --- |
 | `Normalize` | -100 | 通过类型化 Next 替换空 ID |
 | `Retry` | 0 | 显式使用类型化 Replay，总尝试次数包含首次 |
-| `Observe` | 100 | 通过 Signature 读取 `Audited`，记录 Returned Outcome |
+| `Observe` | 100 | 读取 `Audited` 标签，统计 `Outcome.State() == aop.Returned` 的退出次数，包括返回错误的情况 |
 
-每次重试重新进入 Observe，不重新进入外层 Normalize。共享 singleton 计数器采用
-`atomic.Int32`，参数、结果和重试状态属于当前调用。模拟目标的前两次失败按目标
-实例累计，该行为不代表生产环境的重试策略。
+每次重试重新进入 Observe，不重新进入外层 Normalize。前两次尝试返回
+`errUnavailable`，第三次成功，三次均属于 Returned，因此 `observations=3`
+统计的是返回次数，不是成功次数。Observe 不发起重试。
+
+Observe 可选，用于展示 Signature 注解查询与结束回调。没有 Observe 绑定时，
+生成的调用链仍包含 Normalize 与 Retry，不执行观测回调。将观测节点置于 Retry
+外层时，只观测整个操作的一次退出，而非每次尝试。
+回调契约见[观测通知](../aop.md#observation)。
+
+共享 singleton 计数器采用 `atomic.Int32`，参数、结果和重试状态属于当前调用。
+模拟目标的前两次失败按目标实例累计，该行为不代表生产环境的重试策略。
 
 [AOP 参考](../aop.md) 规定选择、排序、Scope、失败、Context 与 HTTP 入口行为。
 [Gin](gin.md) 与 [Coffee](coffee.md) 应用分别展示路由和请求所有权的集成方式。

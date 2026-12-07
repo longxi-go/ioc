@@ -68,6 +68,8 @@ func (n *Node) Args() []aop.Argument {
 	return slices.Clone(n.arguments)
 }
 
+// Step consumes this node's single-use continuation. ctx must retain the current
+// invocation identity; work receives its values under all existing owner controls.
 func (n *Node) Step(ctx context.Context, work aop.ProceedFunc) error {
 	n.call.validate(ctx)
 	n.gate.enter()

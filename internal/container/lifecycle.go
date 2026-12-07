@@ -30,6 +30,9 @@ const (
 // Start is a single attempt: bind the entire graph, initialize eager objects,
 // then activate them. Failure compensates every owned allocation before return.
 func (e *Engine) Start(ctx context.Context) error {
+	// 1. Claim the sole startup attempt and register it as active work before
+	// releasing the state lock. Close must wait for this task and any callbacks
+	// it owns; a reentrant Start cannot join or restart its own initialization.
 	e.mu.Lock()
 	if e.token(ctx) != nil || e.state != gs.Created {
 		e.mu.Unlock()
@@ -47,6 +50,9 @@ func (e *Engine) Start(ctx context.Context) error {
 	e.active++
 	t := e.addTask(nil, false, nil)
 	e.mu.Unlock()
+	// 2. Bind the startup task identity and both caller/application cancellation.
+	// Only callbacks carrying this still-active identity can resolve dependencies
+	// during Starting; unrelated external calls cannot see a half-started context.
 	call, cancel := context.WithCancel(ctx)
 	stop := context.AfterFunc(e.base, cancel)
 	call = context.WithValue(call, taskKey{}, taskToken{
@@ -64,12 +70,17 @@ func (e *Engine) Start(ctx context.Context) error {
 		}
 		e.mu.Unlock()
 	}()
+	// 3. Bind the graph, initialize eager singletons, then activate Start hooks.
+	// Publish the refreshed event only after those phases succeed. Listeners are
+	// still startup work: their failure must prevent the Running transition.
 	err := e.initializeEager(call)
 
 	if err == nil {
 		err = e.refreshed(call, t)
 	}
 	e.mu.Lock()
+	// 4. Commit Running only if startup still owns the transition. A concurrent
+	// Close can revoke it while a hook/listener is executing outside the lock.
 	if err == nil && e.state == gs.Starting && call.Err() == nil {
 		e.state = gs.Running
 		e.everRunning = true
@@ -86,6 +97,9 @@ func (e *Engine) Start(ctx context.Context) error {
 		e.state = gs.Failed
 	}
 	e.mu.Unlock()
+	// 5. Cancel startup work before draining and compensating its allocations.
+	// Keep Closing if another caller already initiated shutdown; rollback errors
+	// augment the initiating failure rather than replace it.
 	cancel()
 	return errors.Join(err, e.rollbackStartup(call, t))
 }
@@ -93,6 +107,8 @@ func (e *Engine) Start(ctx context.Context) error {
 // Close rejects new work immediately and cancels in-flight callbacks. A canceled
 // caller stops waiting, while the tracked cleanup continues and remains joinable.
 func (e *Engine) Close(ctx context.Context) error {
+	// 1. Revoke admission once and start a container-owned close runner. Calling
+	// Close from an active callback would make that callback wait for itself.
 	e.mu.Lock()
 	if e.token(ctx) != nil {
 		e.mu.Unlock()
@@ -107,6 +123,9 @@ func (e *Engine) Close(ctx context.Context) error {
 	}
 	done := e.closeDone
 	e.mu.Unlock()
+	// 2. Prefer an already-finished close over an already-canceled waiter. If
+	// cleanup is still running, this caller may stop waiting without canceling
+	// the runner; subsequent callers join the same result through closeDone.
 	select {
 	case <-done:
 		e.mu.Lock()
@@ -127,11 +146,16 @@ func (e *Engine) Close(ctx context.Context) error {
 }
 
 func (e *Engine) close(idle <-chan struct{}) {
+	// 1. Drain admitted work before detaching owned allocations. Factories and
+	// managed calls cannot race this snapshot by publishing another owned object.
 	<-idle
 	e.mu.Lock()
 	records := e.application.records
 	e.application.records = nil
 	e.mu.Unlock()
+	// 2. Deliver closing notification, stop application activations, close every
+	// outstanding scope, then destroy application resources. Continue all phases
+	// after callback errors so one failure cannot abandon unrelated resources.
 	var errs []error
 	if err := e.closingEvent(); err != nil {
 		errs = append(errs, err)
@@ -161,6 +185,9 @@ func (e *Engine) close(idle <-chan struct{}) {
 	}); err != nil {
 		errs = append(errs, err)
 	}
+	// 3. Release published references and expose the aggregate result atomically
+	// with Closed. Waiters must never observe a completed close with a partial
+	// cleanup error or singleton references still retained by their slots.
 	e.mu.Lock()
 	for _, b := range e.bound {
 		b.singleton.value = nil

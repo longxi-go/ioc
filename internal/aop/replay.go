@@ -27,6 +27,8 @@ const invocationEndedMessage = "AOP invocation ended"
 var errInvocationEnded = errors.New(invocationEndedMessage)
 
 func (i *Invocation) stopReplay(cause error) {
+	// Poison only this active ancestry. Starting another inner Replay must
+	// not evade cleanup failure, while independent roots remain usable.
 	for current := i; current != nil; current = current.parent {
 		if !current.closed.Load() {
 			current.stop(cause)
@@ -36,6 +38,8 @@ func (i *Invocation) stopReplay(cause error) {
 
 func (i *Invocation) replayGate(ctx context.Context) error {
 	i.validate(ctx)
+	// Inspect ancestors synchronously; their AfterFunc notifications may not
+	// have run yet when an outer retry immediately asks for another attempt.
 	for current := i; current != nil; current = current.parent {
 		if cause := context.Cause(current.replayContext); cause != nil && cause != errInvocationEnded {
 			return cause
@@ -55,22 +59,35 @@ func (i *Invocation) replayGate(ctx context.Context) error {
 type replayRejectedFunc = func(error) error
 
 func (n *Node) Replay(ctx context.Context, work aop.ProceedFunc, rejected replayRejectedFunc) error {
+	// 1. Validate invocation identity before acquiring the sequential replay
+	// permit. A nil callback is a protocol error, not a failed business attempt.
 	n.call.validate(ctx)
 	if work == nil {
 		panic(&aop.Error{
 			Code: aop.ProtocolMisuse,
 		})
 	}
+	// 2. Keep the node's replay permit until downstream execution or rejection
+	// handling has finished. Generated result slots are invocation-local mutable
+	// state and must not be read/restored by concurrent attempts.
 	n.gate.enterReplay()
 	defer n.gate.finishReplay()
+	// 3. Retain all required cancellation/deadline constraints even if Around
+	// supplies a derived Context. Recheck ancestor termination immediately before
+	// entering downstream; a prior cleanup failure cannot be bypassed by replay.
 	effective, release := controlledContext(ctx, n.call.input, n.input)
 	defer release()
 	if err := n.call.replayGate(effective); err != nil {
+		// Rejection restores the generated caller's last complete tuple while
+		// the sequential permit still excludes another concurrent attempt.
 		if rejected != nil {
 			return rejected(err)
 		}
 		return err
 	}
+	// 4. Generated work creates fresh downstream execution/result state for this
+	// attempt. Target ownership and scope identity remain those of this call;
+	// replay does not create a new request scope or use the ordinary once permit.
 	return work(effective)
 }
 
@@ -102,5 +119,7 @@ func ReplayWait(ctx context.Context, delay time.Duration) error {
 		case <-i.replayContext.Done():
 		}
 	}
+	// Timer readiness can race cancellation or terminal cleanup notification.
+	// Readiness alone must not authorize another attempt.
 	return i.replayGate(effective)
 }

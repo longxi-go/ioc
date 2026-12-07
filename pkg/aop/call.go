@@ -40,6 +40,9 @@ type Call struct {
 
 // Run acquires actual owner protection before any advice executes. Release is a
 // separate defer, so panic and Goexit cannot skip the container's lifetime guard.
+// options.Context is the caller's non-nil Context; options.Host identifies the
+// actual target allocation. work is non-nil and receives the admitted Context
+// and invocation-local Call. options.Cleanups run before owner protection ends.
 func Run(options Options, work WorkFunc) error {
 	if options.Context == nil || options.Host == nil || work == nil {
 		panic(&contract.Error{

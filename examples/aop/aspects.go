@@ -34,6 +34,9 @@ type OrderAspect struct {
 // +at:aop:Pointcut="@annotation(self.Audited)"
 func (*OrderAspect) audited() {}
 
+// Normalize supplies an empty id before Retry enters the downstream chain.
+// ctx retains this invocation's ownership; point.Next applies the replacement
+// without changing the caller's value argument.
 // +at:aop:Around:value="audited()",order=-100
 func (*OrderAspect) Normalize(ctx context.Context, point aop.TypedJoinPoint[GetFunc], id string) (string, int, error) {
 	if id == "" {
@@ -42,6 +45,9 @@ func (*OrderAspect) Normalize(ctx context.Context, point aop.TypedJoinPoint[GetF
 	return point.Next()(ctx, id)
 }
 
+// Retry repeats only explicitly classified storage failures, up to totalAttempts.
+// point grants typed Replay; ctx carries the same owner across all attempts.
+// Each attempt supplies id explicitly and replaces the retained complete tuple.
 // +at:aop:Around:value="audited()",order=0
 func (*OrderAspect) Retry(ctx context.Context, point aop.ReplayJoinPoint[GetFunc], id string) (string, int, error) {
 	var value string
@@ -51,6 +57,7 @@ func (*OrderAspect) Retry(ctx context.Context, point aop.ReplayJoinPoint[GetFunc
 	}
 	execute := func(ctx context.Context) error {
 		var err error
+		// Replay re-enters the inner Observe and target, not outer Normalize.
 		value, attempts, err = point.Replay()(ctx, id)
 		return err
 	}
@@ -61,10 +68,15 @@ func (*OrderAspect) Retry(ctx context.Context, point aop.ReplayJoinPoint[GetFunc
 	return value, attempts, err
 }
 
+// Observe counts returned downstream attempts for the Audited operation label.
+// observation provides metadata without continuation rights; the framework calls
+// the returned callback after each entered attempt exits. This binding is optional.
 // +at:aop:Observe:value="audited()",order=100
 func (a *OrderAspect) Observe(observation aop.Observation) aop.ObservationExitFunc {
 	label := observation.Signature().Lookup[Audited]().Unwrap().Value
 	return func(outcome aop.Outcome) {
+		// Returned includes non-nil errors; the first two failed attempts
+		// count here just like the third, successful attempt.
 		if label == defaultLabel && outcome.State() == aop.Returned {
 			a.observed.Add(1)
 		}

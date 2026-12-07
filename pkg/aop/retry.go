@@ -28,24 +28,32 @@ const (
 	negativeBackoffMessage = "retry backoff must be nonnegative"
 )
 
-// RetryableFunc decides whether a completed non-nil business error permits another attempt.
+// RetryableFunc receives the completed attempt's non-nil error and decides
+// whether another attempt is eligible. It does not override framework stop gates.
 type RetryableFunc = func(error) bool
 
-// BackoffFunc receives the completed attempt number, starting at one.
+// BackoffFunc receives the completed attempt number, starting at one, and its
+// retryable error. It returns a nonnegative delay; zero retries without waiting.
 type BackoffFunc = func(int, error) time.Duration
 
 // RetryOptions bounds the total attempts, including the first. Nested operations
 // retain independent limits. No error is retryable without an explicit predicate.
 type RetryOptions struct {
+	// MaxAttempts includes the first execution and must be positive.
 	MaxAttempts int
-	Retryable   RetryableFunc
-	Backoff     BackoffFunc
+	// Retryable must be non-nil; success and an exhausted budget bypass it.
+	Retryable RetryableFunc
+	// Backoff is optional. Waiting remains subject to invocation stop gates.
+	Backoff BackoffFunc
 }
 
 // Retry schedules explicit replay attempts within an active managed invocation.
 // The typed caller retains its complete last tuple; this helper only controls
 // error eligibility, total attempts and cancellable waiting. Normal exhaustion
 // returns the original last error. Only an actual interruption adds its cause.
+// ctx must belong to the active managed invocation. attempt must be non-nil and
+// execute one point.Replay call, retaining its typed results in the caller.
+// options fixes the total budget and error policy for this Retry entry.
 func Retry(ctx context.Context, options RetryOptions, attempt contract.ProceedFunc) error {
 	invalidInvocation := ctx == nil || attempt == nil
 	invalidPolicy := options.MaxAttempts < 1 || options.Retryable == nil
@@ -61,6 +69,8 @@ func Retry(ctx context.Context, options RetryOptions, attempt contract.ProceedFu
 			return combineStop(last, err)
 		}
 		last = attempt(ctx)
+		// A completed tuple wins over later cancellation unless another
+		// attempt is actually requested and blocked by the next gate.
 		if last == nil || number == options.MaxAttempts || !options.Retryable(last) {
 			return last
 		}
@@ -90,6 +100,8 @@ func combineStop(business, stop error) error {
 
 // CombineReplayStop preserves a retained business error when a subsequent typed
 // attempt is rejected before producing a new tuple. Generated bridges own values.
+// business is the last completed error, which may be nil; stop is the actual
+// admission/termination failure that prevented another tuple from being produced.
 func CombineReplayStop(business, stop error) error {
 	return combineStop(business, stop)
 }
@@ -98,7 +110,10 @@ func CombineReplayStop(business, stop error) error {
 // execution. Generated bridges use Rejected to retain the last complete tuple
 // when admission fails before another downstream attempt starts.
 type ReplayAttempt struct {
-	Work     contract.ProceedFunc
+	// Work enters fresh downstream nodes with the effective Context.
+	Work contract.ProceedFunc
+	// Rejected optionally restores prior typed results after admission fails.
+	// It runs under the same sequential permit as Work, without entering it.
 	Rejected ReplayRejectedFunc
 }
 
@@ -106,6 +121,8 @@ type ReplayAttempt struct {
 type ReplayRejectedFunc = func(error) error
 
 // Replay executes one attempt or its rejection callback under the node permit.
+// ctx must preserve the current invocation identity. attempt.Work is required;
+// attempt.Rejected handles pre-attempt failure without executing downstream work.
 func (n *Node) Replay(ctx context.Context, attempt ReplayAttempt) error {
 	return n.core.Replay(ctx, attempt.Work, attempt.Rejected)
 }

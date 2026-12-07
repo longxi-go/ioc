@@ -77,6 +77,8 @@ func (h *proxyHost) Admit(ctx context.Context) (aop.Admission, error) {
 		return aop.Admission{}, err
 	}
 	if actual != h.owner {
+		// Equal scope kinds are insufficient: a captured request target may
+		// only execute under the particular owner that allocated it.
 		if actual != nil {
 			e.releaseOwner(actual, task)
 		}
@@ -143,6 +145,8 @@ func (h *proxyHost) Resolve(ctx context.Context, id string) (aop.Resource, error
 		Value: value,
 	}
 	if definition.recipe.Definition.Scope == gs.Prototype {
+		// Only this resolution's prototype lease transfers to the Advice
+		// node. Request/singleton cleanup remains with its existing owner.
 		resource.Cleanup = func() error {
 			return release(context.WithoutCancel(ctx))
 		}

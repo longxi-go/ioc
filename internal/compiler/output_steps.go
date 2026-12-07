@@ -18,6 +18,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 )
@@ -43,9 +44,7 @@ func validateGenerationOutput(ctx context.Context, g *generation) error {
 	if err != nil {
 		return err
 	}
-	for path, data := range set.Overlay() {
-		g.overlay[path] = data
-	}
+	maps.Copy(g.overlay, set.Overlay())
 	for _, file := range set.Files() {
 		g.report.Files = append(g.report.Files, file.Path)
 	}

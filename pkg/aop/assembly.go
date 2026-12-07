@@ -45,11 +45,17 @@ type Chain struct {
 
 // Assemble samples ordering once. Explicit numeric order selects the ordinary
 // group; deferred advice is not instantiated merely to inspect Ordered.
+// ctx covers allocation of stable Advice instances. registry owns Bean lookup
+// and admission; bindings are statically selected identities, not live instances.
+// Use AssembleMethod when processors need the selected method's Signature.
 func Assemble(ctx context.Context, registry Registry, bindings []Binding) (Chain, error) {
 	return AssembleMethod(ctx, registry, contract.Signature{}, bindings)
 }
 
 // AssembleMethod runs optional processors around validation, sorting and freezing.
+// signature describes the selected method. ctx, registry and bindings have the
+// same ownership as Assemble; processors receive detached metadata and cannot
+// replace invokers. The returned Chain is safe to share between invocations.
 func AssembleMethod(ctx context.Context, registry Registry, signature contract.Signature, bindings []Binding) (Chain, error) {
 	assembly, err := prepareAssembly(ctx, registry, signature)
 	if err != nil {
@@ -63,6 +69,8 @@ func AssembleMethod(ctx context.Context, registry Registry, signature contract.S
 			return Chain{}, errors.New(invalidBindingMessage)
 		}
 		seen[binding.ID] = true
+		// A conditionally excluded definition contributes no Advice. Resolution
+		// errors for an active definition must still fail assembly.
 		if !registry.Active(binding.Bean) {
 			continue
 		}
@@ -93,10 +101,14 @@ func assembleEntry(ctx context.Context, registry Registry, binding Binding) (Ent
 		order:    ordered.LowestPrecedence,
 	}
 	if binding.Order != nil {
+		// Copy the explicit value so later caller mutations cannot change the
+		// metadata reported for the already-frozen ordering key.
 		entry.order = *binding.Order
 		entry.binding.Order = new(entry.order)
 	}
 	if !binding.Singleton {
+		// Sorting must not allocate request/prototype instances whose owner
+		// and lifetime are only known when this chain position is entered.
 		return entry, nil
 	}
 	resource, err := registry.Resolve(ctx, binding.Bean)
@@ -142,6 +154,8 @@ func (e Entry) ID() string {
 }
 
 // Resolve runs only after this chain position is actually entered.
+// ctx is the admitted invocation Context used to select scoped Advice. The
+// caller owns any returned Resource.Cleanup until this entry finishes unwinding.
 func (e Entry) Resolve(ctx context.Context) (Resource, error) {
 	if e.direct != nil {
 		return Resource{

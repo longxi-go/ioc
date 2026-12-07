@@ -51,7 +51,11 @@ type Memory struct {
 	calls atomic.Int32
 }
 
+// Get returns a partial value and a cumulative call count on every attempt.
+// id is normalized by Advice; this in-memory target performs no cancellable I/O.
 func (m *Memory) Get(_ context.Context, id string) (string, int, error) {
+	// Failures are per target instance, not per outer invocation: subsequent
+	// calls after the first successful retry do not restart the failure sequence.
 	attempt := int(m.calls.Add(1))
 	value := "order:" + strings.TrimSpace(id)
 	if attempt < totalAttempts {

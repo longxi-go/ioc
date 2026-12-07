@@ -25,8 +25,13 @@ const workspaceSumSuffix = ".sum"
 
 func (w *inspectionWorkspace) writeWorkspace() (string, error) {
 	if w.work == nil {
+		// Preserve standalone module mode; manufacturing a workspace would
+		// change module selection for a caller that explicitly disabled it.
 		return goWorkOff, nil
 	}
+	// 1. Snapshot use directives before DropUse/AddUse mutate their backing
+	// collection. Resolve each path from the original go.work directory, then
+	// point the private workspace at that member's already-created mirror.
 	uses := append([]*modfile.Use{}, w.work.Use...)
 	for _, use := range uses {
 		path := use.Path
@@ -41,6 +46,8 @@ func (w *inspectionWorkspace) writeWorkspace() (string, error) {
 			return "", err
 		}
 	}
+	// 2. Keep workspace-level replacement precedence. Only local filesystem
+	// targets need rebasing; a versioned target must keep its selected version.
 	for _, replace := range w.work.Replace {
 		replacement := replace.New.Path
 		if replace.New.Version == "" {
@@ -56,6 +63,9 @@ func (w *inspectionWorkspace) writeWorkspace() (string, error) {
 		}
 	}
 
+	// 3. Preserve vendoring and checksum inputs. Vendor is a shared read-only
+	// dependency tree, not an output directory. Absence is allowed; permission
+	// or other I/O failures must not silently switch the inspection's inputs.
 	if _, err := os.Stat(filepath.Join(filepath.Dir(w.workPath), vendorDirectory)); err == nil {
 		if err := os.Symlink(filepath.Join(filepath.Dir(w.workPath), vendorDirectory), filepath.Join(w.temporary, vendorDirectory)); err != nil {
 			return "", err

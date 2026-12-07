@@ -47,6 +47,9 @@ func dependencyShape(t types.Type) (*shape, gs.Access, gs.Cardinality, error) {
 		current.Elem = injectionOperator(operatorElement(current.Type))
 		current = current.Elem
 	}
+	// Provider is allowed only at the outer boundary. It changes when lookup
+	// occurs; Optional or slice changes cardinality without creating a second
+	// deferred lookup. Reject a nested Provider instead of guessing its owner.
 	switch current.Kind {
 	case optionalShape:
 		cardinality = gs.ZeroOrOne
@@ -55,6 +58,9 @@ func dependencyShape(t types.Type) (*shape, gs.Access, gs.Cardinality, error) {
 	case providerShape:
 		return nil, "", "", invalidDependencyShape(t)
 	}
+	// A cardinality wrapper may contain only an exact value contract. Named
+	// collections stay value contracts; recursively interpreting their contents
+	// would turn ordinary Go types into accidental injection operators.
 	if current.Kind != valueShape {
 		current.Elem = injectionOperator(operatorElement(current.Type))
 		if current.Elem.Kind != valueShape {

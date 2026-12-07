@@ -101,13 +101,15 @@ func canonical(t types.Type) string {
 		}
 		if v.TypeArgs() != nil && v.TypeArgs().Len() > 0 {
 			var args []string
-			for i := 0; i < v.TypeArgs().Len(); i++ {
-				args = append(args, canonical(v.TypeArgs().At(i)))
+			for argument := range v.TypeArgs().Types() {
+				args = append(args, canonical(argument))
 			}
 			name += goTypeArgumentsOpen + strings.Join(args, goTypeSeparator) + goTypeArgumentsClose
 		}
 		return name
 	case *types.Struct:
+		// Unexported field names include their declaring package in Go type
+		// identity; equal spellings from different packages are distinct.
 		var fields []string
 		for i := 0; i < v.NumFields(); i++ {
 			f := v.Field(i)
@@ -125,8 +127,7 @@ func canonical(t types.Type) string {
 	case *types.Interface:
 		v.Complete()
 		var methods []string
-		for i := 0; i < v.NumMethods(); i++ {
-			m := v.Method(i)
+		for m := range v.Methods() {
 			name := m.Name()
 			if !m.Exported() && m.Pkg() != nil {
 				name = m.Pkg().Path() + goSelector + name
@@ -134,12 +135,12 @@ func canonical(t types.Type) string {
 			methods = append(methods, name+canonical(m.Type()))
 		}
 
+		// Interface method declaration order does not change type identity.
 		sort.Strings(methods)
 		return goInterfaceOpen + strings.Join(methods, goMemberSeparator) + goBodyClose
 	case *types.Union:
 		var terms []string
-		for i := 0; i < v.Len(); i++ {
-			term := v.Term(i)
+		for term := range v.Terms() {
 			prefix := ""
 			if term.Tilde() {
 				prefix = goUnderlyingType
@@ -157,8 +158,8 @@ func canonical(t types.Type) string {
 			}
 			params = append(params, value)
 		}
-		for i := 0; i < v.Results().Len(); i++ {
-			results = append(results, canonical(v.Results().At(i).Type()))
+		for result := range v.Results().Variables() {
+			results = append(results, canonical(result.Type()))
 		}
 		return goFunctionOpen + strings.Join(params, goTypeSeparator) + goResultsOpen + strings.Join(results, goTypeSeparator) + goCallClose
 	default:
@@ -194,15 +195,15 @@ func hiddenPackages(t types.Type) []string {
 			if v.Obj().Pkg() != nil && !v.Obj().Exported() {
 				hidden[v.Obj().Pkg().Path()] = true
 			}
-			for i := 0; i < v.TypeArgs().Len(); i++ {
-				visit(v.TypeArgs().At(i))
+			for argument := range v.TypeArgs().Types() {
+				visit(argument)
 			}
 		case *types.Named:
 			if v.Obj().Pkg() != nil && !v.Obj().Exported() {
 				hidden[v.Obj().Pkg().Path()] = true
 			}
-			for i := 0; i < v.TypeArgs().Len(); i++ {
-				visit(v.TypeArgs().At(i))
+			for argument := range v.TypeArgs().Types() {
+				visit(argument)
 			}
 		case *types.Pointer:
 			visit(v.Elem())
@@ -216,8 +217,7 @@ func hiddenPackages(t types.Type) []string {
 		case *types.Chan:
 			visit(v.Elem())
 		case *types.Struct:
-			for i := 0; i < v.NumFields(); i++ {
-				f := v.Field(i)
+			for f := range v.Fields() {
 				if !f.Exported() && f.Pkg() != nil {
 					hidden[f.Pkg().Path()] = true
 				}
@@ -225,22 +225,21 @@ func hiddenPackages(t types.Type) []string {
 			}
 		case *types.Interface:
 			v.Complete()
-			for i := 0; i < v.NumMethods(); i++ {
-				m := v.Method(i)
+			for m := range v.Methods() {
 				if !m.Exported() && m.Pkg() != nil {
 					hidden[m.Pkg().Path()] = true
 				}
 				visit(m.Type())
 			}
-			for i := 0; i < v.NumEmbeddeds(); i++ {
-				visit(v.EmbeddedType(i))
+			for embedded := range v.EmbeddedTypes() {
+				visit(embedded)
 			}
 		case *types.Signature:
-			for i := 0; i < v.Params().Len(); i++ {
-				visit(v.Params().At(i).Type())
+			for parameter := range v.Params().Variables() {
+				visit(parameter.Type())
 			}
-			for i := 0; i < v.Results().Len(); i++ {
-				visit(v.Results().At(i).Type())
+			for result := range v.Results().Variables() {
+				visit(result.Type())
 			}
 		}
 	}

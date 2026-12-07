@@ -49,12 +49,17 @@ type Route struct {
 // The caller owns application startup, scope middleware, HTTP draining and close.
 // Registration must finish before serving. On any error discard the engine:
 // Gin cannot roll back registrations or arbitrary binder side effects.
+// ctx, engine and application must be non-nil, and application must be Running.
+// routes bind only active definitions; request-scoped controllers are acquired
+// later using the request context, not the registration context.
 func Register(ctx context.Context, engine *gin.Engine, application *managed.Application, routes ...Route) (err error) {
 	return RegisterWithOptions(ctx, engine, application, BoundaryOptions{}, routes...)
 }
 
 // RegisterWithOptions fixes the portable failure policy for all registered
 // routes. Policy selection is performed once, before native dispatch begins.
+// ctx, engine, application and routes follow Register's contract. options uses
+// Boundary's defaults for nil policy or reporter; it does not own application close.
 func RegisterWithOptions(ctx context.Context, engine *gin.Engine, application *managed.Application, options BoundaryOptions, routes ...Route) (err error) {
 	if ctx == nil || engine == nil || application == nil {
 		return errors.New(registrationArgumentsMessage)

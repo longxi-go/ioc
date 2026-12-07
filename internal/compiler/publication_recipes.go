@@ -64,7 +64,11 @@ func (v *publicationValidation) recipeRecords() error {
 				return errors.New(invalidOrDuplicatePublishedListenerDeclarationMessage)
 			}
 			seenListeners[listener.ID] = true
-			if r.Definition.Scope != gs.Singleton || listener.Lifecycle && r.Definition.Lazy {
+			// Event registration retains the listener across dispatches, so it
+			// needs singleton ownership. Lifecycle listeners must also be eager
+			// so startup events cannot precede their availability.
+			deferredLifecycle := listener.Lifecycle && r.Definition.Lazy
+			if r.Definition.Scope != gs.Singleton || deferredLifecycle {
 				return errors.New(invalidPublishedListenerOwnershipMessage)
 			}
 		}

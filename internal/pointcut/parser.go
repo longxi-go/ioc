@@ -68,6 +68,8 @@ func (p *parser) skipSpace() {
 }
 
 func (p *parser) disjunction() (*node, error) {
+	// Build every branch before evaluation. Short-circuit matching must not
+	// hide malformed selectors or unresolved named Pointcuts in another branch.
 	left, err := p.conjunction()
 	for err == nil && p.take(orToken) {
 		var right *node
@@ -82,6 +84,8 @@ func (p *parser) disjunction() (*node, error) {
 }
 
 func (p *parser) conjunction() (*node, error) {
+	// Parsing conjunctions inside disjunctions gives && higher precedence
+	// than || without requiring callers to add redundant parentheses.
 	left, err := p.unary()
 	for err == nil && p.take(andToken) {
 		var right *node
@@ -100,6 +104,8 @@ func (p *parser) unary() (*node, error) {
 	defer func() {
 		p.depth--
 	}()
+	// Bound recursive negation and grouping independently of expression width
+	// so deeply nested untrusted source cannot exhaust the generator stack.
 	if p.depth > maxNesting {
 		return nil, p.invalid(tooDeepMessage)
 	}
@@ -140,6 +146,8 @@ func (p *parser) predicate() (*node, error) {
 	}
 	value := strings.TrimSpace(p.text[p.position : p.position+end])
 	p.position += end + len(closeToken)
+	// Only built-in metadata predicates take an operand. Other names refer
+	// to separately validated declarations and must use empty parentheses.
 	if name != annotationPredicate && name != executionPredicate {
 		if value != "" || !token.IsIdentifier(name) {
 			return nil, p.invalid(invalidReferenceMessage)

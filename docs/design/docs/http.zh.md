@@ -80,11 +80,10 @@ Gin Handler 的签名必须为 `func(*gin.Context)`，不接受返回值或可�
 ## 生成与注册
 
 ```sh
-go get github.com/longxi-go/ioc/adaptors/gin@v0.3.0
-go install github.com/longxi-go/ioc/adaptors/gin/cmd/ginctl@v0.3.0
+go get -tool github.com/longxi-go/ioc/adaptors/gin/cmd/ginctl@latest
 
-ginctl generate --entry ./cmd/server --roots ./internal/...
-ginctl check --entry ./cmd/server --roots ./internal/...
+go tool ginctl generate --entry ./cmd/server --roots ./internal/...
+go tool ginctl check --entry ./cmd/server --roots ./internal/...
 ```
 
 根模块的 `ioctl` 未装配 Gin 后端；HTTP 应用使用 `ginctl`，通过显式选择 Gin

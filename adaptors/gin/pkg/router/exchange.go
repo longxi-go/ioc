@@ -62,6 +62,9 @@ type BoundaryOptions struct {
 // Boundary binds the effective Gin request/writer for the synchronous entry.
 // A propagated error stops subsequent native handlers after AOP has unwound.
 // Committed responses are reported unchanged; panic continues to Gin recovery.
+// entry must be non-nil and run synchronously. Nil options.Policy or Report
+// selects the default. The binding expires when entry returns; neither the
+// Exchange nor Gin context may be retained for asynchronous response writes.
 func Boundary(options BoundaryOptions, entry EntryFunc) (gin.HandlerFunc, error) {
 	if entry == nil {
 		return nil, errors.New(missingEntryMessage)

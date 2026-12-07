@@ -45,10 +45,15 @@ func (names fragmentImporter) Import(path string) (*types.Package, error) {
 	return pkg, nil
 }
 
-// fragmentImports preserves distinct aliases for the same path (legal Go), and
-// only renames actual cross-path collisions. Fresh names avoid every identifier
-// already present so moving an import cannot capture a local shadow variable.
+// fragmentImports preserves distinct aliases for the same path when they do not
+// collide with another path, a declaration or a predeclared identifier. Fresh
+// names avoid every identifier already present so moving an import cannot capture
+// a local shadow variable.
 func fragmentImports(fs *token.FileSet, files []*ast.File, names map[string]string) ([]importView, error) {
+	// 1. Reserve every identifier across all fragments, including local names.
+	// A replacement alias is chosen for the combined file, not just the fragment
+	// that declared the import. Reusing another fragment's local name could make
+	// a previously valid package selector resolve to that local variable instead.
 	reserved := map[string]bool{}
 	for _, file := range files {
 		ast.Inspect(file, func(n ast.Node) bool {
@@ -58,6 +63,11 @@ func fragmentImports(fs *token.FileSet, files []*ast.File, names map[string]stri
 			return true
 		})
 	}
+	// 2. Resolve each fragment's original lexical bindings before rewriting any
+	// identifiers. Fragments are checked independently because their imports may
+	// intentionally use the same alias for different paths. Combining them first
+	// would make the original binding ambiguous and lose the information needed
+	// to rename only references to the conflicting package.
 	bindings := map[*ast.File]*types.Info{}
 	declared := map[string]bool{}
 	for _, file := range files {
@@ -82,6 +92,9 @@ func fragmentImports(fs *token.FileSet, files []*ast.File, names map[string]stri
 		}
 		bindings[file] = info
 	}
+	// 3. Merge imports in caller order and rename only conflicting named bindings.
+	// files is ordered by caller priority. Keep the first claim on an alias;
+	// later fragments can be renamed using their own lexical binding tables.
 	owners := map[string]string{}
 	seen := map[importView]bool{}
 	var result []importView
@@ -100,8 +113,18 @@ func fragmentImports(fs *token.FileSet, files []*ast.File, names map[string]stri
 				return nil, fmt.Errorf(unresolvedFragmentImportFormat, path)
 			}
 			owner, occupied := owners[alias]
-			if alias != imports.BlankAlias && alias != fragmentDotAlias && (occupied && owner != path || declared[alias] || types.Universe.Lookup(alias) != nil) {
+			bindsPackageName := alias != imports.BlankAlias && alias != fragmentDotAlias
+			crossPathCollision := occupied && owner != path
+			shadowsDeclaration := declared[alias] || types.Universe.Lookup(alias) != nil
+			// _ and . do not bind a package identifier. Ordinary aliases must
+			// not hide declarations or built-ins such as error. Reusing an
+			// alias for the same path is harmless; different aliases for that
+			// path are legal and must not be collapsed into one spelling.
+			if bindsPackageName && (crossPathCollision || shadowsDeclaration) {
 				old := alias
+				// Search the shared reservation set rather than just owners:
+				// owners tracks import aliases, whereas reserved also protects
+				// declarations and locals that package selectors must not capture.
 				for i := 0; ; i++ {
 					alias = fmt.Sprintf(fragmentImportAliasFormat, i)
 					if !reserved[alias] {
@@ -109,6 +132,8 @@ func fragmentImports(fs *token.FileSet, files []*ast.File, names map[string]stri
 						break
 					}
 				}
+				// Rewrite only identifiers bound to this import. A textual
+				// replacement would also rename unrelated local variables.
 				for id, obj := range info.Uses {
 					imported, ok := obj.(*types.PkgName)
 					if ok && imported.Imported().Path() == path && imported.Name() == old {
@@ -123,12 +148,17 @@ func fragmentImports(fs *token.FileSet, files []*ast.File, names map[string]stri
 				Path:  path,
 				Alias: alias,
 			}
+			// Deduplicate the complete path/alias pair. The same path can still
+			// be imported under distinct aliases used by different fragments.
 			if !seen[view] {
 				seen[view] = true
 				result = append(result, view)
 			}
 		}
 	}
+	// 4. Remove only redundant side-effect imports, then sort the final list.
+	// A named or dot import already initializes the package. Drop a redundant
+	// blank import for that path, but retain standalone side-effect imports.
 	named := map[string]bool{}
 	for _, view := range result {
 		if view.Alias != imports.BlankAlias {

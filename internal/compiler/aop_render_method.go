@@ -30,6 +30,10 @@ const (
 )
 
 func (e *emitter) aopProxyMethods(model *packageModel, methods []*proxyMethod, prefix string) ([]aopMethodView, []string, error) {
+	// 1. Reproduce each validated business signature, adding the private managed
+	// entry only for native handlers. A Common Around controls the error channel
+	// but cannot synthesize additional business result slots: NeedsTuple records
+	// when the template must verify that downstream actually produced those slots.
 	var functions []aopMethodView
 	var declarations []string
 	for i, method := range methods {
@@ -37,12 +41,15 @@ func (e *emitter) aopProxyMethods(model *packageModel, methods []*proxyMethod, p
 			aopFunctionView: e.aopFunction(method.Method, i),
 			Native:          method.Native,
 			NativeEntry:     nativeEntryPrefix + method.Method.Name(),
-			NeedsTuple:      method.Method.Type().(*types.Signature).Results().Len() > 1,
+			NeedsTuple:      method.Method.Type().(*types.Signature).Results().Len() > commonAdviceResultCount,
 		}
 		if method.Native {
 			function.nativeEntry()
 		}
 		if prefix != "" && len(method.Annotations) > 0 {
+			// 2. Materialize effective annotations only in the owning package.
+			// The shared compiler supplies typed readers and import reservations;
+			// rendering must not infer attribute types from serialized strings.
 			function.MetadataConstructor = e.use(core.PackagePath, aopAnnotationAlias) + aopMetadataConstructor
 			materialized, err := model.Annotations.Materialize(sourceannotation.MaterializeOptions{
 				Usages:       method.Annotations,
@@ -59,6 +66,9 @@ func (e *emitter) aopProxyMethods(model *packageModel, methods []*proxyMethod, p
 		for _, iface := range method.Interfaces {
 			function.InterfaceMetadata = append(function.InterfaceMetadata, aopDescriptor(iface))
 		}
+		// 3. Describe every selected binding and the continuation forms required
+		// by this method. These flags select generated code paths, not runtime
+		// Pointcut evaluation; incompatible signatures have already been rejected.
 		for _, advice := range method.Advices {
 			binding := e.aopBinding(function, advice)
 			switch binding.Kind {

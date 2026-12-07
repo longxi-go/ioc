@@ -66,6 +66,9 @@ func (c dependencyCandidates) primaryCount() int {
 func (g *graphValidation) bind(owner publishedRecipe, dep gs.Dependency) error {
 	candidates := g.candidates(dep.Selector)
 	matches := candidates.matches
+	// Only a closed application with an unconditional owner proves that a
+	// missing or ambiguous dependency is a startup failure. Libraries may
+	// receive additional definitions, and conditions are selected at runtime.
 	definiteOwner := g.closed && !owner.Conditional
 	if definiteOwner && len(matches) == 0 && dep.Cardinality == gs.One {
 		return fmt.Errorf(missingDependencyForFormat, dep.Selector.Contract, owner.Definition.ID)
@@ -77,6 +80,9 @@ func (g *graphValidation) bind(owner publishedRecipe, dep gs.Dependency) error {
 		candidates.primaryCount() != 1 {
 		return fmt.Errorf(ambiguousDependencyForFormat, dep.Selector.Contract, owner.Definition.ID)
 	}
+	// Potential edges remain in diagnostics, but only an unconditionally
+	// selected direct edge proves capture or a creation cycle. A named
+	// selector cannot acquire another valid definition under the same name.
 	certain := (g.closed || dep.Selector.Name != "") &&
 		candidates.allUnconditional() && !owner.Conditional
 	for _, match := range matches {

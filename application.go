@@ -22,6 +22,8 @@ import (
 
 // NewApplicationContext delegates composition to the public application package.
 // It snapshots definitions; callers explicitly Start and Close their application.
+// ctx must be non-nil and controls Environment preparation. options follows
+// managed.NewApplicationContext; this call does not start ordinary Beans.
 func NewApplicationContext(ctx context.Context, options ...managed.Option) (*managed.Application, error) {
 	return managed.NewApplicationContext(ctx, options...)
 }

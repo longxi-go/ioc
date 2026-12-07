@@ -48,8 +48,7 @@ func (analysis *packageAnalysis) parameters(r *recipe, input parameterAnalysis) 
 		}
 		bindings[binding.Parameter] = binding
 	}
-	for i := 0; i < sig.Params().Len(); i++ {
-		param := sig.Params().At(i)
+	for param := range sig.Params().Variables() {
 		selectors := annotation{}
 		if binding, exists := bindings[param.Name()]; exists {
 			if isContext(param.Type()) {

@@ -32,7 +32,7 @@ Advice Bean 并固定顺序，业务分发不使用反射。可执行的 [AOP �
 | `+at:aop:Aspect` | 结构体 | 可选 `group`；声明 Advice 来源，不自动注册 Bean |
 | `+at:aop:Pointcut` | 无参数、无返回值且方法体为空的接收者方法 | 必填 `value`；定义具名选择器 |
 | `+at:aop:Around` | 接收者方法 | 必填 `value`，可选整数 `order` |
-| `+at:aop:Observe` | 接收者方法 | 必填 `value`，可选整数 `order`；签名为 `Observe(aop.Observation) aop.ObservationExitFunc` |
+| `+at:aop:Observe` | 接收者方法 | 可选的观测绑定；必填 `value`，可选整数 `order`；签名为 `func(aop.Observation) aop.ObservationExitFunc` |
 | `+at:aop:Proxy` | 结构体或工厂 | `enabled=true`、`metadata=full`，可选 `implementations` 类型引用列表 |
 
 Aspect 通过 `Component` 或 Bean 工厂注册，条件与 Scope 作用于该注册。
@@ -63,6 +63,30 @@ JoinPoint 放在首位标准 Context 之后；没有首位 Context 时放在最�
 `point.Proceed(ctx)`。普通业务方法必须具有首位 Context 与末位 error 才能使用
 此形式。不推进时可以返回拒绝错误，业务结果槽为零值；未推进却返回 nil 不能
 伪造多结果方法的成功，框架返回 `aop:invalid_result`。
+
+## 观测通知 {#observation}
+
+`+at:aop:Observe` 将方法声明为入口／退出观测通知，用于日志、耗时统计或追踪。
+该绑定可选，Pointcut 与 Around 不依赖 Observe。方法名不限，但签名必须为
+`func(aop.Observation) aop.ObservationExitFunc`。
+
+观测方法接收逻辑方法的 Signature 与参数浅快照。方法返回后，框架推进下游链
+一次；下游链段退出时，框架调用返回的结束回调一次。返回 nil 表示只观测入口。
+观测方法不持有 Next 或 Replay，不能通过返回错误拒绝调用，也不能替换业务结果。
+参数替换、短路、错误映射或显式重试使用 Around。参数快照中的引用值仍遵循 Go
+的共享语义，观测接口不会使所引用的对象不可变。
+
+| 退出状态 | 含义 |
+| --- | --- |
+| `aop.Returned` | 下游已返回，包括返回非 nil error 的情况。`Outcome.Error()` 读取传播的错误，Returned 本身不表示成功。 |
+| `aop.Panicked` | 下游以未恢复的 panic 退出；`Outcome.Panic()` 保留其值。 |
+| `aop.Aborted` | 下游既未返回，也没有传播 panic，例如调用 `runtime.Goexit` 终止 goroutine。 |
+
+Observe 与 Around 按同一规则排序。位于 Retry 内层时，它观测每次实际进入的
+尝试；位于外层时，它观测整个重试链的最终退出。外层短路后，未进入的观测节点
+不执行。入口回调 panic 会阻止下游执行。下游已返回时，传播结束回调自身的
+panic；下游以 panic 或 Aborted 退出时，回调的额外 panic 独立报告，保留原始
+panic 或 goroutine 的终止行为。
 
 ## Pointcut 与有效元数据
 

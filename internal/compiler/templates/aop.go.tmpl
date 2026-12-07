@@ -23,6 +23,8 @@ type {{.Name}} struct {
 {{end}}
 }
 
+// new{{.Name}} wraps the initialized raw value under its allocation-specific host.
+// ctx covers chain assembly; host owns Advice resolution and invocation admission.
 func new{{.Name}}(ctx context.Context, value any, host iocaop.Registry) (any, error) {
     proxy := &{{.Name}}{target: value.({{.Target}}), host: host}
 {{if .TypeSwitch}}    switch value.(type) {
@@ -48,8 +50,12 @@ func (proxy *{{$proxy.Name}}) {{.NativeEntry}}(entryContext context.Context{{if 
         _ = parameters
         var invoke func(index int, execution context.Context{{if .Parameters}}, {{.Parameters}}{{end}}) {{if .Results}}({{.Results}}){{end}}
         invoke = func(index int, execution context.Context{{if .Parameters}}, {{.Parameters}}{{end}}) {{if .Results}}({{.Results}}){{end}} {
+            // Only the end of the entered chain calls the raw target. Explicit
+            // Replay may reach it again through a fresh downstream traversal.
             if index == len(entries) {
 {{if .Native}}                originalRequest := arg0.Request
+                // Native handlers and their service calls must see the effective
+                // AOP Context; restore the adapter's request when this entry exits.
                 arg0.Request = originalRequest.WithContext(execution)
                 defer func() {
                     arg0.Request = originalRequest
@@ -82,7 +88,9 @@ func (proxy *{{$proxy.Name}}) {{.NativeEntry}}(entryContext context.Context{{if 
 {{end}}                return
             }
 {{end}}
-{{if .HasReplay}}            var replayValues struct {
+{{if .HasReplay}}            // Admission can reject a later attempt without producing a new
+            // tuple. Retain prior business slots for that rejection path.
+            var replayValues struct {
 {{range .ResultSlots}}                {{.Name}} {{.Type}}
 {{end}}            }
             attempt := {{.Function}} {
@@ -125,10 +133,14 @@ func (proxy *{{$proxy.Name}}) {{.NativeEntry}}(entryContext context.Context{{if 
 {{end}}                        return downstream.{{$method.ErrorResult}}
                     })
                     mappedError := {{.Bridge}}(resource.Value, {{.Arguments}})
+                    // An admitted continuation may still be unwinding. Join it
+                    // before reading its tuple or applying the outer error map.
                     node.Close()
 {{range $method.ResultSlots}}                    {{.Name}} = downstream.{{.Name}}
 {{end}}                    {{$method.ErrorResult}} = mappedError
 {{if $method.NeedsTuple}}                    if !tupleReturned && {{$method.ErrorResult}} == nil {
+                        // Common Around may reject with an error, but it cannot
+                        // report success without producing the business result tuple.
                         {{$method.ErrorResult}} = &gosraop.Error{Code: gosraop.InvalidResult}
                     }
 {{end}}{{else}}{{if .Replay}}                    point := iocaop.Replaying(node, attempt)

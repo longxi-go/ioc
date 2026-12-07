@@ -159,6 +159,8 @@ type iocProxy0 struct {
 	method0Signature gosraop.Signature
 }
 
+// newiocProxy0 wraps the initialized raw value under its allocation-specific host.
+// ctx covers chain assembly; host owns Advice resolution and invocation admission.
 func newiocProxy0(ctx context.Context, value any, host iocaop.Registry) (any, error) {
 	proxy := &iocProxy0{
 		target: value.(*Memory),
@@ -272,6 +274,8 @@ func (proxy *iocProxy0) Get(arg0 context.Context, arg1 string) (result0 string, 
 		_ = parameters
 		var invoke func(index int, execution context.Context, arg0 context.Context, arg1 string) (result0 string, result1 int, result2 error)
 		invoke = func(index int, execution context.Context, arg0 context.Context, arg1 string) (result0 string, result1 int, result2 error) {
+			// Only the end of the entered chain calls the raw target. Explicit
+			// Replay may reach it again through a fresh downstream traversal.
 			if index == len(entries) {
 				return proxy.target.Get(arg0, arg1)
 			}
@@ -300,6 +304,8 @@ func (proxy *iocProxy0) Get(arg0 context.Context, arg1 string) (result0 string, 
 				return
 			}
 
+			// Admission can reject a later attempt without producing a new
+			// tuple. Retain prior business slots for that rejection path.
 			var replayValues struct {
 				result0 string
 				result1 int
@@ -374,6 +380,7 @@ type IocAround4627a296f70f48dfReceiver interface {
 	Normalize(ctx context.Context, point gosraop.TypedJoinPoint[GetFunc], id string) (string, int, error)
 }
 
+// IocAround4627a296f70f48df preserves owner-local method and named function access for generated callers.
 func IocAround4627a296f70f48df(value any, arg0 context.Context, point gosraop.TypedJoinPoint[func(arg0 context.Context, arg1 string) (result0 string, result1 int, result2 error)], arg1 string) (result0 string, result1 int, result2 error) {
 	return value.(IocAround4627a296f70f48dfReceiver).Normalize(arg0, iocaop.Rebind[GetFunc](point, GetFunc(point.Next())), arg1)
 }
@@ -382,6 +389,7 @@ type IocAround68e9f92be44cf402Receiver interface {
 	Observe(observation gosraop.Observation) gosraop.ObservationExitFunc
 }
 
+// IocAround68e9f92be44cf402 preserves owner-local method and named function access for generated callers.
 func IocAround68e9f92be44cf402(value any, observation gosraop.Observation) gosraop.ObservationExitFunc {
 	return value.(IocAround68e9f92be44cf402Receiver).Observe(observation)
 }
@@ -390,6 +398,7 @@ type IocArounde4d227eddbf303e9Receiver interface {
 	Retry(ctx context.Context, point gosraop.ReplayJoinPoint[GetFunc], id string) (string, int, error)
 }
 
+// IocArounde4d227eddbf303e9 preserves owner-local method and named function access for generated callers.
 func IocArounde4d227eddbf303e9(value any, arg0 context.Context, point gosraop.ReplayJoinPoint[func(arg0 context.Context, arg1 string) (result0 string, result1 int, result2 error)], arg1 string) (result0 string, result1 int, result2 error) {
 	return value.(IocArounde4d227eddbf303e9Receiver).Retry(arg0, iocaop.RebindReplay[GetFunc](point, GetFunc(point.Replay())), arg1)
 }

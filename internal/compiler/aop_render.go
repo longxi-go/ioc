@@ -26,6 +26,9 @@ import (
 const aopMethodExpressionFormat = "(%s).%s"
 
 func (e *emitter) aopBody(model *packageModel) (string, error) {
+	// 1. Render both owner-local proxies and entry-owned foreign overrides from
+	// the already-validated models. A dependency override is emitted here, never
+	// written back to the package that originally declared its Bean.
 	view := aopFileView{}
 	for _, recipe := range append(slices.Clone(model.Recipes), model.Overrides...) {
 		if recipe.Proxy != nil {
@@ -36,6 +39,9 @@ func (e *emitter) aopBody(model *packageModel) (string, error) {
 			view.Proxies = append(view.Proxies, proxy)
 		}
 	}
+	// 2. Retain Pointcut declarations and generate owner-local Advice bridges.
+	// Bridges preserve access to private methods/types without exporting those
+	// implementation details as application-facing APIs.
 	if model.AOP != nil {
 		for method, annotations := range model.AOP.methods {
 			if _, marked := aopUsage(annotations, schemas.PointcutName); marked {
@@ -49,6 +55,9 @@ func (e *emitter) aopBody(model *packageModel) (string, error) {
 			}
 		}
 	}
+	// 3. Emit no AOP fragment when nothing requires it. Import only capabilities
+	// used by the actual fragment: an Aspect-only library needs bridge contracts
+	// but must not acquire an unused runtime import or fabricate a target proxy.
 	if len(view.Proxies) == 0 && len(view.Bridges) == 0 && len(view.Pointcuts) == 0 {
 		return "", nil
 	}
@@ -58,6 +67,8 @@ func (e *emitter) aopBody(model *packageModel) (string, error) {
 	if len(view.Proxies) > 0 || len(view.Bridges) > 0 {
 		e.use(joinPointPackage, aopContractsAlias)
 	}
+	// 4. Normalize map-derived declaration order before template execution.
+	// Proxy method/variant ordering was established during static analysis.
 	slices.Sort(view.Pointcuts)
 	slices.SortFunc(view.Bridges, func(a, b aopBridgeView) int {
 		return strings.Compare(a.Name, b.Name)

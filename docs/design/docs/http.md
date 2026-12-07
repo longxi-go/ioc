@@ -91,11 +91,10 @@ Gin parameters such as `:id` and `*path` follow Gin's native matching rules.
 ## Generate and register
 
 ```sh
-go get github.com/longxi-go/ioc/adaptors/gin@v0.3.0
-go install github.com/longxi-go/ioc/adaptors/gin/cmd/ginctl@v0.3.0
+go get -tool github.com/longxi-go/ioc/adaptors/gin/cmd/ginctl@latest
 
-ginctl generate --entry ./cmd/server --roots ./internal/...
-ginctl check --entry ./cmd/server --roots ./internal/...
+go tool ginctl generate --entry ./cmd/server --roots ./internal/...
+go tool ginctl check --entry ./cmd/server --roots ./internal/...
 ```
 
 The root `ioctl` has no Gin backend. Use `ginctl` for HTTP applications; it

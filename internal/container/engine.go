@@ -248,6 +248,9 @@ func (e *Engine) begin(ctx context.Context) (context.Context, *task, completionF
 	running := e.state == gs.Running
 	startupLookup := e.state == gs.Starting && parent != nil
 	cleanupLookup := parent != nil && parent.cleanup
+	// Startup lookups require a still-active container-issued task. Cleanup
+	// callbacks cannot create new allocations, even while the application is
+	// otherwise running; doing so would extend a lifetime being dismantled.
 	if (!running && !startupLookup) || cleanupLookup {
 		e.mu.Unlock()
 		return nil, nil, nil, failure(gs.InvalidState, "", lookupRequiresARunningOwnerMessage, nil)
@@ -288,12 +291,19 @@ func (e *Engine) waitEdge(from, to *task) error {
 	if from == nil || to == nil {
 		return nil
 	}
+	// Adding from -> to is safe only if to cannot already reach from. This graph
+	// covers active waits, including joins across independently running callbacks;
+	// checking only Bean construction ancestry would miss those deadlocks.
+	// Callers hold e.mu across this check and insertion so another waiter cannot
+	// insert a competing edge between cycle detection and registration.
 	if e.taskReach(to, from, map[*task]bool{}) {
 		return failure(gs.DependencyCycle, "", operationWaitCycleMessage, nil)
 	}
 	if e.waits[from] == nil {
 		e.waits[from] = map[*task]int{}
 	}
+	// Several joins may share the same endpoints. Count them so completion of
+	// one join cannot remove an edge still required by another active waiter.
 	e.waits[from][to]++
 	return nil
 }
@@ -302,6 +312,8 @@ func (e *Engine) taskReach(from, to *task, seen map[*task]bool) bool {
 	if from == to {
 		return true
 	}
+	// Shared subgraphs may be reached through multiple paths. Revisiting one
+	// cannot discover a new route to to, and must not recurse indefinitely.
 	if seen[from] {
 		return false
 	}

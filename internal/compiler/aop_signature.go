@@ -16,6 +16,15 @@ package compiler
 
 import "go/types"
 
+const (
+	// Common Around has exactly Context and ProceedingJoinPoint inputs and
+	// one error result; typed Around instead adds one JoinPoint to the target.
+	commonAdviceParameterCount = 2
+	commonAdviceResultCount    = 1
+	commonAdviceJoinPointIndex = 1
+	typedAdviceExtraParameters = 1
+)
+
 // Typed Around inserts exactly one JoinPoint without changing business slots,
 // variadicness or results. Parameter names do not participate in Go identity.
 func compatibleAdvice(advice, method *types.Func) bool {
@@ -24,7 +33,7 @@ func compatibleAdvice(advice, method *types.Func) bool {
 	if commonAdvice(actual) {
 		return managedMethod(expected)
 	}
-	sameParameters := actual.Params().Len() == expected.Params().Len()+1
+	sameParameters := actual.Params().Len() == expected.Params().Len()+typedAdviceExtraParameters
 	sameResults := actual.Results().Len() == expected.Results().Len()
 	if !sameParameters || !sameResults || actual.Variadic() != expected.Variadic() {
 		return false
@@ -55,11 +64,16 @@ func compatibleAdvice(advice, method *types.Func) bool {
 }
 
 func commonAdvice(signature *types.Signature) bool {
-	if signature.Variadic() || signature.Params().Len() != 2 || signature.Results().Len() != 1 {
+	if signature.Variadic() {
+		return false
+	}
+	matchesArity := signature.Params().Len() == commonAdviceParameterCount &&
+		signature.Results().Len() == commonAdviceResultCount
+	if !matchesArity {
 		return false
 	}
 	return leadingContext(signature) && trailingError(signature) &&
-		isAOPType(signature.Params().At(1).Type(), commonJoinPointType)
+		isAOPType(signature.Params().At(commonAdviceJoinPointIndex).Type(), commonJoinPointType)
 }
 
 // Only first Context and final error are framework channels. Extra Context/error

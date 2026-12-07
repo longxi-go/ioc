@@ -58,6 +58,9 @@ type Report struct {
 
 // Run validates the complete input and generated closure before publishing any
 // output. Canceled compilation does not execute factories or mutate dependencies.
+// ctx must be non-nil and covers package loading, validation and publication.
+// options selects owned roots and adapters. A partial Report with an error is
+// diagnostic information, not proof that any output was published.
 func Run(ctx context.Context, options Options) (*Report, error) {
 	return run(ctx, options, false)
 }

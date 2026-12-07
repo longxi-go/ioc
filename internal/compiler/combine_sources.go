@@ -19,6 +19,7 @@ import (
 	"go/ast"
 	"go/format"
 	"go/parser"
+	"go/printer"
 	"go/token"
 )
 
@@ -34,27 +35,43 @@ func combineSources(adapter, plan []byte) ([]byte, error) {
 }
 
 func combineNamedSources(adapter, plan []byte, names map[string]string) ([]byte, error) {
+	// 1. Parse both fragments with comments in one FileSet. Position information
+	// is needed both for lexical import binding and for associating body/trailing
+	// comments with their declarations; parsing bare syntax loses that information.
 	fs := token.NewFileSet()
-	a, err := parser.ParseFile(fs, adapterDiagnosticFilename, adapter, 0)
+	a, err := parser.ParseFile(fs, adapterDiagnosticFilename, adapter, parser.ParseComments)
 	if err != nil {
 		return nil, err
 	}
-	p, err := parser.ParseFile(fs, planDiagnosticFilename, plan, 0)
+	p, err := parser.ParseFile(fs, planDiagnosticFilename, plan, parser.ParseComments)
 	if err != nil {
 		return nil, err
 	}
-	// Compiler-owned imports win collisions to preserve established output aliases.
+	// 2. Merge imports before printing declarations so rewritten package selectors
+	// and the final import list use the same aliases. Compiler-owned imports win
+	// collisions to preserve established output aliases; declaration order below
+	// remains adapter first so this precedence does not reorder generated APIs.
 	combinedImports, err := fragmentImports(fs, []*ast.File{p, a}, names)
 	if err != nil {
 		return nil, err
 	}
-	decls := []ast.Decl{}
+	// 3. Retain each non-import declaration with its own attached comment groups.
+	// File headers are deliberately excluded: the combined file gets one owner
+	// notice and one build constraint rather than copies of both fragment headers.
+	decls := []*printer.CommentedNode{}
 	for _, file := range []*ast.File{a, p} {
+		comments := ast.NewCommentMap(fs, file, file.Comments)
 		for _, decl := range file.Decls {
 			if gen, ok := decl.(*ast.GenDecl); ok && gen.Tok == token.IMPORT {
 				continue
 			}
-			decls = append(decls, decl)
+			// Printing declarations alone loses unattached body/trailing comments.
+			// Filter by declaration so package notices and import comments are not
+			// duplicated when the shared file header and imports are rebuilt.
+			decls = append(decls, &printer.CommentedNode{
+				Node:     decl,
+				Comments: comments.Filter(decl).Comments(),
+			})
 		}
 	}
 	e := newEmitter("")
@@ -66,6 +83,9 @@ func combineNamedSources(adapter, plan []byte, names map[string]string) ([]byte,
 		}
 		e.body += b.String() + declarationSeparator
 	}
+	// 4. Rebuild the file envelope from the compiler plan's build constraint,
+	// resolved imports and printed declarations. Structural formatting and final
+	// overlay validation remain the normal output pipeline's responsibility.
 	constraint := ""
 	for line := range bytes.SplitSeq(plan, []byte(sourceLineSeparator)) {
 		if expression, found := bytes.CutPrefix(line, []byte(buildConstraintPrefix)); found {

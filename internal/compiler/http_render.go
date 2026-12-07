@@ -34,7 +34,10 @@ func renderHTTP(ctx context.Context, g *generation) error {
 	}
 	for _, model := range g.models {
 		entry := model.Path == g.entry.Path
-		if !hasHTTPPackage(model) && (!entry || len(paths) == 0) {
+		// The entry may need only a route aggregator, even without its own
+		// handlers. Other packages emit HTTP code only for their own routes.
+		aggregatesRoutes := entry && len(paths) > 0
+		if !hasHTTPPackage(model) && !aggregatesRoutes {
 			continue
 		}
 		p := model.HTTP

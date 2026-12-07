@@ -32,9 +32,16 @@ const (
 	exposedTypeLabel                                 = "exposed type"
 	hookMustAcceptContextContextAndReturnErrorFormat = "%s hook must accept context.Context and return error"
 	resultDoesNotImplementExposedFormat              = "result %s does not implement exposed %s"
+	// Lifecycle hooks have the fixed shape func(context.Context) error. The
+	// receiver is separate from Params; no business arguments/results are added.
+	lifecycleHookParameterCount = 1
+	lifecycleHookResultCount    = 1
 )
 
 func completeRecipe(pkg *packages.Package, r *recipe, a annotation, pos token.Pos) error {
+	// 1. Freeze annotation policy and definition identity before resolving any
+	// references. A default display name may change independently of the stable
+	// package/member ID used by graph edges and generated registration.
 	policy, err := compileProxyPolicy(pkg, pos, a)
 	if err != nil {
 		return at(pkg, pos, err)
@@ -63,6 +70,9 @@ func completeRecipe(pkg *packages.Package, r *recipe, a annotation, pos token.Po
 	if a.order != nil {
 		d.Order = *a.order
 	}
+	// 2. Publish only assignable, distinct contracts. Keep the concrete result
+	// available for exact-type lookup while explicitly exposed interfaces define
+	// additional dependency candidates and the proxy's business method surface.
 	r.Exposed = []types.Type{r.Result}
 	d.Contracts = []gs.Contract{contract(r.Result)}
 	for _, text := range a.strings(markerExpose) {
@@ -80,6 +90,8 @@ func completeRecipe(pkg *packages.Package, r *recipe, a annotation, pos token.Po
 		r.Exposed = append(r.Exposed, exposed)
 		d.Contracts = append(d.Contracts, c)
 	}
+	// 3. Compile activation conditions and prerequisite names as metadata. These
+	// declarations must not construct Beans while the generator analyzes them.
 	prerequisites, err := compilePrerequisiteNames(a)
 	if err != nil {
 		return at(pkg, pos, err)
@@ -90,15 +102,24 @@ func completeRecipe(pkg *packages.Package, r *recipe, a annotation, pos token.Po
 		return at(pkg, pos, err)
 	}
 	r.Conditions = append(r.Conditions, conditions...)
+	// 4. Classify lifecycle hooks independently of exposed business contracts.
+	// Validate arity before indexing tuples, then verify the exact Context/error
+	// channels. Start is restricted to eager singletons so startup owns activation
+	// and can compensate a partially failed Start during rollback.
 	for _, hook := range []lifecycleHook{initHook, startHook, stopHook, destroyHook} {
 		selection := types.NewMethodSet(r.Result).Lookup(nil, string(hook))
 		if selection == nil {
 			continue
 		}
 		sig := selection.Obj().Type().(*types.Signature)
-		if sig.Params().Len() != 1 || !isContext(sig.Params().At(0).Type()) ||
-			sig.Results().Len() != 1 ||
-			!types.Identical(sig.Results().At(0).Type(), types.Universe.Lookup(errorTypeName).Type()) {
+		matchesArity := sig.Params().Len() == lifecycleHookParameterCount &&
+			sig.Results().Len() == lifecycleHookResultCount
+		if !matchesArity {
+			return at(pkg, pos, fmt.Errorf(hookMustAcceptContextContextAndReturnErrorFormat, hook))
+		}
+		acceptsContext := isContext(sig.Params().At(0).Type())
+		returnsError := types.Identical(sig.Results().At(0).Type(), types.Universe.Lookup(errorTypeName).Type())
+		if !acceptsContext || !returnsError {
 			return at(pkg, pos, fmt.Errorf(hookMustAcceptContextContextAndReturnErrorFormat, hook))
 		}
 		r.Hooks = append(r.Hooks, hook)
@@ -106,6 +127,8 @@ func completeRecipe(pkg *packages.Package, r *recipe, a annotation, pos token.Po
 			return at(pkg, pos, errors.New(bean.EagerSingletonStartMessage))
 		}
 	}
+	// 5. Apply shared definition invariants after all derived metadata is present,
+	// retaining the source position for contract errors reported by Gosr.
 	if err := d.Validate(); err != nil {
 		return at(pkg, pos, err)
 	}

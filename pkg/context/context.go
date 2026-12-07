@@ -103,6 +103,8 @@ var (
 
 // NewApplicationContext prepares configuration and snapshots generated contributions
 // before any ordinary Bean is constructed. Configuration I/O uses ctx and may fail.
+// ctx must be non-nil; it controls preparation rather than the application's
+// lifetime. Nil options are ignored. Call Start explicitly before business use.
 func NewApplicationContext(ctx context.Context, options ...Option) (*Application, error) {
 	if ctx == nil {
 		return nil, &gs.Error{
@@ -150,6 +152,8 @@ func NewApplicationContext(ctx context.Context, options ...Option) (*Application
 
 // Start binds the active graph, initializes eager singletons and runs their Start
 // hooks before publishing ContextRefreshed. Lazy and scoped Beans remain deferred.
+// ctx controls this single startup attempt and is passed to lifecycle callbacks.
+// Failed startup compensates owned allocations; it cannot be retried on this owner.
 func (a *Application) Start(ctx context.Context) error {
 	return a.engine.Start(ctx)
 }
@@ -186,6 +190,8 @@ func (a *Application) LookupAll(ctx context.Context, s gs.Selector) ([]any, erro
 }
 
 // OpenScope binds a caller context to a lifetime owned by this application.
+// ctx must retain any enclosing scope identities; scope must be enabled. Use the
+// returned context for scoped lookups and close the returned lifetime explicitly.
 func (a *Application) OpenScope(ctx context.Context, scope gs.ScopeID) (context.Context, gs.Scope, error) {
 	return a.engine.OpenScope(ctx, scope)
 }
@@ -219,6 +225,8 @@ func (a *Application) dispatch(ctx context.Context, request queryRequest) (err e
 }
 
 // GetBean resolves a type published by the generated application query plan.
+// ctx supplies cancellation and active scope identities. names accepts at most
+// one bean name; without a name, normal type and primary selection applies.
 func (a *Application) GetBean[T any](ctx context.Context, names ...string) (T, error) {
 	var value T
 	if err := a.engine.Check(ctx); err != nil {
@@ -297,6 +305,8 @@ func (l *lease[T]) Close(ctx context.Context) error {
 }
 
 // AcquireBean gives resource prototypes an explicit, repeatable cleanup handle.
+// ctx selects the active owner and names accepts at most one name. The caller
+// must close the returned lease; other scopes retain their original ownership.
 func (a *Application) AcquireBean[T any](ctx context.Context, names ...string) (gs.Lease[T], error) {
 	if err := a.engine.Check(ctx); err != nil {
 		return nil, err

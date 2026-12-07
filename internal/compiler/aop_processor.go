@@ -19,6 +19,12 @@ import "go/types"
 const (
 	beforeAssemblyMethod = "BeforeAssembly"
 	afterAssemblyMethod  = "AfterAssembly"
+
+	// Both processor contracts are func(context.Context, aop.Assembly) error.
+	// The receiver is separate from Params, so it does not add a third input.
+	assemblyProcessorParameterCount = 2
+	assemblyProcessorResultCount    = 1
+	assemblyProcessorAssemblyIndex  = 1
 )
 
 func assemblyProcessor(t types.Type) bool {
@@ -35,11 +41,17 @@ func assemblyProcessor(t types.Type) bool {
 // Infrastructure classification must match the public processor contract exactly.
 // A similarly named business method must remain eligible for ordinary proxying.
 func assemblyProcessorSignature(signature *types.Signature) bool {
-	if signature.Variadic() || signature.Params().Len() != 2 || signature.Results().Len() != 1 {
+	// A variadic method cannot implement either fixed processor interface.
+	if signature.Variadic() {
+		return false
+	}
+	matchesArity := signature.Params().Len() == assemblyProcessorParameterCount &&
+		signature.Results().Len() == assemblyProcessorResultCount
+	if !matchesArity {
 		return false
 	}
 	if !leadingContext(signature) || !trailingError(signature) {
 		return false
 	}
-	return isAOPType(signature.Params().At(1).Type(), assemblyTypeName)
+	return isAOPType(signature.Params().At(assemblyProcessorAssemblyIndex).Type(), assemblyTypeName)
 }

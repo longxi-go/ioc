@@ -29,5 +29,8 @@ type Admission struct {
 // Host is implemented by a container for one target allocation. Acquiring a
 // context alone does not grant invocation rights after the allocation closes.
 type Host interface {
+	// Admit checks the caller Context against this target's actual owner and
+	// transfers an effective Context plus a release callback on success. The
+	// caller holds that admission through downstream execution and cleanup.
 	Admit(context.Context) (Admission, error)
 }

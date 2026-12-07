@@ -27,6 +27,9 @@ const inspectionDirectoryPattern = "ioc-inspect-*"
 // views. This avoids restoring files after a tool writes them, which would race
 // user edits and would make read-only commands observable as writers.
 func isolateReadOnly(ctx context.Context, options Options) (report *Report, resultErr error) {
+	// 1. Locate the caller's real module before constructing a private view.
+	// Relative package patterns and module replacements must keep their original
+	// meaning even though Go tooling will run in another directory.
 	originalDir := options.Dir
 	if originalDir == "" {
 		originalDir = currentDirectory
@@ -39,6 +42,9 @@ func isolateReadOnly(ctx context.Context, options Options) (report *Report, resu
 	if err != nil {
 		return nil, err
 	}
+	// 2. Give the invocation its own source/module-metadata copies. Cleanup is
+	// deferred immediately so failures during discovery or copying do not leak
+	// the view; retain a removal error alongside the original inspection error.
 	temporary, err := os.MkdirTemp("", inspectionDirectoryPattern)
 	if err != nil {
 		return nil, err
@@ -47,6 +53,9 @@ func isolateReadOnly(ctx context.Context, options Options) (report *Report, resu
 		resultErr = errors.Join(resultErr, os.RemoveAll(temporary))
 	}()
 
+	// 3. Mirror workspace members and rewrite local module/workspace paths to
+	// those mirrors. An external local replacement remains external; this view
+	// isolates owned files, not every filesystem resource reachable by a symlink.
 	workspace := inspectionWorkspace{
 		originalDir: originalDir,
 		root:        root,
@@ -58,6 +67,9 @@ func isolateReadOnly(ctx context.Context, options Options) (report *Report, resu
 	if err := workspace.copyModules(); err != nil {
 		return nil, err
 	}
+	// 4. Pass the private workspace through this invocation's Context rather
+	// than changing process-wide environment variables. Concurrent inspections
+	// and application builds must not inherit each other's module selection.
 	env, err := inspectionEnvironment(ctx, originalDir)
 	if err != nil {
 		return nil, err
@@ -71,6 +83,9 @@ func isolateReadOnly(ctx context.Context, options Options) (report *Report, resu
 	if err != nil {
 		return nil, err
 	}
+	// 5. Run normal compilation and translate report paths back to the caller's
+	// files, including a partial report returned with an error. Diagnostics must
+	// remain actionable after the temporary view has been removed.
 	report, resultErr = Run(context.WithValue(ctx, environmentKey{}, env), options)
 	workspace.restore(report)
 	return report, resultErr

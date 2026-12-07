@@ -56,7 +56,7 @@ func Path(base, endpoint string) (string, error) {
 		if invalidSeparator || invalidCharacters || invalidWhitespace {
 			return "", fmt.Errorf(invalidPathFormat, p)
 		}
-		for _, segment := range strings.Split(p, pathSeparator) {
+		for segment := range strings.SplitSeq(p, pathSeparator) {
 			if segment == currentPathSegment || segment == parentPathSegment {
 				return "", fmt.Errorf(invalidPathFormat, p)
 			}

@@ -47,10 +47,14 @@ func mirrorSources(original, mirror string) error {
 		}
 		target := filepath.Join(mirror, relative)
 		if d.IsDir() {
+			// Generated output is checked from source inputs, not repository
+			// metadata, local scratch data or downloaded frontend dependencies.
 			if path != original && excludedInspectionDirectory(d.Name()) {
 				return filepath.SkipDir
 			}
 			if d.Name() == vendorDirectory {
+				// Go reads vendor as a dependency tree. Share it without copying
+				// every dependency; owned source and module metadata remain private.
 				if err := os.Symlink(path, target); err != nil {
 					return err
 				}
@@ -59,6 +63,8 @@ func mirrorSources(original, mirror string) error {
 			return os.MkdirAll(target, inspectionDirectoryPermissions)
 		}
 		if relative == moduleFileName || relative == moduleSumFileName {
+			// These files may be updated by Go tooling even for a query. They
+			// must be real private files rather than links to caller metadata.
 			data, err := os.ReadFile(path)
 			if err != nil {
 				return err
@@ -66,6 +72,9 @@ func mirrorSources(original, mirror string) error {
 			return os.WriteFile(target, data, inspectionFilePermissions)
 		}
 		if d.Type()&os.ModeSymlink != 0 {
+			// Preserve the original link's resolution through its original
+			// location. Relative link targets would otherwise be rebased into
+			// the mirror and could point at different source inputs.
 			return os.Symlink(path, target)
 		}
 		data, err := os.ReadFile(path)

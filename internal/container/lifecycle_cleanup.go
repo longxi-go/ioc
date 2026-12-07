@@ -17,6 +17,7 @@ package container
 import (
 	"context"
 	"errors"
+	"slices"
 
 	gs "github.com/longxi-go/gosr/pkg/ioc"
 )
@@ -45,6 +46,9 @@ type cleanupRequest struct {
 }
 
 func (e *Engine) cleanupPhase(ctx context.Context, request cleanupRequest) error {
+	// 1. Register a cleanup task so callback joins still participate in the wait
+	// graph. Cleanup identity permits only the operations appropriate to teardown;
+	// it does not reopen ordinary Bean construction after owner revocation.
 	parent, records := request.parent, request.records
 	e.mu.Lock()
 	t := e.addTask(parent, true, nil)
@@ -58,11 +62,17 @@ func (e *Engine) cleanupPhase(ctx context.Context, request cleanupRequest) error
 		e,
 		t,
 	})
+	// 2. Stop activations in reverse allocation order before destroying anything.
+	// Mark a callback attempted before entering user code, preserving at-most-once
+	// cleanup even when it fails. Every failure is retained while later callbacks
+	// continue; one failing Bean must not prevent others from quiescing.
 	var errs []error
-	for i := len(records) - 1; i >= 0; i-- {
-		a := records[i]
-		eligible := !a.stopped && (a.startAttempted || a.recipe.Start == nil) &&
-			a.recipe.Stop != nil
+	for _, a := range slices.Backward(records) {
+		// A failed Start may have acquired resources and still needs Stop.
+		// Beans without Start are already initialized; unattempted Start hooks
+		// own no activation to compensate. Destroy remains a separate pass.
+		activationOwned := a.startAttempted || a.recipe.Start == nil
+		eligible := !a.stopped && activationOwned && a.recipe.Stop != nil
 		if request.stop && eligible {
 			a.stopped = true
 			if err := invoke(func() error {
@@ -72,8 +82,10 @@ func (e *Engine) cleanupPhase(ctx context.Context, request cleanupRequest) error
 			}
 		}
 	}
-	for i := len(records) - 1; i >= 0; i-- {
-		a := records[i]
+	// 3. Destroy in a separate reverse pass. An interleaved Stop/Destroy loop
+	// could destroy a dependency while another still-active Bean needs it to Stop.
+	// Clear retained values even when a Destroy callback reports failure.
+	for _, a := range slices.Backward(records) {
 		if request.destroy && !a.destroyed {
 			a.destroyed = true
 			if a.recipe.Destroy != nil {

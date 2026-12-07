@@ -81,6 +81,6 @@ type Service struct {
 随后检查已接受定义，再进行依赖绑定与构造。
 [注解规则](annotations.md#property-and-profile-conditions) 定义匹配、占位符展开和诊断。
 
-注入的 Environment 是实时 owner，后续读取可以看到新版本。多次相关读取需要一致时，
+注入的 Environment 是实时 owner，后续读取可获得刷新后的版本。多次相关读取需要一致时，
 应通过 `SnapshotProvider` 捕获 `Snapshot()`，或向类型化绑定器传入明确快照。刷新不会重新创建 Bean、
 重新判断条件、重绑定配置结构体或改变已激活的依赖图。

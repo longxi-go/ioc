@@ -42,10 +42,20 @@ both generation and freshness checks.
 | --- | --- | --- |
 | `Normalize` | -100 | Uses typed Next to replace an empty ID |
 | `Retry` | 0 | Uses explicit typed Replay; three total attempts, including the first |
-| `Observe` | 100 | Reads `Audited` through Signature and records a returned Outcome |
+| `Observe` | 100 | Reads the `Audited` label and counts exits with `Outcome.State() == aop.Returned`, including returned errors |
 
 Retry re-enters Observe on every attempt, but does not re-enter the outer
-Normalize binding. `atomic.Int32` protects shared singleton counters. Invocation
+Normalize binding. The first two attempts return `errUnavailable` and the third
+succeeds; all three have the Returned state, so `observations=3` counts returns,
+not successes. The observer does not initiate the retries.
+
+Observe is optional. It demonstrates Signature annotation lookup and an exit
+callback. Without an Observe binding, the generated chain still contains
+Normalize and Retry; no observation callback runs. An observer outside Retry
+receives one exit for the complete operation instead of one per
+attempt. See [Observation](../aop.md#observation) for the callback contract.
+
+`atomic.Int32` protects shared singleton counters. Invocation
 parameters, results and retry bookkeeping are local to each call. The simulated
 target's first two failures are global to that target instance; this is not a
 production retry policy.

@@ -37,10 +37,12 @@ import (
 	catalog "github.com/longxi-go/ioc/pkg/catalog"
 )
 
+// IOCGinPackageRoutes describes local handlers without creating controllers.
 func IOCGinPackageRoutes() []router.Route {
 	return []router.Route{}
 }
 
+// IOCGinRoutes aggregates owned declarations. Startup and HTTP ownership remain explicit.
 func IOCGinRoutes() []router.Route {
 	routes := IOCGinPackageRoutes()
 	routes = append(routes, pkg0.IOCGinPackageRoutes()...)

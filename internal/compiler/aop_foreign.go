@@ -22,17 +22,25 @@ import (
 const inaccessibleAOPContractFormat = "AOP target %s requires an owner-local bridge for inaccessible contract %s"
 
 func compileForeignProxies(g *generation, advices []*adviceModel, metadata map[*types.Func]annotation) error {
+	// 1. Foreign overrides belong to the application entry package. Libraries
+	// cannot emit application-specific wrappers into a dependency's source tree.
 	if g.entry == nil || len(advices) == 0 {
 		return nil
 	}
 	for _, owner := range g.foreign {
 		for _, original := range owner.Recipes {
+			// 2. Infrastructure is never a business proxy target. External
+			// concrete targets additionally require an explicit proxy opt-in;
+			// merely matching a Pointcut must not alter third-party dispatch.
 			if original.Aspect != nil || assemblyProcessor(original.Result) || !original.ProxyPolicy.Enabled {
 				continue
 			}
 			if externalProxyTarget(original, owner) && !original.ProxyPolicy.Declared {
 				continue
 			}
+			// 3. Compile against a private recipe/definition. The published
+			// owner's metadata remains authoritative and may be reused by
+			// other targets during the same generation pass.
 			recipe := *original
 			recipe.Definition = original.Definition.Clone()
 			recipe.Proxy = nil
@@ -42,9 +50,13 @@ func compileForeignProxies(g *generation, advices []*adviceModel, metadata map[*
 			if recipe.Proxy == nil {
 				continue
 			}
+			// Owner-local Advice is already represented by the owner's generated
+			// proxy. Emit an entry override only for a cross-module binding;
+			// rebuilding an owner-only chain would wrap the same enhancement twice.
 			if !foreignOverrideNeeded(owner, &recipe) {
 				continue
 			}
+			// 4. Validate every exposed contract before emitting the override.
 			// Published concrete targets stay private to their owner. An application
 			// proxy calls only its legally accessible exposed interface method set.
 			for _, exposed := range recipe.Exposed {

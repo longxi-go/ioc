@@ -74,7 +74,10 @@ func evaluateProperties(r bean.Registration, snapshot environment.Snapshot) (bea
 		}
 	}
 	for _, c := range r.Conditions {
-		if snapshot == nil && (c.Property != nil || len(c.Profiles) > 0) {
+		// Bean-presence predicates do not consume configuration. Require an
+		// Environment only when this condition actually reads it.
+		needsEnvironment := c.Property != nil || len(c.Profiles) > 0
+		if snapshot == nil && needsEnvironment {
 			return fail(errors.New(conditionRequiresAnEnvironmentSnapshotMessage))
 		}
 		if p := c.Property; p != nil {
@@ -91,6 +94,8 @@ func evaluateProperties(r bean.Registration, snapshot environment.Snapshot) (bea
 				return fail(err)
 			}
 			prefix = strings.TrimSuffix(prefix, bean.PropertyConditionSeparator)
+			// Names within one property condition are ANDed. Retain each
+			// outcome for diagnostics instead of stopping at the first mismatch.
 			for _, name := range p.Names {
 				declared := name
 				if p.Prefix != "" {

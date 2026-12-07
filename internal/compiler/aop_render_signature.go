@@ -61,12 +61,18 @@ func (e *emitter) aopParameters(signature *types.Signature, view *aopFunctionVie
 		variadic := signature.Variadic() && i == signature.Params().Len()-1
 		argument := name
 		if variadic {
+			// Go represents a variadic parameter as a slice in go/types, but
+			// declaration and forwarding sites require ...T and arg... respectively.
+			// Keep that distinction instead of losing variadicness in type strings.
 			typeName = goVariadic + e.typ(parameter.Type().Underlying().(*types.Slice).Elem())
 			argument += goVariadic
 		}
 		view.ParameterList = append(view.ParameterList, name+goTypeSpace+typeName)
 		view.ArgumentList = append(view.ArgumentList, argument)
 		if i == 0 && isContext(parameter.Type()) {
+			// Replace only the leading framework Context with the admitted one.
+			// Additional Context-typed arguments are ordinary business parameters
+			// and must retain the values explicitly supplied by the caller/Advice.
 			view.HasContext = true
 			view.InputContext = name
 			effective = append(effective, aopEffectiveArgument)
@@ -97,6 +103,9 @@ func (e *emitter) aopResults(signature *types.Signature, view *aopFunctionView) 
 		})
 		view.ResultMetadata = append(view.ResultMetadata, aopDescriptor(result.Type()))
 		if i == signature.Results().Len()-1 && standardError(result.Type()) {
+			// Only the final standard error is the framework failure channel.
+			// Other error-typed slots remain business results and are never silently
+			// consumed by admission, Retry or cleanup error propagation.
 			view.HasError = true
 			view.ErrorResult = name
 		}

@@ -31,7 +31,11 @@ type Resource struct {
 // an excluded conditional definition from a failed active advice construction.
 type Registry interface {
 	Host
+	// Active tests the canonical BeanDefinition ID after conditional selection.
 	Active(string) bool
+	// Resolve uses the admitted Context to acquire that definition. Any returned
+	// Cleanup transfers per-entry ownership; shared Scope resources stay owned
+	// by the container rather than the current Advice invocation.
 	Resolve(context.Context, string) (Resource, error)
 }
 
@@ -45,4 +49,6 @@ type Binding struct {
 
 // ProxyFactory creates an interface boundary after the original target's Init.
 // The container keeps the original target for its remaining lifecycle callbacks.
+// Its arguments are the construction Context, initialized raw target and that
+// allocation's Registry. The returned proxy must preserve its published contracts.
 type ProxyFactory = func(context.Context, any, Registry) (any, error)

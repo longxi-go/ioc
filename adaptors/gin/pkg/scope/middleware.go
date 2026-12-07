@@ -46,6 +46,8 @@ type Options struct {
 
 // Middleware opens a Request scope per request and closes it even during panic
 // unwinding. Cleanup preserves context values but outlives request cancellation.
+// o.Manager and OnError must be non-nil; OnError may run after response commitment.
+// A zero cleanup timeout selects the default; a negative timeout is rejected.
 func Middleware(o Options) (gin.HandlerFunc, error) {
 	if o.Manager == nil || o.OnError == nil {
 		return nil, errors.New(requiredOptionsMessage)

@@ -28,6 +28,10 @@ import (
 const (
 	invalidAdviceSignatureMessage      = "advice signature requires a compatible typed JoinPoint or context.Context and ProceedingJoinPoint returning error"
 	invalidObservationSignatureMessage = "observation signature requires func(Observation) ObservationExitFunc"
+
+	// Observe accepts one entry snapshot and returns one optional exit callback.
+	observerParameterCount = 1
+	observerResultCount    = 1
 )
 
 func validateAspectDeclarations(model *packageModel) error {
@@ -112,7 +116,8 @@ func validObserverDeclaration(method *types.Func) bool {
 	if signature.TypeParams().Len() > 0 || signature.Variadic() {
 		return false
 	}
-	if signature.Params().Len() != 1 || signature.Results().Len() != 1 {
+	if signature.Params().Len() != observerParameterCount ||
+		signature.Results().Len() != observerResultCount {
 		return false
 	}
 	return isAOPType(signature.Params().At(0).Type(), observationType) &&

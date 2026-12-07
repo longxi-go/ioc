@@ -17,6 +17,7 @@ package compiler
 import (
 	"context"
 	"fmt"
+	"maps"
 	"sort"
 
 	sourceannotation "github.com/longxi-go/gosr/tools/pkg/annotation"
@@ -45,9 +46,7 @@ func modelAnnotationSources(models []*packageModel) []annotationSource {
 	for _, model := range models {
 		for _, source := range model.Annotations.SourceSnapshots() {
 			if current, ok := inputs[source.PackagePath]; ok {
-				for name, hash := range source.Sources {
-					current.Sources[name] = hash
-				}
+				maps.Copy(current.Sources, source.Sources)
 			} else {
 				inputs[source.PackagePath] = source
 			}

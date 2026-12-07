@@ -61,6 +61,8 @@ func bindPrerequisites(bs []*bound) error {
 }
 
 func validatePrerequisiteScope(from, to gs.ScopeID) error {
+	// Reuse only a global singleton or the dependent's exact named owner.
+	// Prototype resolution creates another allocation, not a reusable lifetime.
 	if to == gs.Singleton || from == to && from != gs.Prototype {
 		return nil
 	}

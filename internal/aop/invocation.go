@@ -48,6 +48,9 @@ type Invocation struct {
 	closed        atomic.Bool
 }
 
+// New binds one invocation identity to options.Context, which must be non-nil.
+// options.Signature is immutable method metadata; options.Reporter handles
+// secondary unwind failures without becoming part of the business chain.
 func New(options Options) *Invocation {
 	if options.Context == nil {
 		panic(&aop.Error{
@@ -56,9 +59,13 @@ func New(options Options) *Invocation {
 	}
 	token := new(identity)
 	parent, _ := options.Context.Value(ancestryKey{}).(*Invocation)
+	// A retained Context must not revive a completed invocation as an active
+	// ancestor or carry its terminal state into an independent root call.
 	if parent != nil && parent.closed.Load() {
 		parent = nil
 	}
+	// Replay termination is separate from business cancellation: a cleanup
+	// failure poisons further attempts without canceling already-running work.
 	replayContext, stop := context.WithCancelCause(context.Background())
 	i := &Invocation{
 		replayContext: replayContext,
@@ -72,6 +79,7 @@ func New(options Options) *Invocation {
 	}
 	if parent != nil {
 		i.releaseParent = context.AfterFunc(parent.replayContext, func() {
+			// Ordinary parent completion is not a terminal cleanup failure.
 			if cause := context.Cause(parent.replayContext); cause != errInvocationEnded {
 				stop(cause)
 			}
@@ -82,6 +90,8 @@ func New(options Options) *Invocation {
 }
 
 // Execute does not rewrite a completed business result on a late cancellation.
+// work receives the identity-bound Context. cleanups contains only resources
+// explicitly owned by this invocation, and is unwound in reverse order.
 func (i *Invocation) Execute(work aop.ProceedFunc, cleanups []aop.CleanupFunc) (err error) {
 	defer func() {
 		if i.releaseParent != nil {
@@ -107,15 +117,25 @@ type operationFunc = func() error
 type completionFunc = func()
 
 func (i *Invocation) unwind(work operationFunc, cleanups []aop.CleanupFunc, close completionFunc) (err error) {
+	// 1. Track actual return independently of panic recovery. recover alone cannot
+	// distinguish a normal return from runtime.Goexit.
+	// Keep that distinction so cleanup never fabricates a returned result.
 	returned := false
 	defer func() {
 		primary := recover()
+		// 2. Retire continuation rights before cleanup. For a node, close also
+		// joins admitted downstream work before its resources can be released.
 		close()
 		failures := runCleanups(cleanups)
 		if len(failures) > 0 {
+			// An unsafe cleanup boundary terminates further replay throughout
+			// the active call ancestry, regardless of how outer Advice later
+			// maps the returned error. Independent root calls remain unaffected.
 			i.stopReplay(errors.Join(failures...))
 		}
 		if primary != nil || !returned {
+			// 3a. There is no usable error return channel during panic or Goexit;
+			// report secondary failures while preserving the original exit.
 			for _, failure := range failures {
 				i.report(aop.Diagnostic{
 					Phase:   aop.Cleanup,
@@ -128,6 +148,9 @@ func (i *Invocation) unwind(work operationFunc, cleanups []aop.CleanupFunc, clos
 			return
 		}
 		if len(failures) != 0 {
+			// 3b. A normal return has a usable framework error channel. Preserve
+			// its business cause and all cleanup failures together. With no
+			// cleanup failures, leave the original error identity unchanged.
 			if err != nil {
 				failures = append([]error{err}, failures...)
 			}
@@ -152,6 +175,7 @@ func (i *Invocation) report(diagnostic aop.Diagnostic) {
 		return
 	}
 	defer func() {
+		// A diagnostic sink cannot replace the failure it was reporting.
 		_ = recover()
 	}()
 	i.reporter(diagnostic)

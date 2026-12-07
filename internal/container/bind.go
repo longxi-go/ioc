@@ -58,6 +58,8 @@ func failure(code gs.Code, id, message string, cause error) error {
 }
 
 func topological(edges []map[int]bool) ([]int, error) {
+	// 1. Edges point from a prerequisite/dependency to its consumer. Count the
+	// incoming requirements of each consumer; only zero-indegree nodes are ready.
 	indegree := make([]int, len(edges))
 	for _, e := range edges {
 		for j := range e {
@@ -66,6 +68,10 @@ func topological(edges []map[int]bool) ([]int, error) {
 	}
 	out := make([]int, 0, len(edges))
 	used := make([]bool, len(edges))
+	// 2. Repeatedly select the first ready node in the already-established input
+	// order. This preserves deterministic ties without allowing collection Order
+	// to override creation prerequisites. No ready node with work remaining means
+	// a cycle, not permission to arbitrarily initialize one of its participants.
 	for len(out) < len(edges) {
 		found := -1
 		for i, n := range indegree {
@@ -87,6 +93,9 @@ func topological(edges []map[int]bool) ([]int, error) {
 }
 
 func choose(bs []*bound, s gs.Selector, many, optional bool) ([]*bound, error) {
+	// 1. Filter by the whole selector, but retain a named definition separately.
+	// A requested name with an incompatible contract must report that mismatch
+	// rather than masquerade as an absent optional dependency.
 	if err := s.Validate(); err != nil {
 		return nil, err
 	}
@@ -104,6 +113,8 @@ func choose(bs []*bound, s gs.Selector, many, optional bool) ([]*bound, error) {
 	if named != nil && s.Contract != "" && !slices.Contains(named.recipe.Definition.Contracts, s.Contract) {
 		return nil, failure(gs.ContractMismatch, named.recipe.Definition.ID, namedBeanHasIncompatibleContractMessage, nil)
 	}
+	// 2. Collection injection preserves every match and uses collection ordering.
+	// Primary affects single-value selection only; it must not shrink a collection.
 	if many {
 		slices.SortFunc(matches, compareCollectionMembers)
 		return matches, nil
@@ -117,6 +128,8 @@ func choose(bs []*bound, s gs.Selector, many, optional bool) ([]*bound, error) {
 	if len(matches) == 1 {
 		return matches, nil
 	}
+	// 3. Multiple single-value candidates require exactly one Primary. Optional
+	// permits absence, not ambiguity, and registration order cannot choose a winner.
 	var primary *bound
 	for _, b := range matches {
 		if b.recipe.Definition.Primary {
@@ -140,6 +153,9 @@ func compareCollectionMembers(a, b *bound) int {
 }
 
 func bind(rs []bean.Registration, opts Options) ([]*bound, []*bound, error) {
+	// 1. Evaluate conditions before checking active identities and names. Mutually
+	// exclusive definitions may share a public name, but two active definitions
+	// must never silently replace one another. No factories run during binding.
 	active, err := selectRecipes(rs, opts.Snapshot)
 	if err != nil {
 		return nil, nil, err
@@ -149,6 +165,9 @@ func bind(rs []bean.Registration, opts Options) ([]*bound, []*bound, error) {
 	bs := make([]*bound, len(active))
 	names := map[string]bool{}
 	ids := map[string]int{}
+	// 2. Validate each selected definition and establish its stable graph index.
+	// Scope registration and eager Start ownership are checked before allocating
+	// any Bean, so an unsupported lifecycle cannot leak partially created state.
 	for i, r := range active {
 		d := r.Definition
 		if err = d.Validate(); err != nil {
@@ -181,6 +200,10 @@ func bind(rs []bean.Registration, opts Options) ([]*bound, []*bound, error) {
 			singleton: &slot{},
 		}
 	}
+	// 3. Resolve prerequisite names and injection ports against the complete active
+	// set. Edges point dependency -> consumer for initialization ordering. Deferred
+	// Providers retain their selected candidates but add no eager construction
+	// edge: they resolve through an admitted call when actually used.
 	edges := make([]map[int]bool, len(bs))
 	if err := bindPrerequisites(bs); err != nil {
 		return nil, nil, err
@@ -214,6 +237,9 @@ func bind(rs []bean.Registration, opts Options) ([]*bound, []*bound, error) {
 				if lifetimeEscape(d.Scope, td.Scope) {
 					return nil, nil, failure(gs.ScopeViolation, d.ID, directScopeEscapeMessage, nil)
 				}
+				// A retained Prototype with cleanup hooks needs an explicit lease.
+				// Direct injection has no independent owner that could deterministically
+				// release that resource when the consumer stops using it.
 				if td.Scope == gs.Prototype && (target.recipe.Stop != nil || target.recipe.Destroy != nil) {
 					return nil, nil, failure(gs.ScopeViolation, d.ID, resourcePrototypeRequiresAnExplicitLeaseMessage, nil)
 				}
@@ -221,6 +247,9 @@ func bind(rs []bean.Registration, opts Options) ([]*bound, []*bound, error) {
 			}
 		}
 	}
+	// 4. Check captures through Prototype intermediaries, then derive creation
+	// order. Direct lifetime checks alone miss singleton -> prototype -> request;
+	// sorting alone can detect a cycle but cannot explain its declaration source.
 	if err := validateTransitiveScopes(bs); err != nil {
 		return nil, nil, err
 	}
@@ -243,6 +272,9 @@ func codeOf(err error) gs.Code {
 }
 
 func graphFailure(rs []bean.Registration, edges []map[int]bool) *gs.Error {
+	// 1. Recover one active DFS cycle after topological ordering has failed.
+	// A completed shared subtree is legal; only revisiting the active stack closes
+	// a cycle. Copy that cycle before returning through the recursive traversal.
 	marks := make([]visitState, len(rs))
 	var stack, cycle []int
 	var visit candidateVisitFunc
@@ -271,6 +303,9 @@ func graphFailure(rs []bean.Registration, edges []map[int]bool) *gs.Error {
 			break
 		}
 	}
+	// 2. Start with the definition location as a fallback, then prefer a concrete
+	// injection declaration on the cycle. The edge orientation is dependency ->
+	// consumer, so its source belongs to the consumer's matching direct port.
 	err := &gs.Error{
 		Code:    gs.DependencyCycle,
 		Message: cyclicCreationDependenciesMessage,
@@ -305,6 +340,10 @@ func lifetimeEscape(from, to gs.ScopeID) bool {
 }
 
 func validateTransitiveScopes(bs []*bound) error {
+	// Each retained root has its own capture lifetime. A Prototype inherits that
+	// root's retention when injected directly, so traverse through Prototype nodes
+	// and compare descendants with the original root, not just their immediate
+	// consumer. Other retained scopes are checked as independent roots themselves.
 	for _, root := range bs {
 		if root.recipe.Definition.Scope == gs.Prototype {
 			continue
@@ -319,6 +358,8 @@ func validateTransitiveScopes(bs []*bound) error {
 			for i, targets := range b.ports {
 				dep := b.recipe.Definition.Dependencies[i]
 				if dep.Access != gs.Direct {
+					// A Provider defers acquisition to the later caller's admitted
+					// owner; retaining the Provider is not retaining its target.
 					continue
 				}
 				for _, target := range targets {

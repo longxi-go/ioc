@@ -39,11 +39,11 @@ func aspectResolver(pkg *packages.Package, pos token.Pos, file *sourceannotation
 	return func(kind pointcut.Kind, expression string) (pointcut.Atom, error) {
 		typeName, method := expression, ""
 		if kind == pointcut.Execution {
-			index := strings.LastIndex(expression, definitionMemberSeparator)
-			if index < 0 {
+			var found bool
+			typeName, method, found = strings.CutLast(expression, definitionMemberSeparator)
+			if !found {
 				return pointcut.Atom{}, errors.New(pointcutInterfaceMessage)
 			}
-			typeName, method = expression[:index], expression[index+1:]
 		}
 		typ, err := resolveTypeReference(pkg, pos, typeName, pointcutTypePurpose, file)
 		if err != nil {

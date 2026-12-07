@@ -84,6 +84,8 @@ func (w *inspectionWorkspace) copyModules() error {
 }
 
 func (w *inspectionWorkspace) copyModule(original, mirror string) error {
+	// 1. Copy source and metadata before rewriting replacements. Go tooling may
+	// update the copied go.mod/go.sum without writing back into the caller's tree.
 	if err := mirrorSources(original, mirror); err != nil {
 		return err
 	}
@@ -99,6 +101,9 @@ func (w *inspectionWorkspace) copyModule(original, mirror string) error {
 	if err != nil {
 		return err
 	}
+	// 2. Versioned replacements already identify a module version and retain
+	// their meaning anywhere. Filesystem replacements must instead be anchored
+	// to the original module directory, then redirected when a mirror exists.
 	for _, replace := range mod.Replace {
 		if replace.New.Version != "" {
 			continue
@@ -114,6 +119,8 @@ func (w *inspectionWorkspace) copyModule(original, mirror string) error {
 			return err
 		}
 	}
+	// 3. Persist only the private go.mod. Unmirrored local replacements keep
+	// their absolute original location rather than becoming relative to mirror.
 	data, err = mod.Format()
 	if err != nil {
 		return err

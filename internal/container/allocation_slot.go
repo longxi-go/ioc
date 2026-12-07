@@ -27,6 +27,9 @@ const (
 )
 
 func (e *Engine) get(ctx context.Context, b *bound, request resolution) (any, error) {
+	// 1. Admit and retain the actual owner for the entire lookup/construction.
+	// Linking its cancellation to the factory Context makes owner closure visible
+	// while the engine mutex is released around user construction and hooks.
 	t := request.task
 	o, err := e.admitOwner(ctx, b, request)
 	if err != nil {
@@ -47,7 +50,12 @@ func (e *Engine) get(ctx context.Context, b *bound, request resolution) (any, er
 			cancel()
 		}()
 	}
+	// 2. Under the engine lock, reject recursive construction and select the
+	// scope's shared slot. The ancestry check handles same-call recursion; the
+	// wait graph in waitSlot also detects cycles between concurrent creators.
 	e.mu.Lock()
+	// Check the active ancestry before waiting on a shared slot: waiting for
+	// our own in-progress Bean would deadlock rather than resolve a dependency.
 	for ancestor := t.parent; ancestor != nil; ancestor = ancestor.parent {
 		if e.tasks[ancestor] && ancestor.bean == b {
 			e.mu.Unlock()
@@ -66,18 +74,30 @@ func (e *Engine) get(ctx context.Context, b *bound, request resolution) (any, er
 	} else {
 		s = &slot{}
 	}
+	// A published slot or in-flight creator is shared by this owner. Prototype
+	// uses a fresh slot above, so it never joins another allocation's creator.
 	if s.done != nil {
 		return e.waitSlot(callCtx, t, s)
 	}
 
+	// 3. Claim this slot before releasing the lock, so exactly one creator runs
+	// for a shared singleton/scoped slot. Other callers join its completion rather
+	// than observing a partially initialized object or running a second factory.
 	s.done = make(chan struct{})
 	s.task = t
 	t.bean = b
 	e.mu.Unlock()
 	value, record, err := e.create(callCtx, t, b, o)
 	e.mu.Lock()
-	publicationClosed := e.state == gs.Closing || e.state == gs.Closed ||
-		(o != nil && o.closing) || callCtx.Err() != nil
+	// 4. Recheck publication rights under the same lock used by Close. Successful
+	// construction alone is insufficient: cancellation/owner closure may have
+	// happened during user code. Only an admitted, fully initialized allocation
+	// becomes visible to callers waiting on done.
+	applicationClosing := e.state == gs.Closing || e.state == gs.Closed
+	ownerClosing := o != nil && o.closing
+	// Construction can finish after revocation. Reject publication and unwind
+	// that allocation instead of exposing a value whose owner is already closing.
+	publicationClosed := applicationClosing || ownerClosing || callCtx.Err() != nil
 	if err == nil && publicationClosed {
 		err = callCtx.Err()
 		if err == nil {
@@ -100,6 +120,9 @@ func (e *Engine) get(ctx context.Context, b *bound, request resolution) (any, er
 		return value, nil
 	}
 	e.mu.Unlock()
+	// 5. On failure, finish compensation before waking waiters. Cleanup runs
+	// without the canceled factory Context so cancellation cannot abandon owned
+	// resources. Waiters receive the complete construction-plus-cleanup failure.
 	if record != nil {
 		err = errors.Join(err, e.cleanupRecords(context.WithoutCancel(callCtx), t, []*allocation{record}))
 	}
@@ -120,6 +143,8 @@ func (e *Engine) waitSlot(ctx context.Context, t *task, s *slot) (any, error) {
 		e.mu.Unlock()
 		return value, err
 	}
+	// Add the wait relationship while creator identity is stable under the lock.
+	// A cycle must fail before blocking, otherwise both creators could wait forever.
 	if err := e.waitEdge(t, s.task); err != nil {
 		e.mu.Unlock()
 		return nil, err

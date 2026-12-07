@@ -27,12 +27,16 @@ import (
 const conflictingEffectiveAnnotationFormat = "conflicting effective annotation %s.%s at %s and %s"
 
 func effectiveMethodAnnotations(implementationType types.Type, method *proxyMethod, metadata map[*types.Func]annotation) ([]core.Usage, error) {
+	// One logical method may belong to several exposed interfaces. Collect every
+	// declaration before merging: selecting the first interface would make the
+	// effective metadata depend on the interface used to call the same proxy.
 	var sources []annotation
 	for _, exposed := range method.Interfaces {
 		iface := exposed.Underlying().(*types.Interface)
-		for i := 0; i < iface.NumMethods(); i++ {
-			declaration := iface.Method(i)
+		for declaration := range iface.Methods() {
 			if declaration.Name() == method.Method.Name() {
+				// Instantiated generic methods retain the source declaration's
+				// annotations; the substituted method has no independent source.
 				sources = append(sources, metadata[declaration.Origin()])
 			}
 		}
@@ -48,6 +52,9 @@ func effectiveMethodAnnotations(implementationType types.Type, method *proxyMeth
 
 // Repeatable schemas do not imply union or inheritance across declarations.
 func mergeMethodAnnotations(sources []annotation) ([]core.Usage, error) {
+	// 1. Visit declarations in their established order. Group each declaration's
+	// usages by schema identity while preserving both first-identity order and
+	// repeatable occurrence order. Map iteration must not decide chain metadata.
 	groups := map[core.Identity][]core.Usage{}
 	var identities []core.Identity
 	for _, source := range sources {
@@ -61,11 +68,18 @@ func mergeMethodAnnotations(sources []annotation) ([]core.Usage, error) {
 		}
 		for _, identity := range order {
 			usages := incoming[identity]
+			// 2. A schema seen on another declaration must describe the same
+			// complete sequence. Different schemas may coexist, but conflicting
+			// values for the same schema cannot be resolved by interface order.
 			if previous, exists := groups[identity]; exists {
+				// Compare complete occurrence sequences, including repeatable
+				// schemas; merging by union would invent undeclared metadata.
 				if !slices.EqualFunc(previous, usages, equalUsageValues) {
 					return nil, fmt.Errorf(conflictingEffectiveAnnotationFormat, identity.PackagePath, identity.Name, previous[0].Position, usages[0].Position)
 				}
 				for i := range previous {
+					// Equal metadata still needs every declaration site for
+					// diagnostics; detach slices before appending provenance.
 					positions := slices.Clone(previous[i].Sources)
 					if len(positions) == 0 {
 						positions = []token.Position{previous[i].Position}
@@ -81,12 +95,17 @@ func mergeMethodAnnotations(sources []annotation) ([]core.Usage, error) {
 					}
 					previous[i].Sources = positions
 				}
+				// Identical declarations add provenance, not another effective
+				// usage. Otherwise one method could receive the same enhancement
+				// multiple times solely because it implements two interfaces.
 				continue
 			}
 			identities = append(identities, identity)
 			groups[identity] = usages
 		}
 	}
+	// 3. Flatten only after all declarations agree. Retain the first occurrence
+	// order instead of ranging over groups, whose iteration order is unspecified.
 	var result []core.Usage
 	for _, identity := range identities {
 		result = append(result, groups[identity]...)
@@ -98,6 +117,9 @@ func equalUsageValues(a, b core.Usage) bool {
 	if a.Definition != b.Definition || len(a.Attributes) != len(b.Attributes) {
 		return false
 	}
+	// Attribute spelling order and source positions do not change the effective
+	// value. Match by attribute name; repeatable usage order is checked separately
+	// by mergeMethodAnnotations and must not be normalized here.
 	for _, left := range a.Attributes {
 		found := false
 		for _, right := range b.Attributes {
@@ -119,15 +141,20 @@ func equalAnnotationValue(a, b core.Value) bool {
 	}
 	switch a.Kind() {
 	case core.ListKind:
+		// Lists are ordered values; sorting would change annotation semantics.
 		return slices.EqualFunc(a.Items(), b.Items(), equalAnnotationValue)
 	case core.TypeRefKind:
 		left, _ := a.Reference()
 		right, _ := b.Reference()
 		if left.PackagePath != "" && right.PackagePath != "" {
+			// File-local aliases may differ while referring to the same type.
+			// Prefer the resolved package identity whenever both sides have it.
 			return left.PackagePath == right.PackagePath && left.Name == right.Name
 		}
 		return left.Expression == right.Expression
 	case core.IntegerKind, core.FloatKind:
+		// Equivalent literal spellings compare by exact Go constant value.
+		// Do not round through float64 or equate different schema value kinds.
 		left, _ := a.Scalar()
 		right, _ := b.Scalar()
 		kind := token.INT

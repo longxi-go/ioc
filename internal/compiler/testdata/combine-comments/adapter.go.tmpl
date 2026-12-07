@@ -1,0 +1,9 @@
+package fixture
+
+import transport "net/http"
+
+// Handle keeps the adapter declaration documentation.
+func Handle(writer transport.ResponseWriter) {
+	// A body comment explains why the write remains at this boundary.
+	writer.WriteHeader(transport.StatusNoContent) // Keep the trailing intent.
+}

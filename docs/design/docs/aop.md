@@ -33,7 +33,7 @@ and explicit aliases identify the same definitions. None is repeatable.
 | `+at:aop:Aspect` | Struct | Optional `group`; declares a source of Advice, does not register a Bean |
 | `+at:aop:Pointcut` | Receiver method with no parameters or results and an empty body | Required `value`; names a validated selector |
 | `+at:aop:Around` | Receiver method | Required `value`; optional integer `order` |
-| `+at:aop:Observe` | Receiver method | Required `value`; optional integer `order`; signature `Observe(aop.Observation) aop.ObservationExitFunc` |
+| `+at:aop:Observe` | Receiver method | Optional observation binding; required `value`, optional integer `order`; signature `func(aop.Observation) aop.ObservationExitFunc` |
 | `+at:aop:Proxy` | Struct or factory | `enabled=true`, `metadata=full`, optional `implementations` type references |
 
 Register an Aspect using `Component` or a Bean factory. Conditions and Scope apply
@@ -67,6 +67,35 @@ Common Around methods use `(context.Context, aop.ProceedingJoinPoint) error` and
 trailing error for this form. Rejecting without proceeding returns the error and
 zero business slots. Returning nil without proceeding cannot fabricate a
 multi-result success and produces `aop:invalid_result`.
+
+## Observation
+
+`+at:aop:Observe` selects a method for entry/exit observation, such as logging,
+latency measurement or tracing. It is optional: Pointcuts and Around Advice do
+not require an Observe binding. The annotated method's name is unrestricted;
+its signature must be `func(aop.Observation) aop.ObservationExitFunc`.
+
+The method receives the logical method's Signature and shallow argument
+snapshots. After it returns, the framework advances the downstream chain once.
+Its returned callback runs once when that chain segment exits; returning nil
+omits exit observation. The observer receives no Next or Replay capability and
+cannot return a rejection error or replace business results. Use Around for
+argument replacement, short-circuiting, error mapping or explicit retry. Reference
+values in argument snapshots retain Go's shared-data semantics; observation does
+not make the referenced objects immutable.
+
+| Exit state | Meaning |
+| --- | --- |
+| `aop.Returned` | Downstream returned, including a non-nil error. `Outcome.Error()` reads the propagated error; Returned alone does not indicate success. |
+| `aop.Panicked` | Downstream exited with an unrecovered panic; `Outcome.Panic()` retains its value. |
+| `aop.Aborted` | Downstream terminated without returning or propagating a panic, such as through `runtime.Goexit`. |
+
+Observe shares the ordered chain with Around. An observer inside Retry observes
+each entered attempt; outside Retry it observes the aggregate exit. An outer
+short-circuit skips observers it never enters. An entry callback panic prevents
+downstream execution. After a downstream return, an exit callback panic propagates.
+During a downstream panic or Aborted exit, an additional callback panic is reported
+independently, preserving the original panic or goroutine termination.
 
 ## Pointcuts and effective metadata
 

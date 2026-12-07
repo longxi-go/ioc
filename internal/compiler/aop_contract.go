@@ -29,6 +29,17 @@ const (
 	assemblyTypeName    = "Assembly"
 )
 
+const (
+	// Each typed JoinPoint carries one callable type argument, not a list
+	// of business argument types.
+	joinPointFunctionTypeArgumentCount = 1
+
+	// An observation exit receives only Outcome and returns no replacement
+	// value or error: it observes completion rather than mapping the result.
+	observationExitParameterCount = 1
+	observationExitResultCount    = 0
+)
+
 func isAOPType(t types.Type, name string) bool {
 	named, ok := types.Unalias(t).(*types.Named)
 	if !ok {
@@ -74,7 +85,7 @@ func typedAdvicePoint(signature *types.Signature) (*types.Named, bool) {
 		return nil, false
 	}
 	point := types.Unalias(pointType).(*types.Named)
-	return point, point.TypeArgs().Len() == 1
+	return point, point.TypeArgs().Len() == joinPointFunctionTypeArgumentCount
 }
 
 // ObservationExitFunc is a function alias. Unaliasing must accept another alias
@@ -84,7 +95,8 @@ func observationExit(t types.Type) bool {
 	if !ok || signature.Variadic() || signature.TypeParams().Len() != 0 {
 		return false
 	}
-	if signature.Params().Len() != 1 || signature.Results().Len() != 0 {
+	if signature.Params().Len() != observationExitParameterCount ||
+		signature.Results().Len() != observationExitResultCount {
 		return false
 	}
 	return isAOPType(signature.Params().At(0).Type(), outcomeType)

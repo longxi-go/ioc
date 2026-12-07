@@ -14,7 +14,11 @@
 
 package aop
 
-import "github.com/longxi-go/gosr/pkg/aop"
+import (
+	"slices"
+
+	"github.com/longxi-go/gosr/pkg/aop"
+)
 
 // CallbackPanic preserves the value for diagnostics without reflecting on it.
 type CallbackPanic struct {
@@ -32,8 +36,8 @@ func (p *CallbackPanic) Unwrap() error {
 
 func runCleanups(cleanups []aop.CleanupFunc) []error {
 	var failures []error
-	for index := len(cleanups) - 1; index >= 0; index-- {
-		if err := Cleanup(cleanups[index]); err != nil {
+	for _, cleanup := range slices.Backward(cleanups) {
+		if err := Cleanup(cleanup); err != nil {
 			failures = append(failures, err)
 		}
 	}
