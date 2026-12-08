@@ -20,29 +20,29 @@ import (
 	"github.com/longxi-go/ioc/examples/coffee/internal/model"
 )
 
-// +at:policy.RequestLogged
-// +at:policy.Authenticated
+// +at:custom:policy.RequestLogged
+// +at:custom:policy.Authenticated
 // +at:http:Post=/orders/:id/prepare
 func (p *Pages) prepare(ctx *gin.Context) {
 	p.transition(ctx, model.Preparing)
 }
 
-// +at:policy.RequestLogged
-// +at:policy.Authenticated
+// +at:custom:policy.RequestLogged
+// +at:custom:policy.Authenticated
 // +at:http:Post=/orders/:id/ready
 func (p *Pages) ready(ctx *gin.Context) {
 	p.transition(ctx, model.Ready)
 }
 
-// +at:policy.RequestLogged
-// +at:policy.Authenticated
+// +at:custom:policy.RequestLogged
+// +at:custom:policy.Authenticated
 // +at:http:Post=/orders/:id/collect
 func (p *Pages) collect(ctx *gin.Context) {
 	p.transition(ctx, model.Collected)
 }
 
-// +at:policy.RequestLogged
-// +at:policy.Authenticated
+// +at:custom:policy.RequestLogged
+// +at:custom:policy.Authenticated
 // +at:http:Post=/orders/:id/cancel
 func (p *Pages) cancel(ctx *gin.Context) {
 	p.transition(ctx, model.Cancelled)

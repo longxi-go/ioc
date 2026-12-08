@@ -244,8 +244,8 @@ generates canonical identities and typed readers for the definitions. Ordinary
 method annotations carry the policy into generated entry/proxy metadata:
 
 ```go
-// +at:policy.RequestLogged
-// +at:policy.Authenticated
+// +at:custom:policy.RequestLogged
+// +at:custom:policy.Authenticated
 // +at:http:Post=/orders
 func (a *API) create(ctx *gin.Context) { /* ... */ }
 ```
@@ -254,7 +254,7 @@ The `model.Orders` interface carries permission attributes on its methods:
 
 ```go
 type Orders interface {
-    // +at:policy.RequiresPermission="orders:create"
+    // +at:custom:policy.RequiresPermission="orders:create"
     Create(context.Context, Details) (Order, error)
     // Other use cases retain their existing typed signatures.
 }

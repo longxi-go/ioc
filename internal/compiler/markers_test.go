@@ -19,6 +19,8 @@ import (
 	"go/parser"
 	"go/token"
 	"testing"
+
+	core "github.com/longxi-go/gosr/pkg/annotation"
 )
 
 func TestMarkersStrictAndFunctionAdapter(t *testing.T) {
@@ -34,7 +36,7 @@ func TestMarkersStrictAndFunctionAdapter(t *testing.T) {
 	if !got.flag(markerBean) || !got.flag(markerPrimary) || got.one("name") != "service" {
 		t.Fatalf("wrong markers: %#v", got)
 	}
-	for _, marker := range []string{"+ioc:unknown", "+at:ioc:Primary=maybe", "+at:ioc:Bean=surprise", "+at:ioc:Scope=", "+at:ioc:Inject"} {
+	for _, marker := range []string{"+ioc:unknown", "+at:ioc:Scope=", "+at:ioc:Inject"} {
 		_, err := readMarkers(nil, &ast.CommentGroup{
 			List: []*ast.Comment{
 				{
@@ -62,5 +64,41 @@ func TestParameterMarkerQualifiersUseStructuredRegistryGrammar(t *testing.T) {
 	binding := a.parameters[0]
 	if binding.Parameter != "read" || binding.Name != "readDB" || len(binding.Qualifiers) != 2 {
 		t.Fatal(binding)
+	}
+}
+
+// Metadata values on marker/naming schemas must not become domain attributes.
+func TestImplicitValueDoesNotChangeBeanSelectors(t *testing.T) {
+	for _, test := range []struct {
+		source, marker, value string
+	}{
+		{
+			"+at:ioc:Primary=maybe",
+			markerPrimary,
+			"maybe",
+		},
+		{
+			"+at:ioc:Bean=surprise",
+			markerBean,
+			"surprise",
+		},
+	} {
+		group := &ast.CommentGroup{
+			List: []*ast.Comment{
+				{
+					Text: "// " + test.source,
+				},
+			},
+		}
+		got, err := readMarkers(nil, group, declarationTarget)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !got.flag(test.marker) || got.one("name") != "" {
+			t.Fatalf("metadata changed domain selection: %#v", got)
+		}
+		if len(got.usages) != 1 || attributeText(got.usages[0], core.ValueAttribute) != test.value || !attributePresent(got.usages[0], core.ValueAttribute) {
+			t.Fatalf("implicit value metadata was lost: %#v", got.usages)
+		}
 	}
 }

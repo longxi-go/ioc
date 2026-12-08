@@ -213,8 +213,8 @@ package controller
 类型化读取器；普通方法注解把策略带入生成的入口/代理元数据：
 
 ```go
-// +at:policy.RequestLogged
-// +at:policy.Authenticated
+// +at:custom:policy.RequestLogged
+// +at:custom:policy.Authenticated
 // +at:http:Post=/orders
 func (a *API) create(ctx *gin.Context) { /* ... */ }
 ```
@@ -223,7 +223,7 @@ func (a *API) create(ctx *gin.Context) { /* ... */ }
 
 ```go
 type Orders interface {
-    // +at:policy.RequiresPermission="orders:create"
+    // +at:custom:policy.RequiresPermission="orders:create"
     Create(context.Context, Details) (Order, error)
     // Other use cases retain their existing typed signatures.
 }

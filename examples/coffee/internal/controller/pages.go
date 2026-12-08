@@ -46,7 +46,7 @@ func (p *Pages) render(ctx *gin.Context, status int, name string, page view.Page
 	ctx.Data(status, HTMLContentType, body)
 }
 
-// +at:policy.RequestLogged
+// +at:custom:policy.RequestLogged
 // +at:http:Get=/assets/style.css
 func (*Pages) styles(ctx *gin.Context) {
 	body, err := view.Stylesheet()
@@ -57,8 +57,8 @@ func (*Pages) styles(ctx *gin.Context) {
 	ctx.Data(http.StatusOK, CSSContentType, body)
 }
 
-// +at:policy.RequestLogged
-// +at:policy.Authenticated
+// +at:custom:policy.RequestLogged
+// +at:custom:policy.Authenticated
 // +at:http:Get=/orders/new
 func (p *Pages) newOrder(ctx *gin.Context) {
 	p.render(ctx, http.StatusOK, view.NewOrder, view.Page{
@@ -82,8 +82,8 @@ func pagination(query model.Query, offset int) string {
 	return IndexPath + "?" + values.Encode()
 }
 
-// +at:policy.RequestLogged
-// +at:policy.Authenticated
+// +at:custom:policy.RequestLogged
+// +at:custom:policy.Authenticated
 // +at:http:Get=/
 func (p *Pages) list(ctx *gin.Context) {
 	query, err := listQuery(ctx)
@@ -113,8 +113,8 @@ func (p *Pages) list(ctx *gin.Context) {
 	p.render(ctx, http.StatusOK, view.Index, page)
 }
 
-// +at:policy.RequestLogged
-// +at:policy.Authenticated
+// +at:custom:policy.RequestLogged
+// +at:custom:policy.Authenticated
 // +at:http:Get=/orders/:id
 func (p *Pages) get(ctx *gin.Context) {
 	id, err := positive(ctx.Param(idParameter))
@@ -149,8 +149,8 @@ func redirect(ctx *gin.Context, order model.Order) {
 	ctx.Redirect(http.StatusSeeOther, fmt.Sprintf(orderLocationFormat, order.ID))
 }
 
-// +at:policy.RequestLogged
-// +at:policy.Authenticated
+// +at:custom:policy.RequestLogged
+// +at:custom:policy.Authenticated
 // +at:http:Post=/orders
 func (p *Pages) create(ctx *gin.Context) {
 	input, err := decodeForm(ctx)
@@ -170,8 +170,8 @@ func (p *Pages) create(ctx *gin.Context) {
 	redirect(ctx, order)
 }
 
-// +at:policy.RequestLogged
-// +at:policy.Authenticated
+// +at:custom:policy.RequestLogged
+// +at:custom:policy.Authenticated
 // +at:http:Post=/orders/:id/update
 func (p *Pages) update(ctx *gin.Context) {
 	input, err := decodeForm(ctx)
@@ -217,8 +217,8 @@ func (p *Pages) transition(ctx *gin.Context, target model.Status) {
 	redirect(ctx, order)
 }
 
-// +at:policy.RequestLogged
-// +at:policy.Authenticated
+// +at:custom:policy.RequestLogged
+// +at:custom:policy.Authenticated
 // +at:http:Post=/orders/:id/delete
 func (p *Pages) delete(ctx *gin.Context) {
 	input, err := decodeForm(ctx)

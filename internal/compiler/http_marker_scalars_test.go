@@ -29,7 +29,7 @@ func TestHTTPScalarShortcutPaths(t *testing.T) {
 				if quoted {
 					value = strconv.Quote(path)
 				}
-				text := "+at:ioc:web." + verb + "Mapping=" + value
+				text := "+at:http:web." + verb + "Mapping=" + value
 				t.Run(text, func(t *testing.T) {
 					a, err := readMarkers(token.NewFileSet(), &ast.CommentGroup{
 						List: []*ast.Comment{

@@ -10,7 +10,7 @@ type Settings struct {
 }
 
 type Foreign interface {
-	// +at:schemas.Audited:label=""
+	// +at:custom:schemas.Audited:label=""
 	Read() contract.Value
 }
 
@@ -20,7 +20,7 @@ func (*Service) Read() contract.Value {
 	return 1
 }
 
-// +at:schemas.Audited:label=""
+// +at:custom:schemas.Audited:label=""
 // +at:ioc:Bean:name=service
 // +at:ioc:Expose=schemas.Service
 // +at:ioc:ConditionalOnMissingBean:type="[]*schemas.Value"

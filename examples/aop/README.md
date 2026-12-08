@@ -65,7 +65,9 @@ credential verification and service permissions.
 | [counts.go][aop-example-counts] | Owns application-local atomic diagnostic counters |
 | [main.go][aop-example-main] | Selects the scenario, manages application lifetime and retrieves the exposed interface |
 
-The annotated interface method is selected through a named Pointcut:
+`orders.go` uses `+at:custom:Audited` to refer to the Schema in the same Go
+package without an annotation import. The named Pointcut below uses a separate
+expression grammar; its explicit `self` import remains file-scoped:
 
 ```go
 // +annotation:import:alias=self,path="github.com/longxi-go/ioc/examples/aop"

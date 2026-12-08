@@ -33,7 +33,7 @@ type Controller struct {
 	Orders Orders
 }
 
-// +at:self.Secured
+// +at:custom:self.Secured
 // +at:http:Get=/orders/:id
 func (c *Controller) Get(request *gin.Context) {
 	value, err := c.Orders.Get(request.Request.Context(), request.Param("id"))

@@ -312,7 +312,7 @@ func iocProxy0Variant0method1Annotation0Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/model/orders.go",
-			Offset:   2384,
+			Offset:   2412,
 			Line:     46,
 			Column:   2,
 		},
@@ -325,7 +325,7 @@ func iocProxy0Variant0method1Annotation0Usage() gosrannotation.Usage {
 				Origin:  gosrannotation.SuppliedOrigin,
 				Position: ioc55f7a5e7fe.Position{
 					Filename: "github.com/longxi-go/ioc/examples/coffee/internal/model/orders.go",
-					Offset:   2384,
+					Offset:   2412,
 					Line:     46,
 					Column:   2,
 				},
@@ -349,7 +349,7 @@ func iocProxy0Variant0method2Annotation0Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/model/orders.go",
-			Offset:   1496,
+			Offset:   1503,
 			Line:     31,
 			Column:   2,
 		},
@@ -362,7 +362,7 @@ func iocProxy0Variant0method2Annotation0Usage() gosrannotation.Usage {
 				Origin:  gosrannotation.SuppliedOrigin,
 				Position: ioc55f7a5e7fe.Position{
 					Filename: "github.com/longxi-go/ioc/examples/coffee/internal/model/orders.go",
-					Offset:   1496,
+					Offset:   1503,
 					Line:     31,
 					Column:   2,
 				},
@@ -386,7 +386,7 @@ func iocProxy0Variant0method3Annotation0Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/model/orders.go",
-			Offset:   1722,
+			Offset:   1736,
 			Line:     35,
 			Column:   2,
 		},
@@ -399,7 +399,7 @@ func iocProxy0Variant0method3Annotation0Usage() gosrannotation.Usage {
 				Origin:  gosrannotation.SuppliedOrigin,
 				Position: ioc55f7a5e7fe.Position{
 					Filename: "github.com/longxi-go/ioc/examples/coffee/internal/model/orders.go",
-					Offset:   1722,
+					Offset:   1736,
 					Line:     35,
 					Column:   2,
 				},
@@ -423,7 +423,7 @@ func iocProxy0Variant0method5Annotation0Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/model/orders.go",
-			Offset:   1955,
+			Offset:   1976,
 			Line:     39,
 			Column:   2,
 		},
@@ -436,7 +436,7 @@ func iocProxy0Variant0method5Annotation0Usage() gosrannotation.Usage {
 				Origin:  gosrannotation.SuppliedOrigin,
 				Position: ioc55f7a5e7fe.Position{
 					Filename: "github.com/longxi-go/ioc/examples/coffee/internal/model/orders.go",
-					Offset:   1955,
+					Offset:   1976,
 					Line:     39,
 					Column:   2,
 				},

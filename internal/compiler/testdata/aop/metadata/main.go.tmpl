@@ -17,7 +17,7 @@ type Audited struct {
 }
 
 type Orders interface {
-	// +at:self.Audited="order"
+	// +at:custom:self.Audited="order"
 	Get(context.Context, string) (string, error)
 }
 
@@ -25,7 +25,7 @@ type Orders interface {
 // +at:ioc:Expose=Orders
 type Memory struct{}
 
-// +at:self.Audited="order"
+// +at:custom:self.Audited="order"
 func (*Memory) Get(_ context.Context, id string) (string, error) {
 	return id, nil
 }

@@ -28,7 +28,7 @@ func (*Memory) Get(ctx context.Context, id string) (string, error) {
 }
 
 type Native interface {
-	// +at:self.Secured
+	// +at:custom:self.Secured
 	Get(*gin.Context)
 }
 

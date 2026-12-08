@@ -12,7 +12,6 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// +annotation:import:alias=self,path="github.com/longxi-go/ioc/examples/aop"
 package main
 
 import (
@@ -36,7 +35,7 @@ var (
 
 // Orders is the exposed business contract; diagnostic counters stay outside it.
 type Orders interface {
-	// +at:self.Audited
+	// +at:custom:Audited
 	Get(context.Context, string) (string, int, error)
 }
 

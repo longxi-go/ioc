@@ -61,7 +61,8 @@ singleton 的策略状态。
 | [counts.go][aop-example-counts] | 持有属于当前应用的原子诊断计数器 |
 | [main.go][aop-example-main] | 选择场景，管理应用生命周期，获取暴露接口 |
 
-接口方法上的注解通过具名 Pointcut 匹配：
+`orders.go` 使用 `+at:custom:Audited` 引用同一 Go 包中的 Schema，无须注释导入。
+以下具名 Pointcut 使用独立的表达式语法，仍显式声明文件内的 `self` 别名：
 
 ```go
 // +annotation:import:alias=self,path="github.com/longxi-go/ioc/examples/aop"

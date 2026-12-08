@@ -76,7 +76,7 @@ func main() {}
 
 func TestPublishedAnnotationSchemaFreshness(t *testing.T) {
 	library, path := libraryFixture(t)
-	write(t, filepath.Join(library, "main.go"), "// +annotation:import:alias=audit,path=\"example.org/library/schema\"\npackage library\n// +at:audit.Audited\n// +at:ioc:Component\ntype Public struct{}\n")
+	write(t, filepath.Join(library, "main.go"), "// +annotation:import:alias=audit,path=\"example.org/library/schema\"\npackage library\n// +at:custom:audit.Audited\n// +at:ioc:Component\ntype Public struct{}\n")
 	source := "package schema\n// +at:annotation:Definition\n// +at:annotation:Target={struct}\ntype Audited struct{}\n"
 	schemaPath := filepath.Join(library, "schema", "schema.go")
 	write(t, schemaPath, source)

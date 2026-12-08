@@ -30,9 +30,7 @@ type HealthController struct{}
 | --- | --- |
 | Builtin shorthand | `+at:http:Controller` |
 | Namespace and file-local alias | `+at:http:routes.Controller` |
-| File-local alias | `+at:routes.Controller` |
 | Namespace and full reference | `+at:http:github.com/longxi-go/gosr/pkg/annotation/http.Controller` |
-| Full reference | `+at:github.com/longxi-go/gosr/pkg/annotation/http.Controller` |
 
 Choose one form per declaration. All forms identify the same package/type and
 share duplicate validation. The `routes` alias is arbitrary, applies only in its
@@ -40,7 +38,11 @@ file and introduces no Go import. A namespace may contain definitions from
 several packages; conflicting builtin namespace/name bindings are errors.
 Unknown shorthand never triggers a search of dependency packages.
 
-Custom definitions use explicit aliases or full references. Generator integrations
+Custom definitions use `+at:custom:<Type>` within the current Go package.
+Cross-package references use `+at:custom:<alias>.<Type>` or a full package/type
+reference after `custom:`. An explicit `self` import remains a file-local alias
+with no predefined meaning. Every application requires its namespace, including
+explicit framework references. Generator integrations
 can add framework catalogs with `pkg/codegen.Options.Builtins`; the portable Gosr
 catalogs, including `http`, are included automatically. Another
 generator processing the same source needs the same additional catalogs when it
@@ -61,6 +63,11 @@ In this reference **Bean declaration** means a `+at:ioc:Bean` function or a
 `+at:ioc:Component` or `+at:http:Controller` struct. A declaration supplement needs one of
 those registration annotations. A field supplement needs `+at:ioc:Inject`. A
 `+at:ioc:Listen` method accepts only the `+at:ioc:Order` supplement.
+
+Every schema supports `value`: without an explicit declaration it is optional
+string metadata, available through `MetadataContext.Usages()`, with no Go field.
+Shorthand `Reference="x"` is equivalent to `Reference:value="x"`. It does not
+replace named IoC or HTTP attributes.
 
 ## Syntax, targets and defaults
 
@@ -91,12 +98,14 @@ empty `havingValue`, as specified below.
 | `+at:ioc:Order=100` | Bean declaration or listen method | Bean: `0`; method: owner event order | No | Integer; Bean order sorts injection collections; method order overrides only that method's numeric event order; no condition or construction priority |
 | `+at:ioc:DependsOn=databaseMigration` | Bean declaration | No additional prerequisite | Yes | Active Bean name or alias; target completes construction and Init before this factory runs; no type/ID lookup or implicit scope creation |
 
-Flag annotations take no value: `+at:ioc:Primary=false` and `+at:ioc:Listener:name=audit` are invalid.
+Flag annotations are enabled by presence. `+at:ioc:Primary=false` retains the
+string metadata `"false"` and still enables Primary.
+`+at:ioc:Listener:name=audit` remains invalid because Listener has no `name` attribute.
 Non-repeatable annotations cannot be written twice, even with equal values. In the
 structured `Param` annotation, `parameter` is required; `name` and `qualifiers` are
 optional individually. Registration name/aliases and injection name/qualifiers are
 optional. Blank names/identifiers, duplicate aliases/qualifiers and unknown
-attributes are errors. `Listener` accepts no attributes.
+attributes are errors. `Listener` has no domain attributes; its implicit `value` remains metadata only.
 
 ## Controllers and HTTP routes
 

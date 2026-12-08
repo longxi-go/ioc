@@ -32,14 +32,14 @@ func NewOrders() Orders {
 
 type Memory struct{}
 
-// +at:self.Audited="memory"
+// +at:custom:self.Audited="memory"
 func (*Memory) Get(_ context.Context, id string) (string, error) {
 	return id, nil
 }
 
 type Remote struct{}
 
-// +at:self.Audited="remote"
+// +at:custom:self.Audited="remote"
 func (*Remote) Get(_ context.Context, id string) (string, error) {
 	return id, nil
 }

@@ -29,16 +29,17 @@ type HealthController struct{}
 | --- | --- |
 | 内置简写 | `+at:http:Controller` |
 | 命名空间与文件内别名 | `+at:http:routes.Controller` |
-| 文件内别名 | `+at:routes.Controller` |
 | 命名空间与全限定引用 | `+at:http:github.com/longxi-go/gosr/pkg/annotation/http.Controller` |
-| 全限定引用 | `+at:github.com/longxi-go/gosr/pkg/annotation/http.Controller` |
 
 同一声明选择一种形式即可。这些写法指向同一个包路径／类型身份，重复检查不因写法改变。
 `routes` 别名由使用者命名，仅在当前文件有效，不引入 Go import。
 同一命名空间可以包含多个包的定义；同一命名空间和名称不能绑定到不同定义。
 未知简写不会触发依赖包搜索。
 
-自定义定义使用显式别名或全限定引用。生成器接入方可通过 `pkg/codegen.Options.Builtins`
+自定义定义统一采用 `custom`：`+at:custom:类型名` 只查当前 Go 包；跨包采用
+`+at:custom:包别名.类型名` 或 `custom:` 后的完整包路径引用。
+`self` 可显式声明为文件内别名，没有预定义含义。
+所有注解用法均须包含命名空间，框架注解的显式引用也不例外。生成器接入方可通过 `pkg/codegen.Options.Builtins`
 添加框架目录；Gosr 标准目录（包括 `http`）已自动注册。
 其他生成器处理同一份含这些简写的源码时，也须配置相同的附加目录。
 注册目录本身不会启用 HTTP 处理或选择后端。
@@ -54,6 +55,10 @@ AOP 行为由规范 Schema 身份决定，引用中的命名空间或别名不�
 本文的 **Bean 声明**指带有 `+at:ioc:Bean` 的函数，或带有 `+at:ioc:Component`、
 `+at:http:Controller` 的结构体。声明补充注解必须与这些注册注解之一一起使用；字段补充
 注解需要 `+at:ioc:Inject`。`+at:ioc:Listen` 方法只允许 `+at:ioc:Order` 作为补充。
+
+每个 Schema 均支持 `value`：未显式声明时，它是可选的字符串元数据，
+可通过 `MetadataContext.Usages()` 读取，不对应 Go 字段。
+`注解引用="x"` 是 `注解引用:value="x"` 的简写，不替代具名的 IoC 或 HTTP 属性。
 
 ## 语法、目标与默认值
 
@@ -82,10 +87,11 @@ AOP 行为由规范 Schema 身份决定，引用中的命名空间或别名不�
 | `+at:ioc:Order=100` | Bean 声明或 listen 方法 | Bean 为 `0`；方法沿用所有者事件顺序 | 否 | 整数；Bean order 用于注入集合排序，方法 order 仅覆盖该方法的事件排序值；不控制条件或构造顺序 |
 | `+at:ioc:DependsOn=databaseMigration` | Bean 声明 | 无额外前置依赖 | 是 | 激活 Bean 的名称或别名；目标在当前工厂执行前完成构造和 Init；不按类型/ID 查询，不隐式创建作用域 |
 
-标志注解不接受值：`+at:ioc:Primary=false` 和 `+at:ioc:Listener:name=audit` 都非法。
+标志注解由是否存在决定行为。`+at:ioc:Primary=false` 保存字符串元数据 `"false"`，
+Primary 标记仍然生效。`+at:ioc:Listener:name=audit` 仍然非法，因为 Listener 没有 `name` 属性。
 不可重复注解即使值相同也不能写两次。结构化 `Param` 中 `parameter` 必填，
 `name` 与 `qualifiers` 各自可选。注册的 name/aliases 和注入的 name/qualifiers 均可省略。
-空白名称/标识符、重复别名/限定符和未知属性均报错。`Listener` 不接受属性。
+空白名称/标识符、重复别名/限定符和未知属性均报错。`Listener` 没有领域属性，隐式 `value` 仅作为元数据。
 
 ## Controller 与 HTTP 路由
 

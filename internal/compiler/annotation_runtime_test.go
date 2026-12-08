@@ -26,7 +26,7 @@ import (
 
 func TestIOCConsumesIndependentlyGeneratedSchemaOwners(t *testing.T) {
 	source := fixtureSource(t, "annotation-generation/main.go.tmpl")
-	source = strings.Replace(source, "// +at:ioc:Component", "// +at:policy.Marked:enabled=false\n// +at:policy.Marked\n// +at:ioc:Component", 1)
+	source = strings.Replace(source, "// +at:ioc:Component", "// +at:custom:policy.Marked:enabled=false\n// +at:custom:policy.Marked\n// +at:ioc:Component", 1)
 	source = strings.Replace(source, "package main", "package main\n\n// +annotation:import:path=\"example.org/app/schema\"", 1)
 	dir := fixture(t, source)
 	write(t, filepath.Join(dir, "schema/defs.go"), fixtureSource(t, "annotation-runtime/schema.go.tmpl"))

@@ -24,26 +24,26 @@ import "context"
 type Orders interface {
 	// Create validates details and persists one new order before publishing its
 	// committed fact. Rejected permissions do not enter persistence or listeners.
-	// +at:policy.RequiresPermission="orders:create"
+	// +at:custom:policy.RequiresPermission="orders:create"
 	Create(context.Context, Details) (Order, error)
 	// Get reads a positive order ID; an authorized caller still receives the
 	// ordinary not-found error when the order is absent.
-	// +at:policy.RequiresPermission="orders:read"
+	// +at:custom:policy.RequiresPermission="orders:read"
 	Get(context.Context, int64) (Order, error)
 	// List requires an explicitly bounded Query and returns a count and page
 	// from one repository snapshot. A zero limit is invalid.
-	// +at:policy.RequiresPermission="orders:read"
+	// +at:custom:policy.RequiresPermission="orders:read"
 	List(context.Context, Query) (Page, error)
 	// Update uses Edit.Version as an optimistic concurrency token. Only orders
 	// still awaiting preparation permit changes to their details.
-	// +at:policy.RequiresPermission="orders:edit"
+	// +at:custom:policy.RequiresPermission="orders:edit"
 	Update(context.Context, Edit) (Order, error)
 	// Transition has a typed authorization binding because the requested state
 	// determines permission; it is not decided by a dynamic Pointcut expression.
 	Transition(context.Context, Change) (Order, error)
 	// Delete requires the current version and a cancelled order. Authorization
 	// cannot make another workflow state deletable.
-	// +at:policy.RequiresPermission="orders:delete"
+	// +at:custom:policy.RequiresPermission="orders:delete"
 	Delete(context.Context, Mutation) (Order, error)
 }
 

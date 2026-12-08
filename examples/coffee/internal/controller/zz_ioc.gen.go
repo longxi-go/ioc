@@ -971,7 +971,20 @@ func iocProxy2Variant0method0Annotation0Usage() gosrannotation.Usage {
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -990,7 +1003,7 @@ func iocProxy2Variant0method0Annotation1Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api.go",
-			Offset:   1099,
+			Offset:   1106,
 			Line:     35,
 			Column:   1,
 		},
@@ -1003,7 +1016,7 @@ func iocProxy2Variant0method0Annotation1Usage() gosrannotation.Usage {
 				Origin:  gosrannotation.SuppliedOrigin,
 				Position: ioc55f7a5e7fe.Position{
 					Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api.go",
-					Offset:   1099,
+					Offset:   1106,
 					Line:     35,
 					Column:   1,
 				},
@@ -1025,12 +1038,25 @@ func iocProxy2Variant0method1Annotation0Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api.go",
-			Offset:   1200,
+			Offset:   1207,
 			Line:     40,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -1047,12 +1073,25 @@ func iocProxy2Variant0method1Annotation1Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api.go",
-			Offset:   1228,
+			Offset:   1242,
 			Line:     41,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -1071,7 +1110,7 @@ func iocProxy2Variant0method1Annotation2Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api.go",
-			Offset:   1256,
+			Offset:   1277,
 			Line:     42,
 			Column:   1,
 		},
@@ -1084,7 +1123,7 @@ func iocProxy2Variant0method1Annotation2Usage() gosrannotation.Usage {
 				Origin:  gosrannotation.SuppliedOrigin,
 				Position: ioc55f7a5e7fe.Position{
 					Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api.go",
-					Offset:   1256,
+					Offset:   1277,
 					Line:     42,
 					Column:   1,
 				},
@@ -1106,12 +1145,25 @@ func iocProxy2Variant0method2Annotation0Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api.go",
-			Offset:   1724,
+			Offset:   1745,
 			Line:     62,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -1128,12 +1180,25 @@ func iocProxy2Variant0method2Annotation1Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api.go",
-			Offset:   1752,
+			Offset:   1780,
 			Line:     63,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -1152,7 +1217,7 @@ func iocProxy2Variant0method2Annotation2Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api.go",
-			Offset:   1780,
+			Offset:   1815,
 			Line:     64,
 			Column:   1,
 		},
@@ -1165,7 +1230,7 @@ func iocProxy2Variant0method2Annotation2Usage() gosrannotation.Usage {
 				Origin:  gosrannotation.SuppliedOrigin,
 				Position: ioc55f7a5e7fe.Position{
 					Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api.go",
-					Offset:   1780,
+					Offset:   1815,
 					Line:     64,
 					Column:   1,
 				},
@@ -1187,12 +1252,25 @@ func iocProxy2Variant0method3Annotation0Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api.go",
-			Offset:   2065,
+			Offset:   2100,
 			Line:     79,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -1209,12 +1287,25 @@ func iocProxy2Variant0method3Annotation1Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api.go",
-			Offset:   2093,
+			Offset:   2135,
 			Line:     80,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -1233,7 +1324,7 @@ func iocProxy2Variant0method3Annotation2Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api.go",
-			Offset:   2121,
+			Offset:   2170,
 			Line:     81,
 			Column:   1,
 		},
@@ -1246,7 +1337,7 @@ func iocProxy2Variant0method3Annotation2Usage() gosrannotation.Usage {
 				Origin:  gosrannotation.SuppliedOrigin,
 				Position: ioc55f7a5e7fe.Position{
 					Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api.go",
-					Offset:   2121,
+					Offset:   2170,
 					Line:     81,
 					Column:   1,
 				},
@@ -1268,12 +1359,25 @@ func iocProxy2Variant0method4Annotation0Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api.go",
-			Offset:   2422,
+			Offset:   2471,
 			Line:     96,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -1290,12 +1394,25 @@ func iocProxy2Variant0method4Annotation1Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api.go",
-			Offset:   2450,
+			Offset:   2506,
 			Line:     97,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -1314,7 +1431,7 @@ func iocProxy2Variant0method4Annotation2Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api.go",
-			Offset:   2478,
+			Offset:   2541,
 			Line:     98,
 			Column:   1,
 		},
@@ -1327,7 +1444,7 @@ func iocProxy2Variant0method4Annotation2Usage() gosrannotation.Usage {
 				Origin:  gosrannotation.SuppliedOrigin,
 				Position: ioc55f7a5e7fe.Position{
 					Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api.go",
-					Offset:   2478,
+					Offset:   2541,
 					Line:     98,
 					Column:   1,
 				},
@@ -1349,12 +1466,25 @@ func iocProxy2Variant0method5Annotation0Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api.go",
-			Offset:   3414,
+			Offset:   3477,
 			Line:     143,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -1371,12 +1501,25 @@ func iocProxy2Variant0method5Annotation1Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api.go",
-			Offset:   3442,
+			Offset:   3512,
 			Line:     144,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -1395,7 +1538,7 @@ func iocProxy2Variant0method5Annotation2Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api.go",
-			Offset:   3470,
+			Offset:   3547,
 			Line:     145,
 			Column:   1,
 		},
@@ -1408,7 +1551,7 @@ func iocProxy2Variant0method5Annotation2Usage() gosrannotation.Usage {
 				Origin:  gosrannotation.SuppliedOrigin,
 				Position: ioc55f7a5e7fe.Position{
 					Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api.go",
-					Offset:   3470,
+					Offset:   3547,
 					Line:     145,
 					Column:   1,
 				},
@@ -1435,7 +1578,20 @@ func iocProxy2Variant0method6Annotation0Usage() gosrannotation.Usage {
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -1452,12 +1608,25 @@ func iocProxy2Variant0method6Annotation1Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api_workflow.go",
-			Offset:   883,
+			Offset:   890,
 			Line:     24,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -1476,7 +1645,7 @@ func iocProxy2Variant0method6Annotation2Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api_workflow.go",
-			Offset:   911,
+			Offset:   925,
 			Line:     25,
 			Column:   1,
 		},
@@ -1489,7 +1658,7 @@ func iocProxy2Variant0method6Annotation2Usage() gosrannotation.Usage {
 				Origin:  gosrannotation.SuppliedOrigin,
 				Position: ioc55f7a5e7fe.Position{
 					Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api_workflow.go",
-					Offset:   911,
+					Offset:   925,
 					Line:     25,
 					Column:   1,
 				},
@@ -1511,12 +1680,25 @@ func iocProxy2Variant0method7Annotation0Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api_workflow.go",
-			Offset:   1029,
+			Offset:   1043,
 			Line:     30,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -1533,12 +1715,25 @@ func iocProxy2Variant0method7Annotation1Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api_workflow.go",
-			Offset:   1057,
+			Offset:   1078,
 			Line:     31,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -1557,7 +1752,7 @@ func iocProxy2Variant0method7Annotation2Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api_workflow.go",
-			Offset:   1085,
+			Offset:   1113,
 			Line:     32,
 			Column:   1,
 		},
@@ -1570,7 +1765,7 @@ func iocProxy2Variant0method7Annotation2Usage() gosrannotation.Usage {
 				Origin:  gosrannotation.SuppliedOrigin,
 				Position: ioc55f7a5e7fe.Position{
 					Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api_workflow.go",
-					Offset:   1085,
+					Offset:   1113,
 					Line:     32,
 					Column:   1,
 				},
@@ -1592,12 +1787,25 @@ func iocProxy2Variant0method8Annotation0Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api_workflow.go",
-			Offset:   1195,
+			Offset:   1223,
 			Line:     37,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -1614,12 +1822,25 @@ func iocProxy2Variant0method8Annotation1Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api_workflow.go",
-			Offset:   1223,
+			Offset:   1258,
 			Line:     38,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -1638,7 +1859,7 @@ func iocProxy2Variant0method8Annotation2Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api_workflow.go",
-			Offset:   1251,
+			Offset:   1293,
 			Line:     39,
 			Column:   1,
 		},
@@ -1651,7 +1872,7 @@ func iocProxy2Variant0method8Annotation2Usage() gosrannotation.Usage {
 				Origin:  gosrannotation.SuppliedOrigin,
 				Position: ioc55f7a5e7fe.Position{
 					Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api_workflow.go",
-					Offset:   1251,
+					Offset:   1293,
 					Line:     39,
 					Column:   1,
 				},
@@ -1673,12 +1894,25 @@ func iocProxy2Variant0method9Annotation0Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api_workflow.go",
-			Offset:   1369,
+			Offset:   1411,
 			Line:     44,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -1695,12 +1929,25 @@ func iocProxy2Variant0method9Annotation1Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api_workflow.go",
-			Offset:   1397,
+			Offset:   1446,
 			Line:     45,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -1719,7 +1966,7 @@ func iocProxy2Variant0method9Annotation2Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api_workflow.go",
-			Offset:   1425,
+			Offset:   1481,
 			Line:     46,
 			Column:   1,
 		},
@@ -1732,7 +1979,7 @@ func iocProxy2Variant0method9Annotation2Usage() gosrannotation.Usage {
 				Origin:  gosrannotation.SuppliedOrigin,
 				Position: ioc55f7a5e7fe.Position{
 					Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/api_workflow.go",
-					Offset:   1425,
+					Offset:   1481,
 					Line:     46,
 					Column:   1,
 				},
@@ -3244,7 +3491,20 @@ func iocProxy3Variant0method0Annotation0Usage() gosrannotation.Usage {
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -3263,7 +3523,7 @@ func iocProxy3Variant0method0Annotation1Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages.go",
-			Offset:   1474,
+			Offset:   1481,
 			Line:     50,
 			Column:   1,
 		},
@@ -3276,7 +3536,7 @@ func iocProxy3Variant0method0Annotation1Usage() gosrannotation.Usage {
 				Origin:  gosrannotation.SuppliedOrigin,
 				Position: ioc55f7a5e7fe.Position{
 					Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages.go",
-					Offset:   1474,
+					Offset:   1481,
 					Line:     50,
 					Column:   1,
 				},
@@ -3298,12 +3558,25 @@ func iocProxy3Variant0method1Annotation0Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages.go",
-			Offset:   1705,
+			Offset:   1712,
 			Line:     60,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -3320,12 +3593,25 @@ func iocProxy3Variant0method1Annotation1Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages.go",
-			Offset:   1733,
+			Offset:   1747,
 			Line:     61,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -3344,7 +3630,7 @@ func iocProxy3Variant0method1Annotation2Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages.go",
-			Offset:   1761,
+			Offset:   1782,
 			Line:     62,
 			Column:   1,
 		},
@@ -3357,7 +3643,7 @@ func iocProxy3Variant0method1Annotation2Usage() gosrannotation.Usage {
 				Origin:  gosrannotation.SuppliedOrigin,
 				Position: ioc55f7a5e7fe.Position{
 					Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages.go",
-					Offset:   1761,
+					Offset:   1782,
 					Line:     62,
 					Column:   1,
 				},
@@ -3379,12 +3665,25 @@ func iocProxy3Variant0method2Annotation0Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages.go",
-			Offset:   2243,
+			Offset:   2264,
 			Line:     85,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -3401,12 +3700,25 @@ func iocProxy3Variant0method2Annotation1Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages.go",
-			Offset:   2271,
+			Offset:   2299,
 			Line:     86,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -3425,7 +3737,7 @@ func iocProxy3Variant0method2Annotation2Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages.go",
-			Offset:   2299,
+			Offset:   2334,
 			Line:     87,
 			Column:   1,
 		},
@@ -3438,7 +3750,7 @@ func iocProxy3Variant0method2Annotation2Usage() gosrannotation.Usage {
 				Origin:  gosrannotation.SuppliedOrigin,
 				Position: ioc55f7a5e7fe.Position{
 					Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages.go",
-					Offset:   2299,
+					Offset:   2334,
 					Line:     87,
 					Column:   1,
 				},
@@ -3460,12 +3772,25 @@ func iocProxy3Variant0method3Annotation0Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages.go",
-			Offset:   3130,
+			Offset:   3165,
 			Line:     116,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -3482,12 +3807,25 @@ func iocProxy3Variant0method3Annotation1Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages.go",
-			Offset:   3158,
+			Offset:   3200,
 			Line:     117,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -3506,7 +3844,7 @@ func iocProxy3Variant0method3Annotation2Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages.go",
-			Offset:   3186,
+			Offset:   3235,
 			Line:     118,
 			Column:   1,
 		},
@@ -3519,7 +3857,7 @@ func iocProxy3Variant0method3Annotation2Usage() gosrannotation.Usage {
 				Origin:  gosrannotation.SuppliedOrigin,
 				Position: ioc55f7a5e7fe.Position{
 					Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages.go",
-					Offset:   3186,
+					Offset:   3235,
 					Line:     118,
 					Column:   1,
 				},
@@ -3541,12 +3879,25 @@ func iocProxy3Variant0method4Annotation0Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages.go",
-			Offset:   4035,
+			Offset:   4084,
 			Line:     152,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -3563,12 +3914,25 @@ func iocProxy3Variant0method4Annotation1Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages.go",
-			Offset:   4063,
+			Offset:   4119,
 			Line:     153,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -3587,7 +3951,7 @@ func iocProxy3Variant0method4Annotation2Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages.go",
-			Offset:   4091,
+			Offset:   4154,
 			Line:     154,
 			Column:   1,
 		},
@@ -3600,7 +3964,7 @@ func iocProxy3Variant0method4Annotation2Usage() gosrannotation.Usage {
 				Origin:  gosrannotation.SuppliedOrigin,
 				Position: ioc55f7a5e7fe.Position{
 					Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages.go",
-					Offset:   4091,
+					Offset:   4154,
 					Line:     154,
 					Column:   1,
 				},
@@ -3622,12 +3986,25 @@ func iocProxy3Variant0method5Annotation0Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages.go",
-			Offset:   4449,
+			Offset:   4512,
 			Line:     173,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -3644,12 +4021,25 @@ func iocProxy3Variant0method5Annotation1Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages.go",
-			Offset:   4477,
+			Offset:   4547,
 			Line:     174,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -3668,7 +4058,7 @@ func iocProxy3Variant0method5Annotation2Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages.go",
-			Offset:   4505,
+			Offset:   4582,
 			Line:     175,
 			Column:   1,
 		},
@@ -3681,7 +4071,7 @@ func iocProxy3Variant0method5Annotation2Usage() gosrannotation.Usage {
 				Origin:  gosrannotation.SuppliedOrigin,
 				Position: ioc55f7a5e7fe.Position{
 					Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages.go",
-					Offset:   4505,
+					Offset:   4582,
 					Line:     175,
 					Column:   1,
 				},
@@ -3703,12 +4093,25 @@ func iocProxy3Variant0method6Annotation0Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages.go",
-			Offset:   5371,
+			Offset:   5448,
 			Line:     220,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -3725,12 +4128,25 @@ func iocProxy3Variant0method6Annotation1Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages.go",
-			Offset:   5399,
+			Offset:   5483,
 			Line:     221,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -3749,7 +4165,7 @@ func iocProxy3Variant0method6Annotation2Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages.go",
-			Offset:   5427,
+			Offset:   5518,
 			Line:     222,
 			Column:   1,
 		},
@@ -3762,7 +4178,7 @@ func iocProxy3Variant0method6Annotation2Usage() gosrannotation.Usage {
 				Origin:  gosrannotation.SuppliedOrigin,
 				Position: ioc55f7a5e7fe.Position{
 					Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages.go",
-					Offset:   5427,
+					Offset:   5518,
 					Line:     222,
 					Column:   1,
 				},
@@ -3789,7 +4205,20 @@ func iocProxy3Variant0method7Annotation0Usage() gosrannotation.Usage {
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -3806,12 +4235,25 @@ func iocProxy3Variant0method7Annotation1Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages_workflow.go",
-			Offset:   883,
+			Offset:   890,
 			Line:     24,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -3830,7 +4272,7 @@ func iocProxy3Variant0method7Annotation2Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages_workflow.go",
-			Offset:   911,
+			Offset:   925,
 			Line:     25,
 			Column:   1,
 		},
@@ -3843,7 +4285,7 @@ func iocProxy3Variant0method7Annotation2Usage() gosrannotation.Usage {
 				Origin:  gosrannotation.SuppliedOrigin,
 				Position: ioc55f7a5e7fe.Position{
 					Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages_workflow.go",
-					Offset:   911,
+					Offset:   925,
 					Line:     25,
 					Column:   1,
 				},
@@ -3865,12 +4307,25 @@ func iocProxy3Variant0method8Annotation0Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages_workflow.go",
-			Offset:   1031,
+			Offset:   1045,
 			Line:     30,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -3887,12 +4342,25 @@ func iocProxy3Variant0method8Annotation1Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages_workflow.go",
-			Offset:   1059,
+			Offset:   1080,
 			Line:     31,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -3911,7 +4379,7 @@ func iocProxy3Variant0method8Annotation2Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages_workflow.go",
-			Offset:   1087,
+			Offset:   1115,
 			Line:     32,
 			Column:   1,
 		},
@@ -3924,7 +4392,7 @@ func iocProxy3Variant0method8Annotation2Usage() gosrannotation.Usage {
 				Origin:  gosrannotation.SuppliedOrigin,
 				Position: ioc55f7a5e7fe.Position{
 					Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages_workflow.go",
-					Offset:   1087,
+					Offset:   1115,
 					Line:     32,
 					Column:   1,
 				},
@@ -3946,12 +4414,25 @@ func iocProxy3Variant0method9Annotation0Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages_workflow.go",
-			Offset:   1199,
+			Offset:   1227,
 			Line:     37,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -3968,12 +4449,25 @@ func iocProxy3Variant0method9Annotation1Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages_workflow.go",
-			Offset:   1227,
+			Offset:   1262,
 			Line:     38,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -3992,7 +4486,7 @@ func iocProxy3Variant0method9Annotation2Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages_workflow.go",
-			Offset:   1255,
+			Offset:   1297,
 			Line:     39,
 			Column:   1,
 		},
@@ -4005,7 +4499,7 @@ func iocProxy3Variant0method9Annotation2Usage() gosrannotation.Usage {
 				Origin:  gosrannotation.SuppliedOrigin,
 				Position: ioc55f7a5e7fe.Position{
 					Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages_workflow.go",
-					Offset:   1255,
+					Offset:   1297,
 					Line:     39,
 					Column:   1,
 				},
@@ -4027,12 +4521,25 @@ func iocProxy3Variant0method10Annotation0Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages_workflow.go",
-			Offset:   1375,
+			Offset:   1417,
 			Line:     44,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -4049,12 +4556,25 @@ func iocProxy3Variant0method10Annotation1Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages_workflow.go",
-			Offset:   1403,
+			Offset:   1452,
 			Line:     45,
 			Column:   1,
 		},
 
-		Attributes: []gosrannotation.AttributeValue{},
+		Attributes: []gosrannotation.AttributeValue{
+			{
+				Name:    "value",
+				Value:   gosrannotation.Value{},
+				Present: false,
+				Origin:  gosrannotation.AbsentOrigin,
+				Position: ioc55f7a5e7fe.Position{
+					Filename: "",
+					Offset:   0,
+					Line:     0,
+					Column:   0,
+				},
+			},
+		},
 	}
 }
 
@@ -4073,7 +4593,7 @@ func iocProxy3Variant0method10Annotation2Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages_workflow.go",
-			Offset:   1431,
+			Offset:   1487,
 			Line:     46,
 			Column:   1,
 		},
@@ -4086,7 +4606,7 @@ func iocProxy3Variant0method10Annotation2Usage() gosrannotation.Usage {
 				Origin:  gosrannotation.SuppliedOrigin,
 				Position: ioc55f7a5e7fe.Position{
 					Filename: "github.com/longxi-go/ioc/examples/coffee/internal/controller/pages_workflow.go",
-					Offset:   1431,
+					Offset:   1487,
 					Line:     46,
 					Column:   1,
 				},

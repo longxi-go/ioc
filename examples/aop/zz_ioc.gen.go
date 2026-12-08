@@ -92,7 +92,7 @@ func init() {
 							Source: gs.Source{
 								Package: "github.com/longxi-go/ioc/examples/aop",
 								File:    "orders.go",
-								Line:    49,
+								Line:    48,
 							},
 						},
 					},
@@ -104,7 +104,7 @@ func init() {
 					Source: gs.Source{
 						Package: "github.com/longxi-go/ioc/examples/aop",
 						File:    "orders.go",
-						Line:    47,
+						Line:    46,
 					},
 				},
 				Accept: func(value any) bool {
@@ -246,8 +246,8 @@ func iocProxy1Variant0method0Annotation0Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/aop/orders.go",
-			Offset:   1139,
-			Line:     39,
+			Offset:   1061,
+			Line:     38,
 			Column:   2,
 		},
 

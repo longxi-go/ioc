@@ -14,7 +14,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// annotation-source-sha256: 3033b0edeae7a6ef6311984621f6df469757f0ce8f810eb43343124fbb3fbf38
+// annotation-source-sha256: 9ad3d1c6f229aa2bb384159af4b2a792e9c923323749c11fb408fcad1a071ee3
 
 //go:build annotation_dependencies
 

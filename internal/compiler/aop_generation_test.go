@@ -315,7 +315,7 @@ func TestAOPRejectsMissingRolesAndConflictingEffectiveMetadata(t *testing.T) {
 		},
 		{
 			"metadata-conflict",
-			strings.Replace(fixtureSource(t, "aop/metadata/main.go.tmpl"), "// +at:self.Audited=\"order\"\nfunc", "// +at:self.Audited=\"other\"\nfunc", 1),
+			strings.Replace(fixtureSource(t, "aop/metadata/main.go.tmpl"), "// +at:custom:self.Audited=\"order\"\nfunc", "// +at:custom:self.Audited=\"other\"\nfunc", 1),
 			"conflicting effective annotation",
 		},
 	} {
