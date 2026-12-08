@@ -52,8 +52,8 @@ github.com/longxi-go/gosr/tools v0.4.3 h1:7Ze2ZI09HDjRSeTHZj1SnxdFXIZ//Z6z8HSp2I
 github.com/longxi-go/gosr/tools v0.4.3/go.mod h1:tdMY1wb08KnvAgdqKX2/0psuBPB66RlwPetv5y/WhoM=
 github.com/longxi-go/ioc v0.5.2 h1:bdhc/U0y1eWFfM/Q3yJgIyDRhSK7/7Lcwm0il4fMBPo=
 github.com/longxi-go/ioc v0.5.2/go.mod h1:SBoq668Xc/fQ3BSDKneURHDU41zYCdPkV2pBpGQMaw8=
-github.com/longxi-go/ioc/adaptors/gin v0.5.1 h1:hdVsM9wQUJ6+8YZED4cVO7djWudhYve84eE+gQKa/Pg=
-github.com/longxi-go/ioc/adaptors/gin v0.5.1/go.mod h1:d9Fp1K9/33rvdkJ1xZpM3iBhrBx1L1pmC9UYzMaUwtg=
+github.com/longxi-go/ioc/adaptors/gin v0.5.2 h1:9k9ubh/xSft2Fok35Syxo8PreZQJnwZ6hsrBI8sP/PU=
+github.com/longxi-go/ioc/adaptors/gin v0.5.2/go.mod h1:sfjygk4bFJklRjJD23SGG4pTahAab4LZrXTfrENb4b0=
 github.com/longxi-go/nemo v0.4.2 h1:/GTjuEaFyFNq5FYZ82bbByXozVE7JZOFIdCTCgNQCUc=
 github.com/longxi-go/nemo v0.4.2/go.mod h1:2J6Hu1/ly7jL09DU1l1ig7BCkOjCkTZuZkvLjf+UgV4=
 github.com/magiconair/properties v1.8.10 h1:s31yESBquKXCV9a/ScB3ESkOjUYYv+X0rg8SYxI99mE=
