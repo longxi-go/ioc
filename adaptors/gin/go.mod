@@ -6,7 +6,7 @@ require (
 	github.com/gin-gonic/gin v1.12.0
 	github.com/longxi-go/gosr v0.4.2
 	github.com/longxi-go/gosr/tools v0.4.3
-	github.com/longxi-go/ioc v0.5.1
+	github.com/longxi-go/ioc v0.5.2
 	golang.org/x/mod v0.42.0
 )
 
