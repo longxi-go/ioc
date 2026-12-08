@@ -34,7 +34,9 @@ func (s Status) Valid() bool {
 	return false
 }
 
-// CanMoveTo defines transitions independently of HTTP and persistence.
+// CanMoveTo defines transitions independently of HTTP and persistence. An order
+// can advance one preparation step or be cancelled before collection. Collected
+// and Cancelled are terminal; repeating the same state is not a transition.
 func (s Status) CanMoveTo(next Status) bool {
 	switch s {
 	case Placed:

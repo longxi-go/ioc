@@ -110,6 +110,8 @@ func (e *emitter) resolve(shape *shape, port int, ctx string) (string, error) {
 		Context:  ctx,
 	}
 	var err error
+	// Providers defer resolution and use the Context supplied to each Provider
+	// call; capturing the construction Context would retain the wrong owner.
 	if shape.Kind == providerShape {
 		view.ElementType = e.typ(shape.Elem.Type)
 		view.Inner, err = e.resolve(shape.Elem, port, generatedContextName)
@@ -219,6 +221,8 @@ func emitPlan(entry *packageModel, id string, recipes []publishedRecipe, indexes
 	for _, path := range indexes {
 		e.use(path, imports.BlankAlias)
 	}
+	// 1. Include infrastructure definitions in the query model, but emit type
+	// cases only for contracts Go permits the entry package to reference.
 	contracts := map[string]typeSpec{}
 	queryRecipes, err := infrastructureGraph(recipes)
 	if err != nil {
@@ -231,11 +235,15 @@ func emitPlan(entry *packageModel, id string, recipes []publishedRecipe, indexes
 			}
 		}
 	}
+	// 2. Sort canonical identities before producing a type switch. Several Beans
+	// can expose one contract, which still needs only one generated query case.
 	keys := make([]string, 0, len(contracts))
 	for contract := range contracts {
 		keys = append(keys, contract)
 	}
 	sort.Strings(keys)
+	// 3. Keep proxy overrides and the selected definition closure in the entry
+	// plan; neither requires modifying the contributing dependency packages.
 	view := queryView{
 		ID: id,
 	}

@@ -36,9 +36,39 @@ func init() {
 		Schema: 5,
 		Registrations: []bean.Registration{
 			{
-				Proxy: newiocProxy0,
+				Definition: gs.BeanDefinition{
+					ID:         "github.com/longxi-go/ioc/examples/aop.InvocationCounts",
+					Name:       "InvocationCounts",
+					Aliases:    []string{},
+					Qualifiers: []string{},
+					Contracts: []gs.Contract{
+						"*github.com/longxi-go/ioc/examples/aop.InvocationCounts",
+					},
+					Dependencies: []gs.Dependency{},
+					DependsOn:    []string{},
+					Scope:        gs.Singleton,
+					Primary:      false,
+					Lazy:         false,
+					Order:        0,
+					Source: gs.Source{
+						Package: "github.com/longxi-go/ioc/examples/aop",
+						File:    "counts.go",
+						Line:    23,
+					},
+				},
+				Accept: func(value any) bool {
+					typed, ok := value.(*InvocationCounts)
+					return ok && typed != nil
+				},
+				Create: func(ctx context.Context, ports bean.Ports) (any, error) {
+					value := &InvocationCounts{}
+					return value, nil
+				},
+			},
+			{
+				Proxy: newiocProxy1,
 				AcceptProxy: func(value any) bool {
-					typed, ok := value.(*iocProxy0)
+					typed, ok := value.(*iocProxy1)
 					return ok && typed != nil
 				},
 
@@ -50,16 +80,31 @@ func init() {
 					Contracts: []gs.Contract{
 						"github.com/longxi-go/ioc/examples/aop.Orders",
 					},
-					Dependencies: []gs.Dependency{},
-					DependsOn:    []string{},
-					Scope:        gs.Singleton,
-					Primary:      false,
-					Lazy:         false,
-					Order:        0,
+					Dependencies: []gs.Dependency{
+						{
+							Selector: gs.Selector{
+								Contract:   "*github.com/longxi-go/ioc/examples/aop.InvocationCounts",
+								Name:       "",
+								Qualifiers: []string{},
+							},
+							Access:      gs.Direct,
+							Cardinality: gs.One,
+							Source: gs.Source{
+								Package: "github.com/longxi-go/ioc/examples/aop",
+								File:    "orders.go",
+								Line:    49,
+							},
+						},
+					},
+					DependsOn: []string{},
+					Scope:     gs.Singleton,
+					Primary:   false,
+					Lazy:      false,
+					Order:     0,
 					Source: gs.Source{
 						Package: "github.com/longxi-go/ioc/examples/aop",
 						File:    "orders.go",
-						Line:    50,
+						Line:    47,
 					},
 				},
 				Accept: func(value any) bool {
@@ -67,7 +112,35 @@ func init() {
 					return ok && typed != nil
 				},
 				Create: func(ctx context.Context, ports bean.Ports) (any, error) {
+					arg0, err := func() (*InvocationCounts, error) {
+						values, err := ports.Resolve(ctx, 0)
+						if err != nil {
+							var zero *InvocationCounts
+							return zero, err
+						}
+						return func() (*InvocationCounts, error) {
+							var zero *InvocationCounts
+							if len(values) != 1 {
+								return zero, &gs.Error{
+									Code:    gs.ContractMismatch,
+									Message: bean.PortCardinalityMismatchMessage,
+								}
+							}
+							value, ok := values[0].(*InvocationCounts)
+							if !ok {
+								return zero, &gs.Error{
+									Code:    gs.ContractMismatch,
+									Message: bean.PortTypeMismatchMessage,
+								}
+							}
+							return value, nil
+						}()
+					}()
+					if err != nil {
+						return nil, err
+					}
 					value := &Memory{}
+					value.counts = arg0
 					return value, nil
 				},
 			},
@@ -80,16 +153,31 @@ func init() {
 					Contracts: []gs.Contract{
 						"*github.com/longxi-go/ioc/examples/aop.OrderAspect",
 					},
-					Dependencies: []gs.Dependency{},
-					DependsOn:    []string{},
-					Scope:        gs.Singleton,
-					Primary:      false,
-					Lazy:         false,
-					Order:        0,
+					Dependencies: []gs.Dependency{
+						{
+							Selector: gs.Selector{
+								Contract:   "*github.com/longxi-go/ioc/examples/aop.InvocationCounts",
+								Name:       "",
+								Qualifiers: []string{},
+							},
+							Access:      gs.Direct,
+							Cardinality: gs.One,
+							Source: gs.Source{
+								Package: "github.com/longxi-go/ioc/examples/aop",
+								File:    "aspects.go",
+								Line:    31,
+							},
+						},
+					},
+					DependsOn: []string{},
+					Scope:     gs.Singleton,
+					Primary:   false,
+					Lazy:      false,
+					Order:     0,
 					Source: gs.Source{
 						Package: "github.com/longxi-go/ioc/examples/aop",
 						File:    "aspects.go",
-						Line:    30,
+						Line:    29,
 					},
 				},
 				Accept: func(value any) bool {
@@ -97,7 +185,35 @@ func init() {
 					return ok && typed != nil
 				},
 				Create: func(ctx context.Context, ports bean.Ports) (any, error) {
+					arg0, err := func() (*InvocationCounts, error) {
+						values, err := ports.Resolve(ctx, 0)
+						if err != nil {
+							var zero *InvocationCounts
+							return zero, err
+						}
+						return func() (*InvocationCounts, error) {
+							var zero *InvocationCounts
+							if len(values) != 1 {
+								return zero, &gs.Error{
+									Code:    gs.ContractMismatch,
+									Message: bean.PortCardinalityMismatchMessage,
+								}
+							}
+							value, ok := values[0].(*InvocationCounts)
+							if !ok {
+								return zero, &gs.Error{
+									Code:    gs.ContractMismatch,
+									Message: bean.PortTypeMismatchMessage,
+								}
+							}
+							return value, nil
+						}()
+					}()
+					if err != nil {
+						return nil, err
+					}
 					value := &OrderAspect{}
+					value.counts = arg0
 					return value, nil
 				},
 			},
@@ -115,13 +231,13 @@ func iocAOPType(definition gosraop.TypeDefinition) gosraop.TypeDescriptor {
 	return value
 }
 
-func iocProxy0Variant0method0Annotation0() Audited {
+func iocProxy1Variant0method0Annotation0() Audited {
 	return Audited{
 		Value: "orders.read",
 	}
 }
 
-func iocProxy0Variant0method0Annotation0Usage() gosrannotation.Usage {
+func iocProxy1Variant0method0Annotation0Usage() gosrannotation.Usage {
 	return gosrannotation.Usage{
 		Definition: gosrannotation.Identity{
 			PackagePath: "github.com/longxi-go/ioc/examples/aop",
@@ -130,8 +246,8 @@ func iocProxy0Variant0method0Annotation0Usage() gosrannotation.Usage {
 		Target: gosrannotation.MethodTarget,
 		Position: ioc55f7a5e7fe.Position{
 			Filename: "github.com/longxi-go/ioc/examples/aop/orders.go",
-			Offset:   1287,
-			Line:     43,
+			Offset:   1139,
+			Line:     39,
 			Column:   2,
 		},
 
@@ -142,9 +258,9 @@ func iocProxy0Variant0method0Annotation0Usage() gosrannotation.Usage {
 				Present: false,
 				Origin:  gosrannotation.DefaultOrigin,
 				Position: ioc55f7a5e7fe.Position{
-					Filename: "github.com/longxi-go/ioc/examples/aop/orders.go",
-					Offset:   1163,
-					Line:     38,
+					Filename: "github.com/longxi-go/ioc/examples/aop/metadata.go",
+					Offset:   1011,
+					Line:     24,
 					Column:   2,
 				},
 			},
@@ -152,24 +268,24 @@ func iocProxy0Variant0method0Annotation0Usage() gosrannotation.Usage {
 	}
 }
 
-type iocProxy0 struct {
+type iocProxy1 struct {
 	target           *Memory
 	host             iocaop.Registry
 	method0          iocaop.Chain
 	method0Signature gosraop.Signature
 }
 
-// newiocProxy0 wraps the initialized raw value under its allocation-specific host.
+// newiocProxy1 wraps the initialized raw value under its allocation-specific host.
 // ctx covers chain assembly; host owns Advice resolution and invocation admission.
-func newiocProxy0(ctx context.Context, value any, host iocaop.Registry) (any, error) {
-	proxy := &iocProxy0{
+func newiocProxy1(ctx context.Context, value any, host iocaop.Registry) (any, error) {
+	proxy := &iocProxy1{
 		target: value.(*Memory),
 		host:   host,
 	}
 
 	var err error
 	method0Metadata, err := gosrannotation.NewMetadata(
-		gosrannotation.NewRecord(iocProxy0Variant0method0Annotation0Usage(), iocProxy0Variant0method0Annotation0),
+		gosrannotation.NewRecord(iocProxy1Variant0method0Annotation0Usage(), iocProxy1Variant0method0Annotation0),
 	)
 	if err != nil {
 		return nil, err
@@ -239,6 +355,13 @@ func newiocProxy0(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method0, err = iocaop.AssembleMethod(ctx, host, proxy.method0Signature, []iocaop.Binding{
 		{
+			ID:        "github.com/longxi-go/ioc/examples/aop.OrderAspect.Authorize",
+			Bean:      "github.com/longxi-go/ioc/examples/aop.OrderAspect",
+			Group:     "orders",
+			Singleton: true,
+			Order:     new(-200),
+		},
+		{
 			ID:        "github.com/longxi-go/ioc/examples/aop.OrderAspect.Normalize",
 			Bean:      "github.com/longxi-go/ioc/examples/aop.OrderAspect",
 			Group:     "orders",
@@ -246,18 +369,18 @@ func newiocProxy0(ctx context.Context, value any, host iocaop.Registry) (any, er
 			Order:     new(-100),
 		},
 		{
-			ID:        "github.com/longxi-go/ioc/examples/aop.OrderAspect.Retry",
-			Bean:      "github.com/longxi-go/ioc/examples/aop.OrderAspect",
-			Group:     "orders",
-			Singleton: true,
-			Order:     new(0),
-		},
-		{
 			ID:        "github.com/longxi-go/ioc/examples/aop.OrderAspect.Observe",
 			Bean:      "github.com/longxi-go/ioc/examples/aop.OrderAspect",
 			Group:     "orders",
 			Singleton: true,
 			Order:     new(100),
+		},
+		{
+			ID:        "github.com/longxi-go/ioc/examples/aop.OrderAspect.Retry",
+			Bean:      "github.com/longxi-go/ioc/examples/aop.OrderAspect",
+			Group:     "orders",
+			Singleton: true,
+			Order:     new(0),
 		},
 	})
 	if err != nil {
@@ -267,7 +390,7 @@ func newiocProxy0(ctx context.Context, value any, host iocaop.Registry) (any, er
 	return proxy, nil
 }
 
-func (proxy *iocProxy0) Get(arg0 context.Context, arg1 string) (result0 string, result1 int, result2 error) {
+func (proxy *iocProxy1) Get(arg0 context.Context, arg1 string) (result0 string, result1 int, result2 error) {
 	executeInvocation := func(execution context.Context, call *iocaop.Call) error {
 		entries := proxy.method0.Entries()
 		parameters := proxy.method0Signature.Parameters()
@@ -334,15 +457,38 @@ func (proxy *iocProxy0) Get(arg0 context.Context, arg1 string) (result0 string, 
 
 			executeAdvice := func(execution context.Context) error {
 				switch entry.ID() {
+				case "github.com/longxi-go/ioc/examples/aop.OrderAspect.Authorize":
+					var downstream struct {
+						result0 string
+						result1 int
+						result2 error
+					}
+					tupleReturned := false
+					point := iocaop.Common(node, func(effective context.Context) error {
+						downstream.result0, downstream.result1, downstream.result2 = invoke(index+1, effective, effective, arg1)
+						tupleReturned = true
+						return downstream.result2
+					})
+					mappedError := IocAround057f922545092e89(resource.Value, execution, point)
+					// An admitted continuation may still be unwinding. Join it
+					// before reading its tuple or applying the outer error map.
+					node.Close()
+					result0 = downstream.result0
+					result1 = downstream.result1
+					result2 = downstream.result2
+					result2 = mappedError
+					if !tupleReturned && result2 == nil {
+						// Common Around may reject with an error, but it cannot
+						// report success without producing the business result tuple.
+						result2 = &gosraop.Error{
+							Code: gosraop.InvalidResult,
+						}
+					}
+
 				case "github.com/longxi-go/ioc/examples/aop.OrderAspect.Normalize":
 					point := iocaop.Typed(node, next)
 
 					result0, result1, result2 = IocAround4627a296f70f48df(resource.Value, execution, point, arg1)
-
-				case "github.com/longxi-go/ioc/examples/aop.OrderAspect.Retry":
-					point := iocaop.Replaying(node, attempt)
-
-					result0, result1, result2 = IocArounde4d227eddbf303e9(resource.Value, execution, point, arg1)
 
 				case "github.com/longxi-go/ioc/examples/aop.OrderAspect.Observe":
 					observeErr := node.Observe(gosraop.ObserveFunc(func(observation gosraop.Observation) gosraop.ObservationExitFunc {
@@ -352,6 +498,11 @@ func (proxy *iocProxy0) Get(arg0 context.Context, arg1 string) (result0 string, 
 						return result2
 					})
 					result2 = observeErr
+
+				case "github.com/longxi-go/ioc/examples/aop.OrderAspect.Retry":
+					point := iocaop.Replaying(node, attempt)
+
+					result0, result1, result2 = IocArounde4d227eddbf303e9(resource.Value, execution, point, arg1)
 
 				default:
 					panic(&gosraop.Error{
@@ -374,6 +525,15 @@ func (proxy *iocProxy0) Get(arg0 context.Context, arg1 string) (result0 string, 
 	}, executeInvocation)
 	result2 = failure
 	return
+}
+
+type IocAround057f922545092e89Receiver interface {
+	Authorize(ctx context.Context, point gosraop.ProceedingJoinPoint) error
+}
+
+// IocAround057f922545092e89 preserves owner-local method and named function access for generated callers.
+func IocAround057f922545092e89(value any, ctx context.Context, point gosraop.ProceedingJoinPoint) (err error) {
+	return value.(IocAround057f922545092e89Receiver).Authorize(ctx, point)
 }
 
 type IocAround4627a296f70f48dfReceiver interface {
@@ -404,14 +564,17 @@ func IocArounde4d227eddbf303e9(value any, arg0 context.Context, point gosraop.Re
 }
 
 func init() {
+	// Install the selected definition closure; no Bean is created during package init.
 	catalog.Default().Install(bean.Plan{
 		ID:      "github.com/longxi-go/ioc/examples/aop",
 		Proxies: []bean.ProxyOverride{},
 		DefinitionIDs: []string{
+			"github.com/longxi-go/ioc/examples/aop.InvocationCounts",
 			"github.com/longxi-go/ioc/examples/aop.Memory",
 			"github.com/longxi-go/ioc/examples/aop.OrderAspect",
 		},
 		Query: func(ctx context.Context, factory gs.BeanFactory, target any, names []string, collection bool) error {
+			// 1. Validate the optional name before dispatching a typed query.
 			if len(names) > 1 {
 				return &gs.Error{
 					Code:    gs.InvalidSelector,
@@ -422,8 +585,13 @@ func init() {
 			if len(names) == 1 {
 				selector.Name = names[0]
 			}
+			// 2. A collection target selects AssignAll; a scalar target selects
+			// Assign. Only contracts accessible to this entry have generated cases.
 			if collection {
 				switch out := target.(type) {
+				case *[]*InvocationCounts:
+					selector.Contract = "*github.com/longxi-go/ioc/examples/aop.InvocationCounts"
+					return bean.AssignAll(ctx, factory, out, selector)
 				case *[]*OrderAspect:
 					selector.Contract = "*github.com/longxi-go/ioc/examples/aop.OrderAspect"
 					return bean.AssignAll(ctx, factory, out, selector)
@@ -441,6 +609,9 @@ func init() {
 				}
 			} else {
 				switch out := target.(type) {
+				case **InvocationCounts:
+					selector.Contract = "*github.com/longxi-go/ioc/examples/aop.InvocationCounts"
+					return bean.Assign(ctx, factory, out, selector)
 				case **OrderAspect:
 					selector.Contract = "*github.com/longxi-go/ioc/examples/aop.OrderAspect"
 					return bean.Assign(ctx, factory, out, selector)

@@ -14,7 +14,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// annotation-source-sha256: 1e748009eed33a47af4b7ead18971eea8ac2bfd259116949c8a49e30272be1b2
+// annotation-source-sha256: f9d3506c3054807352366c214bdf8e9c54ed3161c8d3585e1382901fbfcd4f9a
 
 //go:build annotation_dependencies
 
@@ -23,4 +23,5 @@ package controller
 import (
 	_ "github.com/longxi-go/gosr/pkg/annotation/http"
 	_ "github.com/longxi-go/gosr/pkg/annotation/ioc"
+	_ "github.com/longxi-go/ioc/examples/coffee/internal/policy"
 )

@@ -18,51 +18,57 @@ package main
 import (
 	"context"
 	"errors"
-	"strings"
-	"sync/atomic"
+	"strconv"
 )
 
 const (
 	defaultOrderID = "42"
-	defaultLabel   = "orders.read"
 	totalAttempts  = 3
+	orderPrefix    = "order:"
+	orderIDBase    = 10
+	orderIDBits    = 64
 )
 
-var errUnavailable = errors.New("order storage unavailable")
+var (
+	errUnavailable  = errors.New("order storage unavailable")
+	errInvalidOrder = errors.New("order id must be a positive integer")
+)
 
-// Audited attaches a stable operation label to a method's generated metadata.
-// +at:annotation:Definition
-// +at:annotation:Target={method}
-type Audited struct {
-	// +at:annotation:Attribute:name=value,default="orders.read"
-	Value string
-}
-
-// Orders is the published business method set; callers never need the raw target.
+// Orders is the exposed business contract; diagnostic counters stay outside it.
 type Orders interface {
 	// +at:self.Audited
 	Get(context.Context, string) (string, int, error)
 }
 
-// Memory simulates two transient failures without external resources.
+// Memory is a deterministic target with no external I/O. Only the explicit retry
+// scenario injects transient failures; an ordinary call executes successfully once.
 // +at:ioc:Component
 // +at:ioc:Expose=Orders
 type Memory struct {
-	calls atomic.Int32
+	// +at:ioc:Inject
+	counts *InvocationCounts
 }
 
-// Get returns a partial value and a cumulative call count on every attempt.
-// id is normalized by Advice; this in-memory target performs no cancellable I/O.
-func (m *Memory) Get(_ context.Context, id string) (string, int, error) {
-	// Failures are per target instance, not per outer invocation: subsequent
-	// calls after the first successful retry do not restart the failure sequence.
-	attempt := int(m.calls.Add(1))
-	value := "order:" + strings.TrimSpace(id)
-	if attempt < totalAttempts {
+// Get returns a partial value and the target's application-local call count.
+// ctx selects the example scenario and controls cancellation; id has already
+// passed through typed normalization. Invalid IDs are permanent domain failures.
+func (m *Memory) Get(ctx context.Context, id string) (string, int, error) {
+	if err := ctx.Err(); err != nil {
+		return "", 0, err
+	}
+	attempt := int(m.counts.targets.Add(1))
+	value := orderPrefix + id
+	number, parseErr := strconv.ParseInt(id, orderIDBase, orderIDBits)
+	if parseErr != nil || number <= 0 {
+		return value, attempt, errInvalidOrder
+	}
+	// Failure injection is deliberately scoped to this named scenario. Replay
+	// remains explicit Advice behavior, never an automatic proxy side effect.
+	if selectedScenario(ctx) == retryScenario && attempt < totalAttempts {
 		return value, attempt, errUnavailable
 	}
 	return value, attempt, nil
 }
 
-// GetFunc preserves the entire business tuple across generated continuation bridges.
+// GetFunc preserves every parameter and result across generated typed bridges.
 type GetFunc = func(context.Context, string) (string, int, error)

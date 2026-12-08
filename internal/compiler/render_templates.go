@@ -37,6 +37,8 @@ var templateSources embed.FS
 
 // Compiler-owned assets are parsed once; shared execution owns strictness and
 // diagnostics. Invalid embedded assets indicate a broken compiler build.
+// Package templates also define schema 7 publication fingerprints: use template
+// comments for new explanations without changing previously emitted bytes.
 var codeTemplates = loadCodeTemplates()
 
 func loadCodeTemplates() *render.Set {

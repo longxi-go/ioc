@@ -27,6 +27,7 @@ const (
 	listOrders   = "SELECT " + columns + filterOrders + " ORDER BY id DESC LIMIT ? OFFSET ?"
 )
 
+// Get validates the identity and maps an empty result to model.ErrNotFound.
 func (r *SQLite) Get(ctx context.Context, id int64) (model.Order, error) {
 	if id < 1 {
 		return model.Order{}, model.ErrInvalid
@@ -34,7 +35,10 @@ func (r *SQLite) Get(ctx context.Context, id int64) (model.Order, error) {
 	return scan(r.database.SQL().QueryRowContext(ctx, selectOrder, id))
 }
 
+// List returns a bounded newest-first page and its total from one transaction.
+// Callers must ignore the page if closing rows or committing the snapshot fails.
 func (r *SQLite) List(ctx context.Context, query model.Query) (model.Page, error) {
+	// 1. Reject invalid bounds before reserving a pooled connection.
 	if err := query.Validate(); err != nil {
 		return model.Page{}, err
 	}
@@ -44,6 +48,7 @@ func (r *SQLite) List(ctx context.Context, query model.Query) (model.Page, error
 	if err != nil {
 		return model.Page{}, err
 	}
+	// Cleanup handles every early return; a successful commit makes rollback a no-op.
 	defer func() {
 		_ = tx.Rollback()
 	}()
@@ -52,6 +57,8 @@ func (r *SQLite) List(ctx context.Context, query model.Query) (model.Page, error
 		Limit:  query.Limit,
 		Offset: query.Offset,
 	}
+	// 2. Count and select under the same transaction so concurrent writes cannot
+	// produce a total from one revision and rows from another.
 	if err = tx.QueryRowContext(ctx, countOrders, query.Status, query.Status).Scan(&result.Total); err != nil {
 		return model.Page{}, err
 	}
@@ -62,6 +69,7 @@ func (r *SQLite) List(ctx context.Context, query model.Query) (model.Page, error
 	defer func() {
 		_ = rows.Close()
 	}()
+	// 3. Materialize detached snapshots and surface iteration/close failures before commit.
 	for rows.Next() {
 		order, err := scan(rows)
 		if err != nil {

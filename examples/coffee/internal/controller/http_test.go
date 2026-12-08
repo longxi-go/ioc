@@ -17,7 +17,6 @@ package controller
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"io"
 	"log/slog"
 	"math"
@@ -27,8 +26,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-
-	gs "github.com/longxi-go/gosr/pkg/ioc"
 
 	"github.com/gin-gonic/gin"
 	"github.com/longxi-go/gosr/pkg/event"
@@ -75,19 +72,37 @@ func routerTest(t *testing.T) *gin.Engine {
 	if err != nil {
 		t.Fatal(err)
 	}
-	factory := controllerBeans{
-		"API": &API{
-			orders: orders,
-		},
-		"Pages": &Pages{
-			orders: orders,
-			view:   renderer,
-		},
+	// These are transport unit tests over raw Controllers. Managed generated
+	// routing, authentication and service proxies are exercised in cmd/coffee.
+	api := &API{
+		orders: orders,
+	}
+	pages := &Pages{
+		orders: orders,
+		view:   renderer,
 	}
 	router := gin.New()
-	for _, route := range IOCGinPackageRoutes() {
-		router.Handle(route.Method, route.Path, route.Bind(factory))
-	}
+	router.GET("/api/menu", api.menu)
+	router.POST("/api/orders", api.create)
+	router.GET("/api/orders", api.list)
+	router.GET("/api/orders/:id", api.get)
+	router.PUT("/api/orders/:id", api.update)
+	router.DELETE("/api/orders/:id", api.delete)
+	router.POST("/api/orders/:id/prepare", api.prepare)
+	router.POST("/api/orders/:id/ready", api.ready)
+	router.POST("/api/orders/:id/collect", api.collect)
+	router.POST("/api/orders/:id/cancel", api.cancel)
+	router.GET("/", pages.list)
+	router.GET("/assets/style.css", pages.styles)
+	router.GET("/orders/new", pages.newOrder)
+	router.GET("/orders/:id", pages.get)
+	router.POST("/orders", pages.create)
+	router.POST("/orders/:id/update", pages.update)
+	router.POST("/orders/:id/delete", pages.delete)
+	router.POST("/orders/:id/prepare", pages.prepare)
+	router.POST("/orders/:id/ready", pages.ready)
+	router.POST("/orders/:id/collect", pages.collect)
+	router.POST("/orders/:id/cancel", pages.cancel)
 
 	return router
 }
@@ -275,23 +290,4 @@ func TestPaginationDoesNotWrapMaximumOffset(t *testing.T) {
 	if strings.Contains(response.Body.String(), "Next") || strings.Contains(response.Body.String(), "offset=-") {
 		t.Fatalf("pagination overflow produced an invalid next page: %s", response.Body.String())
 	}
-}
-
-// controllerBeans isolates MVC behavior while exercising the generated mappings.
-type controllerBeans map[string]any
-
-func (f controllerBeans) Lookup(_ context.Context, selector gs.Selector) (any, error) {
-	value, ok := f[selector.Name]
-	if !ok {
-		return nil, fmt.Errorf("unexpected controller selector: %+v", selector)
-	}
-	return value, nil
-}
-
-func (f controllerBeans) LookupAll(ctx context.Context, selector gs.Selector) ([]any, error) {
-	value, err := f.Lookup(ctx, selector)
-	if err != nil {
-		return nil, err
-	}
-	return []any{value}, nil
 }

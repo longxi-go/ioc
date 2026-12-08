@@ -68,9 +68,9 @@ of a particular startup.
 
 Shared artifact, diagnostic, template and output mechanisms come from gosr.
 Package loading and annotation parsing use the separate `gosr/tools` module.
-Gosr defines portable annotation schemas, including HTTP declarations; ioc owns
-HTTP analysis, graph policy,
-module isolation and publication compatibility. golayout provides formatting.
+Gosr defines portable IoC, HTTP and AOP annotation schemas; ioc owns their domain
+analysis, graph policy, module isolation and publication compatibility. golayout
+provides formatting.
 Generated notices occupy the first line and use short project names: `ioc`,
 `nemo` or `gosr`. A target module's optional `codequality/HEADER` supplies the copyright
 and license notice below it; ioc's copyright owner is not copied into consumer output.
@@ -78,8 +78,9 @@ and license notice below it; ioc's copyright owner is not copied into consumer o
 Source compilation resolves each `+at:` application to a named Schema struct.
 File-local generation aliases and ordinary Go imports share canonical package
 identities. The compiler validates attributes and targets before converting known
-IoC or HTTP definitions into domain models. Other known definitions have no IoC
-side effects. One tagged `zz_annotations.import.gen.go` per package retains
+IoC, HTTP and AOP definitions into domain models. Other custom definitions remain
+available as metadata without registering Beans. One tagged
+`zz_annotations.import.gen.go` per package retains
 comment-only schema/type dependencies for module tooling. Gosr's source compiler
 owns this artifact; IoC and Nemo produce it from the same complete annotation set. See [source dependencies](annotations.md#source-dependencies).
 
@@ -105,9 +106,9 @@ mismatches produce diagnostics. Applications can satisfy a library's open
 dependency ports, but each application entry must satisfy all its required
 dependencies. Ordinary `go build` and application startup do not run generation.
 
-Publication schema **6** records per-package static adapter semantics fingerprints
-and named initialization prerequisites; recipe ABI is **4**. Generated batches
-embed the generation-time numeric ABI, so upgrading the runtime does not relabel
+Publication schema **7** records per-package static adapter semantics fingerprints,
+named initialization prerequisites and AOP metadata; recipe ABI is **5**. Generated
+batches embed the generation-time numeric ABI, so upgrading the runtime does not relabel
 old output. Libraries and applications must regenerate incompatible adapters.
 The compiler reloads managed packages under the consumer's
 type environment and re-emits adapters in memory, even when the target, tags and
@@ -160,10 +161,13 @@ have their own signatures and are not general method injection points.
 
 ## Selection and graph binding
 
-Go types declare dependency contracts. A result's own type is always exposed;
-additional interfaces require `+at:ioc:Expose`. Implementing an interface does not
-register it for lookup. A selector combines contract, name/alias and all requested
-qualifiers. Parameter and field names do not implicitly select Bean names.
+Go types declare dependency contracts. Ordinary registrations expose the result's
+own type; additional interfaces require `+at:ioc:Expose`. Implementing an interface
+does not register it for lookup. For an AOP-proxied business Bean, the generated
+proxy publishes the exposed interfaces and removes concrete lookup contracts to
+prevent bypassing Advice. See [proxy contracts](aop.md#proxy-publication-and-lifecycle).
+A dependency selector combines contract, name/alias and all requested qualifiers.
+Parameter and field names do not implicitly select Bean names.
 
 A single or optional dependency needs one match or a unique matching primary.
 Optional permits absence, not ambiguity or constructor failure. Collections keep
@@ -356,6 +360,11 @@ replacement validation cleans up the original allocation. Lifecycle adapters
 remain statically tied to the declared result; decoration is not arbitrary method
 interception. The reserved local event publisher and Environment cannot be decorated or replaced
 as primary; named publisher alternatives are supported.
+
+Generated AOP proxies have a separate publication step after the validated target's
+Init. Cleanup and lifecycle ownership stay with that target; lookup returns the
+proxy. This ordering preserves target initialization while preventing callers from
+bypassing selected Advice. See [generated AOP](aop.md).
 
 ## HTTP generation boundary
 

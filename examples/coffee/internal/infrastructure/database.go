@@ -45,7 +45,8 @@ type Database struct {
 	closeErr  error
 }
 
-// NewDatabase defers opening until the container runs Init.
+// NewDatabase defers opening until the container runs Init. settings must be
+// initialized before Init; the container retains this Bean for failed-init cleanup.
 // +at:ioc:Bean
 func NewDatabase(settings *configuration.Settings) *Database {
 	return &Database{
@@ -55,6 +56,8 @@ func NewDatabase(settings *configuration.Settings) *Database {
 
 // Init applies connection-local settings through the driver's DSN for every connection.
 func (d *Database) Init(ctx context.Context) error {
+	// 1. Encode connection-local pragmas in the DSN so every pooled connection
+	// enforces the same timeout, foreign-key and immediate transaction policy.
 	absolute, err := filepath.Abs(d.settings.Database.Path)
 	if err != nil {
 		return err
@@ -68,6 +71,7 @@ func (d *Database) Init(ctx context.Context) error {
 		Path:     filepath.ToSlash(absolute),
 		RawQuery: query.Encode(),
 	}
+	// 2. Retain the pool before probing it so Destroy can also clean up a failed Init.
 	d.pool, err = sql.Open(sqliteDriver, uri.String())
 	if err != nil {
 		return err
@@ -76,11 +80,13 @@ func (d *Database) Init(ctx context.Context) error {
 	if err = d.pool.PingContext(ctx); err != nil {
 		return err
 	}
+	// 3. Enable WAL before dependent migration/repository Beans become available.
 	_, err = d.pool.ExecContext(ctx, journalStatement)
 	return err
 }
 
-// SQL exposes operations, while this Bean retains ownership of Close.
+// SQL exposes operations after Init succeeds, while this Bean retains ownership
+// of Close. Consumers must finish database work before the owner is destroyed.
 func (d *Database) SQL() *sql.DB {
 	return d.pool
 }

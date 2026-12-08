@@ -14,12 +14,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// annotation-source-sha256: 06f627de77d154b9ecb37b5c9910bae079ad1be142b77b41dff4640afd7e7a63
+// annotation-source-sha256: 1aad30204aa7da76a983ac69ad5aa7a0ef104f5b2fad24296cd439b7d0c0fc6f
 
 //go:build annotation_dependencies
 
 package observation
 
 import (
+	_ "github.com/longxi-go/gosr/pkg/annotation/aop"
 	_ "github.com/longxi-go/gosr/pkg/annotation/ioc"
 )

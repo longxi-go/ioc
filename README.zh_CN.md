@@ -60,10 +60,11 @@ Destroy 使用容器的清理 Context。不得保存回调 Context，也不能�
 | 示例 | 内容 | 使用指南 |
 | --- | --- | --- |
 | [Gin 集成](examples/gin/) | 注解路由注册、请求 Provider、作用域关闭 | [Gin 请求作用域](examples/gin/README.zh_CN.md) |
-| [Coffee MVC](examples/coffee/) | Nemo 配置绑定、SQLite、HTML/REST、条件 Bean 和事件 | [Coffee 应用集成](examples/coffee/docs/integration.zh_CN.md) |
+| [Coffee MVC](examples/coffee/) | Nemo 配置绑定、SQLite、HTML/REST、生成式认证与授权、条件 Bean 和事件 | [Coffee 应用集成](examples/coffee/docs/integration.zh_CN.md) |
 
-两者均为独立模块，在各自目录执行 `make run` 和 `make check`。完整示例列表见
-[示例索引](docs/design/docs/examples/index.zh.md)。
+两者均为独立模块，在各自目录执行 `make check`。Gin 使用 `make run` 启动；
+Coffee 需先按指南配置账户，再执行 `make run ARGS='-config cafe.local.yml'`。
+完整示例列表见[示例索引](docs/design/docs/examples/index.zh.md)。
 
 ## 容器能力
 

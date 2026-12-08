@@ -24,14 +24,15 @@ import (
 	iocc00980548b "github.com/longxi-go/gosr/pkg/event"
 	gs "github.com/longxi-go/gosr/pkg/ioc"
 	router "github.com/longxi-go/ioc/adaptors/gin/pkg/router"
+	iocc1972df22f "github.com/longxi-go/ioc/examples/coffee/internal/aspect"
 	iocf68d6f9523 "github.com/longxi-go/ioc/examples/coffee/internal/configuration"
-	ioc2f4f3bf335 "github.com/longxi-go/ioc/examples/coffee/internal/controller"
 	pkg0 "github.com/longxi-go/ioc/examples/coffee/internal/controller"
 	iocbadb8b3481 "github.com/longxi-go/ioc/examples/coffee/internal/infrastructure"
 	ioce4254e7977 "github.com/longxi-go/ioc/examples/coffee/internal/model"
 	iocaf03bf7c58 "github.com/longxi-go/ioc/examples/coffee/internal/observation"
 	iocb99ab14205 "github.com/longxi-go/ioc/examples/coffee/internal/repository"
-	ioc203bebeba9 "github.com/longxi-go/ioc/examples/coffee/internal/service"
+	ioc812b43d4b8 "github.com/longxi-go/ioc/examples/coffee/internal/security"
+	_ "github.com/longxi-go/ioc/examples/coffee/internal/service"
 	ioc820c27f345 "github.com/longxi-go/ioc/examples/coffee/internal/view"
 	bean "github.com/longxi-go/ioc/pkg/bean"
 	catalog "github.com/longxi-go/ioc/pkg/catalog"
@@ -50,10 +51,14 @@ func IOCGinRoutes() []router.Route {
 }
 
 func init() {
+	// Install the selected definition closure; no Bean is created during package init.
 	catalog.Default().Install(bean.Plan{
 		ID:      "github.com/longxi-go/ioc/examples/coffee/cmd/coffee",
 		Proxies: []bean.ProxyOverride{},
 		DefinitionIDs: []string{
+			"github.com/longxi-go/ioc/examples/coffee/internal/aspect.Authorization",
+			"github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication",
+			"github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog",
 			"github.com/longxi-go/ioc/examples/coffee/internal/configuration.NewSettings",
 			"github.com/longxi-go/ioc/examples/coffee/internal/controller.API",
 			"github.com/longxi-go/ioc/examples/coffee/internal/controller.Pages",
@@ -68,10 +73,12 @@ func init() {
 			"github.com/longxi-go/ioc/examples/coffee/internal/observation.NewVerboseSink",
 			"github.com/longxi-go/ioc/examples/coffee/internal/observation.ReceiptListener",
 			"github.com/longxi-go/ioc/examples/coffee/internal/repository.NewSQLite",
+			"github.com/longxi-go/ioc/examples/coffee/internal/security.NewVerifier",
 			"github.com/longxi-go/ioc/examples/coffee/internal/service.New",
 			"github.com/longxi-go/ioc/examples/coffee/internal/view.New",
 		},
 		Query: func(ctx context.Context, factory gs.BeanFactory, target any, names []string, collection bool) error {
+			// 1. Validate the optional name before dispatching a typed query.
 			if len(names) > 1 {
 				return &gs.Error{
 					Code:    gs.InvalidSelector,
@@ -82,16 +89,21 @@ func init() {
 			if len(names) == 1 {
 				selector.Name = names[0]
 			}
+			// 2. A collection target selects AssignAll; a scalar target selects
+			// Assign. Only contracts accessible to this entry have generated cases.
 			if collection {
 				switch out := target.(type) {
+				case *[]*iocc1972df22f.Authentication:
+					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/aspect.Authentication"
+					return bean.AssignAll(ctx, factory, out, selector)
+				case *[]*iocc1972df22f.Authorization:
+					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/aspect.Authorization"
+					return bean.AssignAll(ctx, factory, out, selector)
+				case *[]*iocc1972df22f.RequestLog:
+					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog"
+					return bean.AssignAll(ctx, factory, out, selector)
 				case *[]*iocf68d6f9523.Settings:
 					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/configuration.Settings"
-					return bean.AssignAll(ctx, factory, out, selector)
-				case *[]*ioc2f4f3bf335.API:
-					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/controller.API"
-					return bean.AssignAll(ctx, factory, out, selector)
-				case *[]*ioc2f4f3bf335.Pages:
-					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/controller.Pages"
 					return bean.AssignAll(ctx, factory, out, selector)
 				case *[]*iocbadb8b3481.Database:
 					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/infrastructure.Database"
@@ -111,9 +123,6 @@ func init() {
 				case *[]*iocb99ab14205.SQLite:
 					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/repository.SQLite"
 					return bean.AssignAll(ctx, factory, out, selector)
-				case *[]*ioc203bebeba9.Service:
-					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/service.Service"
-					return bean.AssignAll(ctx, factory, out, selector)
 				case *[]*ioc820c27f345.Renderer:
 					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/view.Renderer"
 					return bean.AssignAll(ctx, factory, out, selector)
@@ -126,6 +135,9 @@ func init() {
 				case *[]iocc00980548b.Publisher:
 					selector.Contract = "github.com/longxi-go/gosr/pkg/event.Publisher"
 					return bean.AssignAll(ctx, factory, out, selector)
+				case *[]ioce4254e7977.Orders:
+					selector.Contract = "github.com/longxi-go/ioc/examples/coffee/internal/model.Orders"
+					return bean.AssignAll(ctx, factory, out, selector)
 				case *[]ioce4254e7977.Repository:
 					selector.Contract = "github.com/longxi-go/ioc/examples/coffee/internal/model.Repository"
 					return bean.AssignAll(ctx, factory, out, selector)
@@ -135,19 +147,25 @@ func init() {
 				case *[]iocaf03bf7c58.ReceiptPrinter:
 					selector.Contract = "github.com/longxi-go/ioc/examples/coffee/internal/observation.ReceiptPrinter"
 					return bean.AssignAll(ctx, factory, out, selector)
+				case *[]ioc812b43d4b8.Verifier:
+					selector.Contract = "github.com/longxi-go/ioc/examples/coffee/internal/security.Verifier"
+					return bean.AssignAll(ctx, factory, out, selector)
 				default:
 					_ = out
 				}
 			} else {
 				switch out := target.(type) {
+				case **iocc1972df22f.Authentication:
+					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/aspect.Authentication"
+					return bean.Assign(ctx, factory, out, selector)
+				case **iocc1972df22f.Authorization:
+					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/aspect.Authorization"
+					return bean.Assign(ctx, factory, out, selector)
+				case **iocc1972df22f.RequestLog:
+					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog"
+					return bean.Assign(ctx, factory, out, selector)
 				case **iocf68d6f9523.Settings:
 					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/configuration.Settings"
-					return bean.Assign(ctx, factory, out, selector)
-				case **ioc2f4f3bf335.API:
-					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/controller.API"
-					return bean.Assign(ctx, factory, out, selector)
-				case **ioc2f4f3bf335.Pages:
-					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/controller.Pages"
 					return bean.Assign(ctx, factory, out, selector)
 				case **iocbadb8b3481.Database:
 					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/infrastructure.Database"
@@ -167,9 +185,6 @@ func init() {
 				case **iocb99ab14205.SQLite:
 					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/repository.SQLite"
 					return bean.Assign(ctx, factory, out, selector)
-				case **ioc203bebeba9.Service:
-					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/service.Service"
-					return bean.Assign(ctx, factory, out, selector)
 				case **ioc820c27f345.Renderer:
 					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/view.Renderer"
 					return bean.Assign(ctx, factory, out, selector)
@@ -182,6 +197,9 @@ func init() {
 				case *iocc00980548b.Publisher:
 					selector.Contract = "github.com/longxi-go/gosr/pkg/event.Publisher"
 					return bean.Assign(ctx, factory, out, selector)
+				case *ioce4254e7977.Orders:
+					selector.Contract = "github.com/longxi-go/ioc/examples/coffee/internal/model.Orders"
+					return bean.Assign(ctx, factory, out, selector)
 				case *ioce4254e7977.Repository:
 					selector.Contract = "github.com/longxi-go/ioc/examples/coffee/internal/model.Repository"
 					return bean.Assign(ctx, factory, out, selector)
@@ -190,6 +208,9 @@ func init() {
 					return bean.Assign(ctx, factory, out, selector)
 				case *iocaf03bf7c58.ReceiptPrinter:
 					selector.Contract = "github.com/longxi-go/ioc/examples/coffee/internal/observation.ReceiptPrinter"
+					return bean.Assign(ctx, factory, out, selector)
+				case *ioc812b43d4b8.Verifier:
+					selector.Contract = "github.com/longxi-go/ioc/examples/coffee/internal/security.Verifier"
 					return bean.Assign(ctx, factory, out, selector)
 				default:
 					_ = out

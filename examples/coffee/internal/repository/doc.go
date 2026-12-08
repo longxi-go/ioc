@@ -12,5 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package repository persists orders through bound SQL and versioned SQLite transactions.
+// Package repository persists orders through bound SQL and versioned SQLite
+// transactions. The infrastructure-owned pool opens immediate transactions so
+// version/state checks and writes share one lock boundary. A list count and its
+// rows share one transaction snapshot. Returned orders are detached values with
+// UTC millisecond timestamps; this package neither publishes events nor maps
+// failures to HTTP responses, and never closes the borrowed connection pool.
 package repository

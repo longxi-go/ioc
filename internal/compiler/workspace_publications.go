@@ -28,6 +28,8 @@ import (
 // workspace applications. A workspace selection is source availability, whereas
 // an import or requirement establishes the current application's dependency.
 func requiredModules(g *generation, selected []module) (map[string]bool, error) {
+	// 1. Follow explicit module requirements, including cold dependencies that
+	// do not appear in the selected Go import graph. The visited set bounds cycles.
 	available := map[string]module{}
 	for _, mod := range selected {
 		available[mod.Path] = mod
@@ -71,6 +73,8 @@ func requiredModules(g *generation, selected []module) (map[string]bool, error) 
 	if err := include(g.module.Path); err != nil {
 		return nil, err
 	}
+	// 2. Add actual package imports so workspace replacements without a direct
+	// require still count as application dependencies; ignore unrelated mains.
 	seen := map[*types.Package]bool{}
 	var imports func(*types.Package) error
 	imports = func(pkg *types.Package) error {

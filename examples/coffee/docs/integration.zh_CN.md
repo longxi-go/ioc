@@ -1,79 +1,62 @@
-# 使用 IoC 和 Nemo 开发 Gin 应用
-
-[English](integration.md) | [简体中文](integration.zh_CN.md) · [咖啡厅 MVC](../README.zh_CN.md)
-
 <!-- --8<-- [start:coffee-manual] -->
+## Coffee MVC 与 AOP 集成
 
-Coffee 将 HTTP、业务操作和持久化分为独立包。IoC 根据生成的定义构建应用依赖图，
-Nemo 加载属性并生成类型化绑定代码，Gin 负责路由和中间件执行。
+Coffee 是 `examples/coffee` 下的可执行 MVC 应用。它组合 Nemo 启动绑定、IoC
+生成的对象图和 AOP 代理、Gin 原生入口适配器以及 SQLite Repository。现有订单
+状态机和提交后事件仍是业务核心；鉴权、授权和访问日志包围该核心。
 
 ```mermaid
 flowchart TD
-    Config[Settings 与 Nemo 注解] --> NemoCLI[nemoctl generate]
-    NemoCLI --> Binding[zz_nemo.gen.go]
-    Beans[工厂、组件与监听声明] --> IoCCLI[ginctl generate]
-    Binding --> IoCCLI
-    IoCCLI --> Adapters[包适配器与入口计划]
-    Adapters --> Build[go build]
-    Build --> Bootstrap["NewApplicationContext：Environment 快照"]
-    Bootstrap --> Start["Start：条件、依赖图校验与初始化"]
-    Start --> Routes[router.Register 注册活动路由]
-    Routes --> HTTP[提供 HTTP 服务]
+    Y[application.yml 或 -config] --> N[Nemo Environment]
+    N --> B[生成的 Settings.BindProperties]
+    B --> V[Verifier 与角色策略]
+    V --> E[生成的 Gin 原生入口]
+    E --> AL[请求日志与 Basic 鉴权切面]
+    AL --> C[Controller]
+    C --> P[暴露的 Orders 接口代理]
+    P --> AZ[权限与状态转移授权]
+    AZ --> S[订单 Service]
+    S --> T[SQLite 事务]
+    T --> EV[提交后 OrderChanged]
+    EV --> AU[审计与可选取餐单]
 ```
 
-## 包职责
+IoC 在计算条件 Bean 前准备 Nemo Environment。构造阶段，生成的 Settings
+绑定器读取启动快照，之后依赖方才使用配置；Verifier 在路由对外开放前校验账户。
+生成的原生入口从 Gosr `web.Exchange` 获取请求上下文；切面不依赖 Gin 私有类型。
+Controller 调用暴露的 `model.Orders` 接口，IoC 提供生成的代理，因此 HTTP
+调用和通过该接口发起的直接调用都会经过 Service 授权。直接构造
+`*service.Service` 会绕过代理切面；应用应通过 IoC 解析 `model.Orders`，使用
+受管理的业务边界。
 
-| 包 | 职责 | 由 IoC 提供的依赖 |
-| --- | --- | --- |
-| `configuration` | 绑定和校验启动配置 | Gosr Environment |
-| `infrastructure` | 数据库连接池、迁移前置条件、请求元数据 | Settings、操作 Context |
-| `repository` | SQL 及原子版本、状态校验 | 受管 Database |
-| `service` | 订单操作与提交后事件发布 | Repository、事件 Publisher、请求 Provider、Logger |
-| `controller` | JSON/表单解析、状态码与路由注解 | Service；HTML 使用的 Renderer |
-| `view` | 内嵌 HTML 模板和 CSS | 无业务 Service 依赖 |
-| `observation` | 审计和可选取餐单订阅 | 按条件选择的 sink/printer、Logger |
-| `application` | 启动依赖图、将 Controller 接入 Gin、管理关闭流程 | ApplicationContext |
-| `cmd/coffee` | 命令行参数、进程信号、生成的入口计划 | 应用启动逻辑 |
+## 结构化安全配置与启动
 
-Repository 接口由领域模型包定义，Service 依赖该接口，SQLite 实现接口。
-Controller 共用订单 Service。容器查找集中在应用装配处，业务方法通过构造或注入
-获得依赖。
+使用 `examples/coffee/go.mod` 声明的 Go 版本。Coffee 是嵌套模块，应从
+`examples/coffee` 执行命令；仓库根目录的 `go test ./...` 不会进入该模块。需要
+本地生态源码时可向 Make 传入 `WORKSPACE`。默认情况下 Make 设置 `GOWORK=off`
+和 `GOTOOLCHAIN=local`，按模块依赖选择生成器版本，不要求相邻仓库或 `replace`：
 
-## 1. 声明并绑定配置
-
-[Settings][coffee-examples-coffee-internal-configuration-settings-go] 使用 `cafe` 作为属性前缀：
-
-```go
-// +at:props:ConfigurationProperties:prefix=cafe
-type Settings struct {
-	Server   Server
-	Database Database
-	Features Features
-}
-
-type Server struct {
-	Address string `default:"127.0.0.1:8082"`
-}
-
-type Database struct {
-	Path string `default:"coffee.db"`
-}
-
-type Features struct {
-	Receipt Receipt
-}
-
-type Receipt struct {
-	Enabled bool `default:"false"`
-}
+```sh
+cd examples/coffee
+make setup
+make generate
 ```
 
-字段层级将 `Settings.Server.Address` 映射为 `cafe.server.address`，将
-`Settings.Features.Receipt.Enabled` 映射为 `cafe.features.receipt.enabled`。
-注解指定绑定前缀，`default` 标签在属性缺失时提供绑定默认值；标签不会向
-Environment 写入属性，也不参与 Bean 条件求值。
+通过 stdin 生成哈希。下面的 Bash 命令避免明文进入 shell 历史或进程参数：
 
-[application.yml][coffee-examples-coffee-application-yml] 提供文件属性：
+```sh
+read -r -s -p 'Password: ' coffee_password
+printf '\n'
+printf '%s' "$coffee_password" | GOWORK=off go run ./cmd/passwordhash
+unset coffee_password
+```
+
+`cmd/passwordhash` 只读取一行非空输入，最多接受 72 字节（bcrypt 输入上限），
+stdout 只输出哈希，不输出用户名、密码、配置或诊断。应从可信终端或秘密管理
+工具读取输入，不要把明文作为命令行参数；哈希本身也应放在私有配置中。
+
+把生成的哈希放入私有结构化 YAML，替换下面所有不可用的占位符。示例没有内置
+用户，也没有默认凭证：
 
 ```yaml
 cafe:
@@ -81,312 +64,358 @@ cafe:
     address: 127.0.0.1:8082
   database:
     path: coffee.db
+  security:
+    users:
+      - name: alice
+        password-hash: 'PASTE_BCRYPT_HASH_FOR_THIS_ACCOUNT'
+        roles: [cashier]
+      - name: barista-1
+        password-hash: 'PASTE_ANOTHER_BCRYPT_HASH'
+        roles: [barista]
+      - name: manager-1
+        password-hash: 'PASTE_ANOTHER_BCRYPT_HASH'
+        roles: [manager]
   features:
     receipt:
       enabled: false
 ```
 
-[NewSettings][coffee-examples-coffee-internal-configuration-settings-go] 接收已准备的 Gosr Environment，
-调用生成的绑定契约：
+`cafe.security.users` 是记录列表。每条记录需要唯一 `name`、合法 bcrypt
+`password-hash` 和一个或多个已知角色。启动会拒绝空账户列表、重复用户名、
+格式错误的哈希和未知角色。Verifier 复制哈希并将角色解析为不可变 Principal；
+之后修改绑定的 Settings 不会改变运行中的策略。
 
-```go
-// NewSettings uses the same prepared Environment that selects conditional Beans.
-// +at:ioc:Bean
-func NewSettings(env gosrenv.Environment) (*Settings, error) {
-	settings, err := binding.Bind[Settings](env, "")
-	if err != nil {
-		return nil, err
-	}
-	if err = settings.Validate(); err != nil {
-		return nil, err
-	}
-	return &settings, nil
-}
-```
-
-`binding.Bind[Settings](env, "")` 的空前缀使用生成的 `PropertyPrefix()`，即
-`cafe`。Nemo 在 [zz_nemo.gen.go][coffee-examples-coffee-internal-configuration-zz-nemo-gen-go] 中生成
-`PropertyPrefix` 和 `BindProperties`。绑定完成后，`Validate` 检查监听地址和
-数据库路径；任一步失败均中止启动。Settings 只构造一次，作为只读配置使用。
-
-IoC 在 Bean 条件求值和实例构造之前准备内置 Nemo Environment。默认相对于进程
-工作目录查找可选的 `application.yml`。本应用将显式传入的 `-db`、`-address`
-通过 `WithProperties` 写入最高优先级属性源；进程变量优先于发现的配置文件。
-例如 `CAFE_FEATURES_RECEIPT_ENABLED=true` 可覆盖文件中的取餐单开关。
-CLI 将 `-profile dev` 经 `WithEnvironmentOptions` 和 Nemo 的 `WithProfiles`
-传入 Environment 准备过程。实现见 [main.go][coffee-examples-coffee-cmd-coffee-main-go]。
-
-条件使用创建 ApplicationContext 时捕获的 Environment 快照。刷新 Environment
-不会重新选择 Bean、重新绑定当前 Settings 实例或重建数据库连接池。配置刷新需要
-应用明确规定更新策略，配置注解本身不提供此行为。
-
-## 2. 在依赖所属声明处注册 Bean
-
-[NewSQLite][coffee-examples-coffee-internal-repository-sqlite-go] 注册具体实现并暴露领域契约：
-
-```go
-// NewSQLite requires schema readiness without storing the prerequisite object.
-// +at:ioc:Bean
-// +at:ioc:Expose=model.Repository
-// +at:ioc:DependsOn=databaseMigration
-func NewSQLite(database *infrastructure.Database) *SQLite {
-	return &SQLite{
-		database: database,
-	}
-}
-```
-
-`+at:ioc:Expose=model.Repository` 使依赖图可以通过 `model.Repository` 解析此 Bean。
-生成代码校验 Go 类型可赋值关系并执行类型化构造。`+at:ioc:DependsOn=databaseMigration`
-要求迁移 Bean 初始化完成后再调用仓储工厂，为初始化增加前置条件，无需在构造函数
-中传入不使用的迁移实例。
-
-数据库工厂只创建资源所有者。`Database.Init` 打开连接池，`Migration.Init` 创建
-表结构，`Database.Destroy` 在关闭或启动失败时释放连接池。这些钩子按方法签名
-识别，无需额外生命周期注解。实现见 [database.go][coffee-examples-coffee-internal-infrastructure-database-go]
-和 [migration.go][coffee-examples-coffee-internal-infrastructure-migration-go]。
-
-[Service 工厂][coffee-examples-coffee-internal-service-service-go] 声明业务操作所需的依赖：
-
-```go
-// New uses ordinary constructor injection; business methods never locate Beans.
-// +at:ioc:Bean:name=orderService,aliases={orders}
-func New(
-	repository model.Repository,
-	publisher event.Publisher,
-	operation gs.Provider[*model.Operation],
-	logger *slog.Logger,
-) *Service {
-	return &Service{
-		repository: repository,
-		publisher:  publisher,
-		operation:  operation,
-		logger:     logger,
-	}
-}
-```
-
-构造参数默认按类型解析；需要名称或限定符选择时使用参数注解。
-`name=orderService,aliases={orders}` 为同一个 Bean 定义两个查找名称，不增加实例。
-`*slog.Logger` 使用主候选应用 Logger。审计工厂通过名称 `auditLogger` 或限定符
-`audit` 选择审计日志，见 [logging.go][coffee-examples-coffee-internal-observation-logging-go] 和
-[audit.go][coffee-examples-coffee-internal-observation-audit-go]。
-
-[API][coffee-examples-coffee-internal-controller-api-go] 采用字段注入：
-
-```go
-
-// API adapts JSON requests to the same use cases used by HTML forms.
-// +at:http:Controller
-// +at:http:Request:path=/api
-type API struct {
-	// +at:ioc:Inject:name=orders
-	orders *service.Service
-}
-```
-
-生成适配器与组件位于同一个包，因此可以注入私有字段。`name=orders` 按 Service
-别名选择依赖。[Pages][coffee-examples-coffee-internal-controller-pages-go] 按类型注入同一个 Service，
-并注入 Renderer；两种 Controller 调用相同的业务操作。根据对象的构造需求选择
-组件声明或工厂声明，避免同时用两种方式重复注册同一对象。
-
-## 3. 先生成配置绑定，再生成应用装配代码
-
-在 `examples/coffee` 下执行：
+CLI 的 `-config` 使用 Nemo YAML 解码器挂载必需的文件 Provider，然后创建
+ApplicationContext；显式文件不存在或格式错误会导致启动失败。不传时保留可选
+`application.yml` 发现。`cafe.security.users` 必须是结构化列表，不能用
+`cafe.security.users.0.name` 一类数字路径拼接。仓库 YAML 没有账户，默认 Verifier
+需要先提供私有配置。
 
 ```sh
-make format
-make generate
-make check
-make build
+make run ARGS='-config /absolute/path/cafe.yml -db /tmp/coffee.db -address 127.0.0.1:8082'
 ```
 
-[Makefile][coffee-examples-coffee-makefile] 从当前模块选定的依赖读取编译器版本，并按依赖顺序生成：
+地址/数据库 flag 进入显式属性源；`-profile dev` 选择详细事件审计。优先级从高
+到低是显式 CLI 属性、`-config` Provider、进程变量、自动发现的文件。
+显式文件尚未提供取餐单属性时，`CAFE_FEATURES_RECEIPT_ENABLED=true` 可启用它。
+绑定标签默认值不会插入 Environment，也不能独立使属性条件成立。条件、Settings
+和 Verifier 账户使用启动快照；刷新不会重新选择 Bean、重新绑定账户或重开存储。
 
-```text
-nemoctl generate --roots ./internal/configuration
-ginctl generate --entry ./cmd/coffee --roots ./internal/...
-```
+Basic 鉴权在部署时必须使用 TLS。上面的 loopback HTTP 仅适合本地开发，不要在
+共享或生产明文连接上传输密码。Verifier 不包含会话存储、JWT 签发、OAuth、
+注册或密码找回流程。替换为自定义 `security.Verifier` Bean 不需要改变
+Controller 或 `model.Orders` 接口。默认 Bean 使用
+`ConditionalOnMissingBean:type=Verifier`；替代实现负责自己的配置校验，不必提供
+无用的本地 bcrypt 账户。Verifier 是共享单例：须支持并发、遵守取消语义，nil 错误
+必须携带经过验证的非零 Principal，并且不能保存或记录密码。
 
-IoC 进行类型分析前，需要已有 Nemo 生成的方法。IoC 将包适配器写入声明所在包，
-将应用组合计划写入 [cmd/coffee/zz_ioc.gen.go][coffee-examples-coffee-cmd-coffee-zz-ioc-gen-go]。入口
-导入参与装配的包，生成的 `init` 只提交定义，不打开数据库或构造应用实例。
-运行期无需手写模块列表。新增应用包必须包含在生成根路径中；修改声明、依赖类型
-或注解后重新生成。
-
-生成的 `.go` 文件与源码一同保留。`make check-generated` 比较生成结果，不写入
-文件。生成文件由编译器管理，修改应落在注解或声明处，再重新生成适配器。
-
-## 4. 将受管 Controller 接入 Gin
-
-[application.Start][coffee-examples-coffee-internal-application-application-go] 完成应用装配：
-
-1. 使用 CLI 选项创建 ApplicationContext，加载 Environment 并捕获其快照，同时保存
-   生成的定义。
-2. 调用 `Start(ctx)` 求值条件、绑定并校验活动依赖图，再初始化 Settings、Database、
-   迁移、Service 和 Controller 等非延迟 Bean。
-3. 通过类型化 `GetBean[T]` 获取 Settings 和 Logger。
-4. 创建 `gin.New()`，依次安装 Recovery 和 RequestScope，再调用适配器的
-   `router.Register`，最后以 `http.CrossOriginProtection` 包装路由。
-
-Controller 上的 `+at:http:Request:path=/api` 定义公共前缀，方法注解声明相对路径：
+返回接口的自定义 Verifier 工厂也需要显式退出代理。宽泛注解切点对返回不透明
+接口的工厂采取保守检查，即使实现只属于凭证基础设施。下面是装配片段，假设
+应用已经提供实现 `security.Verifier` 的 `companyVerifier`；它不是内置身份提供方：
 
 ```go
-
-// +at:http:Get=/orders/:id
-func (a *API) get(ctx *gin.Context) {
-	id, err := positive(ctx.Param(idParameter))
-	if err != nil {
-		apiError(ctx, err)
-		return
-	}
-	order, err := a.orders.Get(ctx.Request.Context(), id)
-	if err != nil {
-		apiError(ctx, err)
-		return
-	}
-	ctx.JSON(http.StatusOK, order)
-}
-```
-
-该声明注册 `GET /api/orders/:id`。生成器在 Controller 包内写入类型化桥接代码，
-私有方法无需导出。`Pages` 使用相同机制声明 HTML 端点。两种 Controller 均由
-`+at:http:Controller` 注册，无需另加 `+at:ioc:Component`。
-
-`cmd/coffee` 将生成的 `IOCGinRoutes()` 传给 `application.Run`，装配层在容器
-启动后注册活动路由。条件排除的 Controller 不发布路由；活动映射冲突时启动失败。
-作用域和 HTTP 服务的所有权仍由应用管理，不在 `init` 中打开资源或启动监听。
-
-`application.Run` 在装配成功后创建 HTTP 服务。关闭时先停止接收请求，等待活动
-HTTP 请求完成，再关闭依赖图。排空等待上限为五秒；超时后关闭 HTTP 连接并返回
-关闭错误，容器清理另有等待期限。清理 Context 不继承进程取消状态。监听器遇到
-不可恢复的 Accept 错误时也执行相同排空流程；启动失败路径关闭已归容器管理的资源。
-
-## 5. 在 HTTP 操作内解析请求依赖
-
-单例 Service 持有 `gs.Provider[*model.Operation]`，不持有 Operation 实例。
-[NewOperation][coffee-examples-coffee-internal-infrastructure-request-go] 声明请求作用域：
-
-```go
-// NewOperation is cached once per explicitly opened HTTP request scope.
 // +at:ioc:Bean
-// +at:ioc:Scope=request
-func NewOperation(ctx context.Context) (*model.Operation, error) {
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
-	id, _ := ctx.Value(operationKey{}).(string)
-	if id == "" {
-		return nil, errors.New(missingOperationMessage)
-	}
-	return &model.Operation{
-		ID: id,
-	}, nil
+// +at:aop:Proxy:enabled=false
+func NewCompanyVerifier() security.Verifier {
+    return &companyVerifier{}
 }
 ```
 
-[RequestScope][coffee-examples-coffee-internal-application-scope-go] 生成关联 ID，放入派生的标准
-Context，再由适配器的 `scope.Middleware` 调用
-`OpenScope(parent, gs.Request)`，将派生 Context 写入请求后执行处理器。
-Controller 将 `ctx.Request.Context()` 传给 Service，Provider 据此解析当前请求的
-Operation；改用后台 Context 会丢失作用域能力。
+应在该实现的构造函数中配置并校验其提供方。它负责建立身份，不参加 Orders
+业务 Advice 链；`ConditionalOnMissingBean` 会排除默认 Verifier。
 
-正常返回、中止和 panic 栈展开均通过 defer 关闭作用域。清理 Context 使用
-`context.WithoutCancel` 并附加超时，避免客户端取消同时中断清理等待。
-Recovery 需位于 RequestScope 外层，使栈展开先清理作用域，再写入恢复响应。
-Bean 不保存 `*gin.Context` 或操作 Context。请求资源归作用域所有，Controller
-和 Service 仍为单例。
+## 角色、权限与 HTTP 失败
 
-## 6. 选择可选集成并订阅事件
+应用定义三个封闭角色：
 
-取餐单工厂使用属性条件：
+| 角色 | 权限 |
+| --- | --- |
+| `cashier` | 读取、新建、编辑和取消订单 |
+| `barista` | 开始制作、标记完成、完成取餐并读取订单 |
+| `manager` | 所有操作，包括删除已取消订单 |
+
+经验证的 `security.Principal` 只包含 actor ID 和不可变角色位。客户端提交的
+角色或 actor 请求头不会被信任。鉴权从请求上下文派生新 Context；即使没有 HTTP
+Exchange，Service 授权也要求存在 Principal。成功执行变更还需要应用所有的 Request
+作用域和关联元数据，供 Service 的 Provider 使用；Background Context 不会提供它们。
+
+订单页面和订单 API 需要 Basic 鉴权。菜单与静态资源公开：
+
+- `GET /api/menu` 公开，返回服务端确定的价格。
+- `GET /assets/style.css` 公开。
+- `/`、`/orders/new`、`/orders/:id` 及全部 `/api/orders` 操作受保护。
+
+缺失、格式错误或无效的 Basic 凭证返回 `401 Unauthorized`，并附带
+`WWW-Authenticate: Basic realm="coffee", charset="UTF-8"`。已有身份但没有
+所需权限返回 `403 Forbidden`。鉴权发生在受保护 Controller 解析请求体之前，
+因此即使请求体错误，缺失凭证仍先得到 401。Service 授权发生在 Repository
+和事件发布之前；拒绝不会改变数据库、版本或业务事件计数。
+
+生成的边界沿用现有 API/HTML 错误策略：非法输入 400，订单不存在 404，状态或
+版本冲突 409，不支持的内容类型 415，取消或超时 503，意外错误 500。API 错误
+使用 JSON，页面错误使用经过转义的内嵌错误模板。错误体只含有限的公开消息，
+不暴露 SQL、文件系统、密码或 Verifier 详情。
+
+## 请求示例
+
+生成测试哈希，写入 YAML，再启动应用：
+
+```sh
+make run ARGS='-config /absolute/path/cafe.yml'
+```
+
+浏览器会显示 Basic 鉴权对话框。REST 客户端使用同一协议，`curl --user alice`
+会提示输入密码，避免凭证进入命令行；不要把凭证放进 URL 或日志：
+
+```sh
+curl http://127.0.0.1:8082/api/menu
+curl --user alice -i \
+  -H 'Content-Type: application/json' \
+  -d '{"customer":"Ada","coffee":"latte","quantity":2}' \
+  http://127.0.0.1:8082/api/orders
+curl --user alice \
+  http://127.0.0.1:8082/api/orders
+```
+
+创建响应提供订单 ID 和版本号，后续编辑或状态转移必须提交当前版本。cashier
+可以编辑和取消，barista 可以开始、完成制作和取餐，manager 还可以删除已取消
+订单。模型仍会校验状态机和乐观版本，因此角色权限不会让非法转移变合法。
+
+## 注解与生成执行
+
+应用自有的 `internal/policy` 包定义方法元数据：
 
 ```go
-// NewConsolePrinter is eligible only when the receipt feature is enabled.
-// +at:ioc:Bean
-// +at:ioc:ConditionalOnProperty:prefix=cafe.features.receipt,name={enabled},havingValue=true
-func NewConsolePrinter(logger *slog.Logger) ReceiptPrinter {
-	return &ConsolePrinter{
-		logger: logger,
-	}
+// +at:annotation:Definition
+// +at:annotation:Target={method}
+type Authenticated struct{}
+
+// +at:annotation:Definition
+// +at:annotation:Target={method}
+type RequestLogged struct{}
+
+// +at:annotation:Definition
+// +at:annotation:Target={method}
+type RequiresPermission struct {
+    // +at:annotation:Attribute:name=value
+    Value string
 }
 ```
 
-监听器的 Bean 条件与方法订阅分别声明：
+每个使用注解别名的文件都在 `package` 前声明它：
 
 ```go
-// ReceiptListener is eligible only when a ReceiptPrinter can satisfy its dependency.
-// +at:ioc:Component
-// +at:ioc:ConditionalOnBean:type=ReceiptPrinter
-type ReceiptListener struct {
-	// +at:ioc:Inject
-	printer ReceiptPrinter
-}
+// +annotation:import:alias=policy,path="github.com/longxi-go/ioc/examples/coffee/internal/policy"
+package controller
+```
 
-// onOrder prints creation events after the audit listener (order 100).
-// +at:ioc:Listen
-// +at:ioc:Order=200
-func (l *ReceiptListener) onOrder(ctx context.Context, fact model.OrderChanged) error {
-	if fact.Action != model.Created {
-		return nil
-	}
-	return l.printer.Print(ctx, fact.Order)
+这是文件局部的注解别名，独立于 Go import 别名。`atctl` 为定义生成规范身份与
+类型化读取器；普通方法注解把策略带入生成的入口/代理元数据：
+
+```go
+// +at:policy.RequestLogged
+// +at:policy.Authenticated
+// +at:http:Post=/orders
+func (a *API) create(ctx *gin.Context) { /* ... */ }
+```
+
+`model.Orders` 接口的方法携带权限属性：
+
+```go
+type Orders interface {
+    // +at:policy.RequiresPermission="orders:create"
+    Create(context.Context, Details) (Order, error)
+    // Other use cases retain their existing typed signatures.
 }
 ```
 
-`ConditionalOnProperty` 决定打印定义是否合格，`ConditionalOnBean` 在没有合格 ReceiptPrinter 时排除
-监听器。`+at:ioc:Listen` 只订阅 `onOrder`，方法顺序值为 200。
-[AuditListener][coffee-examples-coffee-internal-observation-audit-go] 在 Bean 上使用 `+at:ioc:Listener`，
-实现 `OnEvent` 和返回 100 的 `Order() int`。两种订阅形式都生成类型化调用；
-方法形式允许自定义方法名，并可在同一个 Bean 上处理多种事件，Bean 级形式约定
-使用 `OnEvent`。
+`RequiresPermission.Value` 对应注解的 `value` 属性，表示应用权限，不是针对
+请求参数求值的表达式。三个元数据类型都属于应用策略，不属于 Gosr 内置 Schema。
+别名解析和 Schema 校验见[注解参考][coffee-docs-design-docs-annotations-md]。
 
-| 启动设置 | AuditSink | ReceiptPrinter / ReceiptListener |
-| --- | --- | --- |
-| 默认 Profile、取餐单关闭 | ConciseSink 默认实现 | 排除 |
-| dev Profile、取餐单关闭 | VerboseSink | 排除 |
-| 默认 Profile、取餐单开启 | ConciseSink 默认实现 | 包含 |
-| dev Profile、取餐单开启 | VerboseSink | 包含 |
+`service.New` 声明 `+at:ioc:Bean:name=orderService,aliases={orders}` 和
+`+at:ioc:Expose=model.Orders`。API 用 `+at:ioc:Inject:name=orders` 注入
+`model.Orders`；`orderService` 与 `orders` 选择同一个受管理实例。公开用例边界
+只暴露接口。契约和 `model.TransitionFunc` 位于 `internal/model`：生成到 `service`
+的代理可能导入 `aspect`，切面若再为契约导入 `service` 就会形成 import cycle。
+两者因此都依赖独立的模型契约。
 
-`+at:ioc:Profile={dev}` 启用详细审计工厂，简明审计工厂通过
-`ConditionalOnMissingBean:type=AuditSink` 提供默认实现。`Primary` 在合格候选中解决单值
-依赖歧义，不决定条件是否成立。审计和打印工厂返回接口类型，使类型化装饰器可以
-替换实现而不影响消费者。
+| Advice | 切点 | Order | 继续执行 |
+| --- | --- | --- | --- |
+| `RequestLog.Log` | `@annotation(policy.RequestLogged)` | -300 | common `Proceed(ctx)` |
+| `Authentication.Authenticate` | `@annotation(policy.Authenticated)` | -200 | common `Proceed(derivedContext)` |
+| `Authorization.Authorize` | `@annotation(policy.RequiresPermission)` | -100 | common `Proceed(ctx)` |
+| `Authorization.Transition` | `execution(orders.Orders.Transition)` | -100 | typed `Next()(ctx, change)` |
 
-## 订单执行与扩展边界
+`authorization.go` 的 `orders` 注解别名指向 `internal/model`。Order 较小的 Advice
+先进入，因此 HTTP 操作归属包围鉴权，用例授权包围目标。`Authorize` 通过
+`point.Signature().Lookup[policy.RequiresPermission]()` 读取类型化属性，不使用反射。
+
+`Transition` 使用类型化 AOP 绑定，因为 `model.Change.To` 决定 prepare、ready、
+collect 或 cancel 权限；它不会解释无结构参数包。`RequestLogged` 记录生成的
+逻辑方法名。`Authenticated` 获取当前 Gosr `Exchange`、验证 Basic 凭证并在
+继续前附加 Principal。`RequiresPermission` 读取生成的注解元数据；缺少要求或
+Principal 时默认拒绝。授权切面在 Service 目标之前运行，因此拒绝不会写入
+SQLite，也不会发布 `OrderChanged`。
+
+HTTP 专属切面使用原生入口桥接：生成的 Gin 适配器把 Gin Handler 映射到 Gosr
+Exchange/Request 契约，并在 Around 链展开后应用错误策略。HTTP 请求所有权仍在
+Gin/应用边界。鉴权调用 `point.Proceed(security.WithPrincipal(ctx, principal))`，
+桥接把生效的 Context 传入 Controller 所使用的原生 Request。
+`ginrouter.RegisterWithOptions` 把 `controller.NewErrorPolicy(renderer)` 注册为
+边界策略；Around 链展开后，若响应尚未提交，它会把传播的错误写成 401/403。
+切面只依赖 Gosr `web.Exchange`、security 和 model 契约，不导入 Gin。
+
+返回不透明接口的基础设施工厂显式声明 `+at:aop:Proxy:enabled=false`：
+`NewVerifier`、`NewConciseSink`、`NewVerboseSink` 和 `NewConsolePrinter`。这些
+Verifier、审计和取餐适配器是普通 IoC Bean，不是业务 Service 代理。宽泛注解
+切点对未知实现采取保守检查；显式退出保留了这一职责边界。公开的业务边界是通过
+IoC 暴露和解析的 `model.Orders`。
+
+## 访问日志与事件
+
+两个层次共享一个由请求持有的归属记录。`RequestLog` 切面在鉴权之前记录选择出的
+操作，因此拒绝请求仍可见。外层 HTTP 完成中间件包围恢复、响应策略和请求作用域清理，最后记录
+一条包含实际状态的 `http.request`。它不从方法返回值推断状态：Controller 可以正常返回但写出 400，恢复的
+panic 或未匹配路由也会得到一条最终记录。
+
+访问记录只包含 HTTP 方法、匹配路由模式（未匹配时使用固定 `unmatched`）、最终
+状态、耗时、请求 ID、操作名、经验证的 actor ID（如有）和失败类别。它不包含
+`Authorization`、Cookie、密码、请求体、原始查询字符串或原始错误文本，因此能
+记录鉴权失败而不泄露凭证。中间件按 `AccessLog`、`Recovery`、`RequestScope`、
+浏览器跨源保护的顺序注册。恢复处理丢弃 panic 内容和请求转储；跨源拒绝也位于
+该边界之内，因此会得到最终 403 访问记录。
+
+Service 写操作只执行一次。`Create`、`Update`、`Transition` 和 `Delete` 在
+SQLite 事务提交后发布 `model.OrderChanged`。审计和可选取餐监听器是同步的提交后
+观察者。监听失败会记录日志，但不会回滚已提交订单。提交后的取消可能阻止监听
+投递，也不能撤销事务。默认事件审计记录动作、订单 ID 和关联 ID；`dev` Sink
+记录完整订单，包括客户信息。这些业务事件日志与有限字段的访问日志不同。审计
+投递顺序为 100，可选的新建取餐单为 200。
+
+Coffee 不会自动重试写入、重放事务或在提交前发布事件；可靠 outbox 不在本示例范围。独立的 `examples/aop`
+只为分类的示例失败演示显式重试，不代表 Coffee 写方法的行为。
 
 ```mermaid
 sequenceDiagram
-    participant Gin
-    participant Scope as 请求作用域
-    participant Service
-    participant Repo as SQLite Repository
-    participant Events as 事件 Publisher
-    Gin->>Scope: OpenScope 并传递 Context
-    Gin->>Service: Create / Update / Transition / Delete
-    Service->>Scope: Provider 解析 Operation
-    Service->>Repo: 带版本的操作
-    Repo-->>Service: 已提交订单
-    Service->>Events: 发布 OrderChanged
-    Events-->>Service: 投递结果
-    Service-->>Gin: 订单结果
-    Gin->>Scope: Close
+    participant Client as 客户端
+    participant HTTP as HTTP / 原生入口
+    participant Proxy as Orders / 角色
+    participant Store as Service / SQLite
+    participant Events as 事件
+    Client->>HTTP: 受保护请求
+    HTTP->>HTTP: 请求 ID 与操作归属
+    HTTP->>HTTP: 通过 Verifier 校验 Basic
+    alt 凭证缺失或无效
+        HTTP->>HTTP: 策略写出 401 与 challenge
+    else 已验证 Principal
+        HTTP->>Proxy: Controller 携带 Principal 调用
+        alt 权限拒绝
+            Proxy-->>HTTP: 目标前返回 403
+        else 权限允许
+            Proxy->>Store: 调用目标一次
+            Store->>Store: 校验版本、状态并提交
+            alt 变更拒绝
+                Store-->>HTTP: Controller 映射 400 / 404 / 409
+            else 已提交
+                Store->>Events: 发布 OrderChanged
+                Events-->>Store: 尽力投递
+                Store-->>HTTP: Controller 成功响应
+            end
+        end
+    end
+    HTTP->>HTTP: 必要时恢复并关闭 Request 作用域
+    HTTP->>HTTP: 记录一次实际最终状态
+    HTTP-->>Client: 最终响应
 ```
 
-Repository 在事务中校验版本和原状态，Service 在提交成功后发布 OrderChanged。
-监听失败记录订单及关联 ID，已提交的订单仍返回成功。事件同步发布并使用操作
-Context，因此提交成功后发生的取消可能阻止事件投递。SQLite 与事件分派器之间
-没有共享事务、重试队列或持久化投递保证。dev 审计记录包含客户姓名的完整订单
-快照，默认审计只记录动作、订单 ID 和关联 ID。
+## 既有 MVC 边界与检查
 
-新增用例时，扩展领域契约及其实现、增加 Service 操作，再接入 API 或页面路由。
-只有新增对象需要容器管理时才声明工厂或组件。替换持久化实现时提供另一个
-Repository，并使候选选择无歧义。增加可选行为时，单独声明依赖与激活条件，
-保持业务操作不依赖具体集成。支持的属性和非法组合见
-[注解参考][coffee-docs-design-docs-annotations-zh-md]。
+`internal/model` 负责状态转移、价格、版本和 Repository 契约；`internal/repository`
+负责 SQL 与立即 SQLite 事务；`internal/service` 负责用例和提交后发布；
+`internal/controller` 解析 JSON/表单并映射错误；`internal/view` 启动时解析经过
+转义的内嵌 HTML；`internal/infrastructure` 负责连接池、迁移和请求元数据；
+`internal/observation` 负责审计和取餐集成。业务方法不查找 Bean。
 
-当前应用使用固定菜单，每单一种咖啡，数据保存在本地 SQLite 文件。
-客户鉴权、支付、库存和可靠消息需要独立的应用能力。
+`Database.Init` 打开连接池，`Migration.Init` 创建表结构。Repository 工厂的
+`DependsOn=databaseMigration` 要求迁移初始化完成（包括 Init 回调），再构造
+Repository；这不同于仅注入迁移对象。启动失败会关闭已由应用取得所有权的资源。
+仓储返回脱离存储的订单快照，并在立即 SQLite 事务中校验状态和版本后写入。
+
+单例不保存请求 Context。`gs.Provider[*model.Operation]` 从调用所处的已打开
+Request 作用域解析实例。`RequestScope` 使用 `rand.Text` 生成服务端拥有的
+`X-Request-ID`，写入标准 Context 和响应头，再打开作用域。作用域中的 `Operation`
+只含该 ID，不含 `*gin.Context`。中间件负责每请求一次关闭；清理使用独立于请求
+取消、限时五秒的 Context。应用关闭先在五秒内排空 HTTP，再以单独的清理预算
+关闭对象图和数据库。
+
+选择规则保留可替换的集成点：
+
+| 声明 | 结果 |
+| --- | --- |
+| `applicationLogger`，别名 `defaultLogger`，Primary | 无限定 Logger 注入选择该 Bean |
+| `auditLogger`，限定符 `audit` | 审计注入显式选择审计通道 |
+| `NewVerboseSink`，Profile `dev` | 开发审计替代 missing-Bean 回退 |
+| `NewConciseSink`，`ConditionalOnMissingBean:type=AuditSink` | 没有符合条件的替代实现时提供审计 |
+| 取餐单属性为 `true` | 启用 Printer，`ConditionalOnBean:type=ReceiptPrinter` 随后接纳监听器 |
+| 取餐单属性缺失或为 `false` | 排除默认 Printer；没有自定义 Printer 时也排除监听器 |
+
+Primary 在名称、类型和限定符筛选后的候选中选择，不会覆盖显式限定符。替换集成
+时应在启动前提供契约 Bean，并让候选选择无歧义，保留并发与所有权要求。替代
+仓储实现 `model.Repository`，其他事件审计实现 `AuditSink`，其他取餐单目的地实现 `ReceiptPrinter`。
+
+## 独立 AOP 示例中的显式重试
+
+从 IoC 根模块执行，而不是从 Coffee 执行：
+
+```sh
+GOWORK=off go run ./examples/aop -scenario success
+GOWORK=off go run ./examples/aop -scenario denied
+GOWORK=off go run ./examples/aop -scenario retry
+```
+
+| 场景 | 目标调用数 | 观测退出数 | 结果 |
+| --- | --- | --- | --- |
+| `success`（默认） | 1 | 1 | `success` |
+| `denied` | 0 | 0 | `denied` |
+| `retry` | 3 | 3 | `success` |
+
+预期拒绝会作为结果打印，不是 CLI 失败。授权 Order -200 包围 -100 的类型化参数
+规范化、0 的显式 Replay/Retry 和 100 的 Observe。只有 retry 场景把模拟暂时故障
+归为可重试；普通调用只进入目标一次。Replay 重新进入内层观测和目标，并保留
+最后一次尝试的完整返回元组。Observe 位于 Retry 内部，因此逐次尝试计数；放在
+外部则观测整个操作。`aop.Observation` 没有 Proceed/Next 权限，返回 nil 退出回调
+仍允许下游执行。`Outcome` 的 `Returned` 状态也可能携带非 nil 错误。机制示例
+不代表可以重复执行 Coffee 写操作。
+
+## 生成与检查
+
+生成后运行嵌套模块检查：
+
+```sh
+make check-generated
+make check-format
+make test
+make race
+make lint
+make check
+```
+
+使用本地生态源码时显式传入 workspace：
+
+```sh
+make generate WORKSPACE=../../../go.work
+make check WORKSPACE=../../../go.work
+```
+
+`make generate` 先为 `internal/policy` 运行 `atctl`，再为
+`internal/configuration` 运行 `nemoctl`，最后为 `cmd/coffee` 和 `internal/...`
+运行 `ginctl`。这个顺序让注解 Schema 和 Settings 绑定器先就绪，随后生成 IoC
+构造、原生入口、代理和事件订阅。
+
+生成文件由编译器所有。修改注解、Settings 或 Bean 后重新生成，不要手改 `zz_*.gen.go`。
+IoC 生成的 `init` 只贡献定义，不会在包初始化阶段打开 SQLite、启动 HTTP 监听器或
+构造应用实例。
 
 <!-- --8<-- [end:coffee-manual] -->
 
@@ -407,4 +436,4 @@ Repository，并使候选选择无歧义。增加可选行为时，单独声明�
 [coffee-examples-coffee-internal-application-application-go]: ../internal/application/application.go
 [coffee-examples-coffee-internal-infrastructure-request-go]: ../internal/infrastructure/request.go
 [coffee-examples-coffee-internal-application-scope-go]: ../internal/application/scope.go
-[coffee-docs-design-docs-annotations-zh-md]: ../../../docs/design/docs/annotations.zh.md
+[coffee-docs-design-docs-annotations-md]: ../../../docs/design/docs/annotations.zh.md

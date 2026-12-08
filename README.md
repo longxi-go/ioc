@@ -65,10 +65,12 @@ Custom Schema owners can generate `annotation.Annotation` identity methods with
 | Example | Coverage | Guide |
 | --- | --- | --- |
 | [Gin integration](examples/gin/) | Generated HTTP routing, request Provider and scope cleanup | [Gin request scopes](examples/gin/README.md) |
-| [Coffee MVC](examples/coffee/) | Nemo binding, SQLite, HTML/REST, conditional Beans and events | [Coffee application integration](examples/coffee/docs/integration.md) |
+| [Coffee MVC](examples/coffee/) | Nemo binding, SQLite, HTML/REST, generated authentication and authorization, conditional Beans and events | [Coffee application integration](examples/coffee/docs/integration.md) |
 
-Both are independent modules. Run `make run` and `make check` in their respective
-directories. The [example index](docs/design/docs/examples/index.md) lists all applications.
+Both are independent modules; run `make check` in each directory. Gin runs with
+`make run`. Coffee requires the accounts described in its guide, then starts with
+`make run ARGS='-config cafe.local.yml'`. The
+[example index](docs/design/docs/examples/index.md) lists all applications.
 
 ## Container capabilities
 

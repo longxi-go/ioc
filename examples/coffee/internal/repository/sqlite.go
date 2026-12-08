@@ -50,6 +50,8 @@ type rowScanner interface {
 	Scan(...any) error
 }
 
+// scan maps both QueryRow and Rows into detached UTC millisecond snapshots.
+// Only an absent row becomes ErrNotFound; other driver/scan errors keep their cause.
 func scan(row rowScanner) (model.Order, error) {
 	var result model.Order
 	var created, updated int64
@@ -68,24 +70,33 @@ func scan(row rowScanner) (model.Order, error) {
 
 type transactionFunc func(*sql.Tx) (model.Order, error)
 
+// transact owns the transaction and exposes a result only after commit succeeds.
+// The pool DSN uses BEGIN IMMEDIATE, so callbacks can check and mutate under the
+// same writer reservation. Callbacks must not retain tx beyond this call.
 func (r *SQLite) transact(ctx context.Context, operation transactionFunc) (model.Order, error) {
+	// 1. Acquire the transaction before reading the version or workflow state.
 	tx, err := r.database.SQL().BeginTx(ctx, nil)
 	if err != nil {
 		return model.Order{}, err
 	}
+	// An early failure rolls back; after Commit, Rollback only reports ErrTxDone.
 	defer func() {
 		_ = tx.Rollback()
 	}()
+	// 2. Prepare the mutation result without publishing it outside the transaction.
 	result, err := operation(tx)
 	if err != nil {
 		return model.Order{}, err
 	}
+	// 3. Return the snapshot only after the database accepts the commit.
 	if err = tx.Commit(); err != nil {
 		return model.Order{}, err
 	}
 	return result, nil
 }
 
+// current distinguishes absence from stale version inside the caller-owned
+// immediate transaction; moving this read outside it would split the check/write boundary.
 func current(ctx context.Context, tx *sql.Tx, mutation model.Mutation) (model.Order, error) {
 	order, err := scan(tx.QueryRowContext(ctx, selectOrder, mutation.ID))
 	if err != nil {

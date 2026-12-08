@@ -25,12 +25,15 @@ const missingOperationMessage = "request metadata is missing"
 
 type operationKey struct{}
 
-// WithOperation attaches immutable metadata without retaining the HTTP framework Context.
+// WithOperation attaches a correlation ID without retaining an HTTP framework
+// context. ctx must be non-nil; the returned context preserves its cancellation.
 func WithOperation(ctx context.Context, id string) context.Context {
 	return context.WithValue(ctx, operationKey{}, id)
 }
 
-// NewOperation is cached once per explicitly opened HTTP request scope.
+// NewOperation is cached once per explicitly opened HTTP request scope. ctx must
+// be non-nil and contain a nonempty ID from WithOperation. Cancellation or missing
+// metadata fails construction instead of creating an uncorrelated operation.
 // +at:ioc:Bean
 // +at:ioc:Scope=request
 func NewOperation(ctx context.Context) (*model.Operation, error) {

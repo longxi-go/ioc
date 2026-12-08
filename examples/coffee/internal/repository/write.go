@@ -32,7 +32,10 @@ const (
 	deleteOrder     = "DELETE FROM orders WHERE id=? AND version=? AND status=?"
 )
 
+// Create uses validated server menu prices, trims customer boundary whitespace
+// and returns the inserted snapshot only after its transaction commits.
 func (r *SQLite) Create(ctx context.Context, details model.Details, now time.Time) (model.Order, error) {
+	// 1. Validate before opening a transaction; submitted data never supplies prices.
 	coffee, err := details.Validate()
 	if err != nil {
 		return model.Order{}, err
@@ -46,7 +49,10 @@ func (r *SQLite) Create(ctx context.Context, details model.Details, now time.Tim
 	})
 }
 
+// Update changes editable details only for the observed Placed version. Prices
+// are recalculated from the menu; creation time and workflow state remain intact.
 func (r *SQLite) Update(ctx context.Context, edit model.Edit, now time.Time) (model.Order, error) {
+	// 1. Validate identity, version and editable details before reserving a writer.
 	if err := edit.Mutation.Validate(); err != nil {
 		return model.Order{}, err
 	}
@@ -55,6 +61,7 @@ func (r *SQLite) Update(ctx context.Context, edit model.Edit, now time.Time) (mo
 		return model.Order{}, err
 	}
 	return r.transact(ctx, func(tx *sql.Tx) (model.Order, error) {
+		// 2. Check the persisted version and editable state under the write reservation.
 		order, err := current(ctx, tx, edit.Mutation)
 		if err != nil {
 			return model.Order{}, err
@@ -70,7 +77,10 @@ func (r *SQLite) Update(ctx context.Context, edit model.Edit, now time.Time) (mo
 	})
 }
 
+// Transition advances one legal workflow edge while atomically incrementing
+// the observed version. Unknown targets are input errors; illegal edges conflict.
 func (r *SQLite) Transition(ctx context.Context, change model.Change, now time.Time) (model.Order, error) {
+	// 1. Separate malformed commands from conflicts with the persisted workflow.
 	if err := change.Validate(); err != nil {
 		return model.Order{}, err
 	}
@@ -78,6 +88,7 @@ func (r *SQLite) Transition(ctx context.Context, change model.Change, now time.T
 		return model.Order{}, model.ErrInvalid
 	}
 	return r.transact(ctx, func(tx *sql.Tx) (model.Order, error) {
+		// 2. Resolve the legal edge against the same state/version used by UPDATE.
 		order, err := current(ctx, tx, change.Mutation)
 		if err != nil {
 			return model.Order{}, err
@@ -89,11 +100,15 @@ func (r *SQLite) Transition(ctx context.Context, change model.Change, now time.T
 	})
 }
 
+// Delete removes only the observed Cancelled version and returns its last
+// snapshot for use after commit, including post-commit deletion facts.
 func (r *SQLite) Delete(ctx context.Context, mutation model.Mutation) (model.Order, error) {
+	// 1. Require an explicit observed version even for terminal-state deletion.
 	if err := mutation.Validate(); err != nil {
 		return model.Order{}, err
 	}
 	return r.transact(ctx, func(tx *sql.Tx) (model.Order, error) {
+		// 2. Keep lookup, terminal-state check and DELETE in the same transaction.
 		order, err := current(ctx, tx, mutation)
 		if err != nil {
 			return model.Order{}, err

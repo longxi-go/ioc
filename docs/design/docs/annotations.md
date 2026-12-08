@@ -51,11 +51,11 @@ for custom definitions, static attribute types and meta annotations.
 
 Put each annotation on its own `//` line in the doc comment immediately above the
 declaration or field. Names are case-sensitive. Unknown definitions, unsupported
-targets and invalid attributes produce positioned source diagnostics. Schemas
-outside the IoC and HTTP definition packages are validated but do not acquire
-IoC behavior. A reference namespace or alias does not determine domain semantics.
-A custom annotation does not register a Bean unless it also carries an explicit
-IoC registration annotation.
+targets and invalid attributes produce positioned source diagnostics. Canonical
+Schema identity determines IoC registration, HTTP mapping and AOP behavior;
+a reference namespace or alias does not. Other custom schemas are validated and
+retained as metadata. A declaration carrying only custom metadata does not register
+a Bean; it still needs an explicit IoC or Controller registration annotation.
 
 In this reference **Bean declaration** means a `+at:ioc:Bean` function or a
 `+at:ioc:Component` or `+at:http:Controller` struct. A declaration supplement needs one of

@@ -72,6 +72,9 @@ func contract(t types.Type) gs.Contract {
 	return gs.Contract(canonical(types.Unalias(t)))
 }
 
+// canonical describes Go type identity rather than source spelling. Aliases and
+// parameter names disappear; package-private members retain their declaring path.
+// Named types form recursion boundaries, so recursive Go types remain finite.
 func canonical(t types.Type) string {
 	t = types.Unalias(t)
 	switch v := t.(type) {
@@ -182,6 +185,8 @@ func isContext(t types.Type) bool {
 }
 
 func hiddenPackages(t types.Type) []string {
+	// 1. Track visited type nodes before descending through composites. Recursive
+	// signatures/interfaces must not loop, and repeated references need one owner.
 	seen := map[types.Type]bool{}
 	hidden := map[string]bool{}
 	var visit typeVisitFunc
@@ -192,6 +197,8 @@ func hiddenPackages(t types.Type) []string {
 		seen[t] = true
 		switch v := t.(type) {
 		case *types.Alias:
+			// A public alias may legally name a private type. Record visibility of
+			// the spelled alias and its arguments rather than exposing its target.
 			if v.Obj().Pkg() != nil && !v.Obj().Exported() {
 				hidden[v.Obj().Pkg().Path()] = true
 			}
@@ -243,6 +250,7 @@ func hiddenPackages(t types.Type) []string {
 			}
 		}
 	}
+	// 2. Publish unique owner paths in stable order for entry accessibility checks.
 	visit(t)
 	var result []string
 	for path := range hidden {
@@ -294,6 +302,8 @@ func publicRepresentation(t types.Type) types.Type {
 		}
 		return types.NewStruct(fields, tags)
 	case *types.Interface:
+		// Value interfaces can be flattened to their complete method set. This
+		// removes private embedded interface names without hiding private methods.
 		v.Complete()
 		methods := make([]*types.Func, v.NumMethods())
 		for i := range methods {

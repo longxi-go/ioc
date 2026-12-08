@@ -42,6 +42,9 @@ func validateAnnotationSources(ctx context.Context, expected []annotationSource,
 }
 
 func modelAnnotationSources(models []*packageModel) []annotationSource {
+	// 1. Union consulted declarations by canonical package path. Different models
+	// may reference different schemas in the same dependency package; retaining
+	// only the first inventory would miss changes to later consulted declarations.
 	inputs := map[string]annotationSource{}
 	for _, model := range models {
 		for _, source := range model.Annotations.SourceSnapshots() {
@@ -52,6 +55,8 @@ func modelAnnotationSources(models []*packageModel) []annotationSource {
 			}
 		}
 	}
+	// 2. Sort package identities before publishing the inventory. Map iteration
+	// must not affect adapter fingerprints or library freshness comparisons.
 	paths := make([]string, 0, len(inputs))
 	for path := range inputs {
 		paths = append(paths, path)

@@ -47,7 +47,7 @@ func init() {
 					Source: gs.Source{
 						Package: "github.com/longxi-go/ioc/examples/coffee/internal/view",
 						File:    "view.go",
-						Line:    67,
+						Line:    69,
 					},
 				},
 				Accept: func(value any) bool {

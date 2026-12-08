@@ -46,6 +46,9 @@ func newMarkerReader(compiler *sourceannotation.SourceCompiler, pkg *packages.Pa
 		fset:     pkg.Fset,
 	}
 	for _, file := range pkg.Syntax {
+		// Annotation aliases are file-local even inside the same Go package.
+		// Retaining token-file ownership prevents one file's shorthand binding
+		// from resolving comments in a different file with a conflicting alias.
 		source, err := compiler.File(pkg.Fset, file)
 		if err != nil {
 			return nil, err
@@ -77,6 +80,9 @@ func (reader *markerReader) read(group *ast.CommentGroup, target core.Target) (a
 	if file == nil {
 		return annotation{}, nil
 	}
+	// Shared parsing validates every schema, including foreign/custom metadata.
+	// Domain decoding then selects IoC/HTTP behavior while retaining the original
+	// usages so AOP and generated runtime metadata can inspect the same source.
 	usages, err := file.Parse(group, target)
 	if err != nil {
 		return annotation{}, err
@@ -87,6 +93,8 @@ func (reader *markerReader) read(group *ast.CommentGroup, target core.Target) (a
 }
 
 func functionAnnotationTarget(function *ast.FuncDecl) core.Target {
+	// Receiver presence defines a method target even for unexported methods;
+	// annotation applicability is independent of a declaration's visibility.
 	if function.Recv != nil {
 		return core.MethodTarget
 	}

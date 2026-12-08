@@ -12,5 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package infrastructure owns SQLite initialization, schema prerequisites and scoped request metadata.
+// Package infrastructure owns SQLite initialization, schema prerequisites and
+// scoped request metadata. The container opens and closes the shared connection
+// pool through lifecycle hooks; repositories depend on migration completion.
+// Request-scoped Operation values copy a correlation ID from context without
+// retaining an HTTP framework context or transferring pool ownership.
 package infrastructure

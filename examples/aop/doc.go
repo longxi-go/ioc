@@ -12,6 +12,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// The aop application compiles method annotations into typed business proxies.
-// It combines input normalization, explicit replay and node-local observation.
+// The aop application demonstrates metadata Pointcuts, typed parameter
+// normalization, an explicit authorization short circuit and bounded Replay.
+// The default success scenario calls its target once. The denied scenario calls
+// it zero times; the retry scenario alone injects two transient failures before
+// succeeding on its third attempt. Each run owns a separate application graph.
+//
+// Observe is optional instrumentation inside Retry: it has no continuation
+// capability, and its nil exit callback does not suppress downstream execution.
+// Coffee provides the complete HTTP authentication and authorization example.
 package main

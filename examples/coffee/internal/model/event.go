@@ -26,7 +26,9 @@ const (
 	Deleted      Action = "deleted"
 )
 
-// OrderChanged is published only after its database transaction commits.
+// OrderChanged is published only after its database transaction commits. Order
+// carries the resulting snapshot, or the removed snapshot for Deleted; consumers
+// must not interpret listener failure as a rollback of that committed mutation.
 type OrderChanged struct {
 	event.BaseEvent
 	Action        Action

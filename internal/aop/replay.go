@@ -54,10 +54,11 @@ func (i *Invocation) replayGate(ctx context.Context) error {
 	return nil
 }
 
-// Replay creates fresh downstream state through generated work while keeping the
-// same target owner and node lifetime. It does not use the ordinary once permit.
+// replayRejectedFunc restores generated result state when admission fails.
 type replayRejectedFunc = func(error) error
 
+// Replay creates fresh downstream state through generated work while keeping the
+// same target owner and node lifetime. It does not use the ordinary once permit.
 func (n *Node) Replay(ctx context.Context, work aop.ProceedFunc, rejected replayRejectedFunc) error {
 	// 1. Validate invocation identity before acquiring the sequential replay
 	// permit. A nil callback is a protocol error, not a failed business attempt.

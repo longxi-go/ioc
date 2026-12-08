@@ -26,7 +26,6 @@ import (
 	"testing"
 
 	gs "github.com/longxi-go/gosr/pkg/ioc"
-	"github.com/longxi-go/ioc/examples/coffee/internal/service"
 
 	"github.com/longxi-go/ioc/examples/coffee/internal/application"
 	"github.com/longxi-go/ioc/examples/coffee/internal/configuration"
@@ -38,16 +37,17 @@ import (
 	nemoenv "github.com/longxi-go/nemo/pkg/environment"
 )
 
-func start(t *testing.T, path string, dev, receipts bool) *application.Running {
+func start(t *testing.T, path string, dev, receipts bool, extra ...managed.Option) *application.Running {
 	t.Helper()
 	properties := map[string]string{configuration.DatabaseKey: path, configuration.AddressKey: "127.0.0.1:8082", configuration.ReceiptKey: "false"}
 	if receipts {
 		properties[configuration.ReceiptKey] = "true"
 	}
-	options := []managed.Option{managed.WithProperties(properties)}
+	options := []managed.Option{managed.WithProperties(properties), testSecurity(t)}
 	if dev {
 		options = append(options, managed.WithEnvironmentOptions(nemoenv.WithProfiles("dev")))
 	}
+	options = append(options, extra...)
 	app, err := application.Start(t.Context(), IOCGinRoutes(), options...)
 	if err != nil {
 		t.Fatal(err)
@@ -63,6 +63,7 @@ func start(t *testing.T, path string, dev, receipts bool) *application.Running {
 func call(handler http.Handler, method, path, body string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, path, strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
+	request.SetBasicAuth("manager", testPassword)
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, request)
 	return response
@@ -193,7 +194,7 @@ func TestConditionalVariants(t *testing.T) {
 }
 
 func TestInvalidStartup(t *testing.T) {
-	_, err := application.Start(t.Context(), IOCGinRoutes(), managed.WithProperties(map[string]string{configuration.DatabaseKey: filepath.Join(t.TempDir(), "missing", "coffee.db")}))
+	_, err := application.Start(t.Context(), IOCGinRoutes(), testSecurity(t), managed.WithProperties(map[string]string{configuration.DatabaseKey: filepath.Join(t.TempDir(), "missing", "coffee.db")}))
 	if err == nil {
 		t.Fatal("invalid database path accepted")
 	}
@@ -233,7 +234,7 @@ func TestGeneratedListenerOrderAndInterfaceDecoration(t *testing.T) {
 			trace: &trace,
 		}, nil
 	}
-	app, err := application.Start(t.Context(), IOCGinRoutes(), managed.WithProperties(map[string]string{configuration.DatabaseKey: filepath.Join(t.TempDir(), "events.db"), configuration.ReceiptKey: "true"}),
+	app, err := application.Start(t.Context(), IOCGinRoutes(), testSecurity(t), managed.WithProperties(map[string]string{configuration.DatabaseKey: filepath.Join(t.TempDir(), "events.db"), configuration.ReceiptKey: "true"}),
 		managed.WithDecorator(bean.Decorator{
 			Contract: gs.Contract("github.com/longxi-go/ioc/examples/coffee/internal/observation.AuditSink"),
 			Wrap:     sinkWrap,
@@ -270,11 +271,11 @@ func TestAliasesPrimarySelectionAndClosedAdmission(t *testing.T) {
 	if err != nil || audit == primary {
 		t.Fatal("logger isolation", err)
 	}
-	first, err := app.Context.GetBean[*service.Service](t.Context(), "orders")
+	first, err := app.Context.GetBean[model.Orders](t.Context(), "orders")
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := app.Context.GetBean[*service.Service](t.Context(), "orderService")
+	second, err := app.Context.GetBean[model.Orders](t.Context(), "orderService")
 	if err != nil || first != second {
 		t.Fatal("service aliases", err)
 	}
@@ -288,7 +289,7 @@ func TestAliasesPrimarySelectionAndClosedAdmission(t *testing.T) {
 
 func TestStartupRollbackClosesOpenedDatabase(t *testing.T) {
 	var opened *infrastructure.Database
-	injected := errors.New("controller failure")
+	injected := errors.New("service publication failure")
 	capture := func(_ context.Context, value any) (any, error) {
 		opened = value.(*infrastructure.Database)
 		return value, nil
@@ -296,13 +297,13 @@ func TestStartupRollbackClosesOpenedDatabase(t *testing.T) {
 	refuse := func(_ context.Context, value any) (any, error) {
 		return value, injected
 	}
-	_, err := application.Start(t.Context(), IOCGinRoutes(), managed.WithProperties(map[string]string{configuration.DatabaseKey: filepath.Join(t.TempDir(), "rollback.db")}),
+	_, err := application.Start(t.Context(), IOCGinRoutes(), testSecurity(t), managed.WithProperties(map[string]string{configuration.DatabaseKey: filepath.Join(t.TempDir(), "rollback.db")}),
 		managed.WithDecorator(bean.Decorator{
 			Contract: gs.Contract("*github.com/longxi-go/ioc/examples/coffee/internal/infrastructure.Database"),
 			Wrap:     capture,
 		}),
 		managed.WithDecorator(bean.Decorator{
-			Contract: gs.Contract("*github.com/longxi-go/ioc/examples/coffee/internal/controller.API"),
+			Contract: gs.Contract("github.com/longxi-go/ioc/examples/coffee/internal/model.Orders"),
 			Wrap:     refuse,
 		}))
 	if !errors.Is(err, injected) || opened == nil || opened.SQL() == nil {

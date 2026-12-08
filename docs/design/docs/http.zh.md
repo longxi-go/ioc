@@ -156,6 +156,10 @@ Recovery 应安装在请求作用域中间件之前。清理在栈展开时执�
 Controller 查找失败时，Handler 记录 Gin 错误并返回 HTTP 503。业务状态码、
 JSON/HTML 输出、请求解码及业务错误响应仍由原生 Handler 处理。
 
+对于经 AOP 增强的 HTTP 入口，Around 错误在 Advice 链展开结束后才交给路由边界。
+`router.BoundaryOptions.Policy` 决定响应，默认为 HTTP 500；响应已经提交时只报告错误，
+不再次写入。详见 [HTTP 入口行为](aop.md#http-entry)。
+
 ## 能力边界
 
 公共 HTTP 注解解析与 `pkg/codegen/http` 模型不依赖 Gin；Gin 的运行时路由和

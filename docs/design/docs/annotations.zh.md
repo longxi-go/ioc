@@ -46,9 +46,10 @@ type HealthController struct{}
 [Gosr 注解规范](https://longxi-go.github.io/gosr/zh/contracts/annotations/)。
 
 每个注解单独占一行 `//`，放在紧邻声明或字段上方的文档注释中，名称区分大小写。
-未知定义、不支持的目标和非法属性会产生带源码位置的诊断。IoC 与 HTTP 定义包之外的
-Schema 同样接受校验，但不会获得 IoC 行为。引用中的命名空间或别名不决定领域语义。单独使用自定义注解不会注册 Bean，
-Bean 注册仍需显式的 IoC 注册注解。
+未知定义、不支持的目标和非法属性会产生带源码位置的诊断。IoC 注册、HTTP 映射与
+AOP 行为由规范 Schema 身份决定，引用中的命名空间或别名不决定领域语义。
+其他自定义 Schema 同样接受校验，并保留为元数据。仅携带自定义元数据的声明不会
+注册 Bean，仍需显式的 IoC 或 Controller 注册注解。
 
 本文的 **Bean 声明**指带有 `+at:ioc:Bean` 的函数，或带有 `+at:ioc:Component`、
 `+at:http:Controller` 的结构体。声明补充注解必须与这些注册注解之一一起使用；字段补充

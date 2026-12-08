@@ -178,6 +178,11 @@ A Controller lookup failure records a Gin error and returns HTTP 503. Business
 status codes, JSON/HTML rendering, request decoding and error responses remain
 native handler responsibilities.
 
+For an AOP-advised HTTP entry, an Around error reaches the router boundary only
+after the Advice chain unwinds. `router.BoundaryOptions.Policy` chooses the response
+(default HTTP 500); an already committed response is reported without a second
+write. See [HTTP entry behavior](aop.md#http-entry).
+
 ## Boundaries
 
 Common HTTP annotation parsing and the public `pkg/codegen/http` model do not

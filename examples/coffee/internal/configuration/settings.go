@@ -37,6 +37,7 @@ type Settings struct {
 	Server   Server
 	Database Database
 	Features Features
+	Security Security
 }
 
 type Server struct {

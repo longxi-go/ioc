@@ -38,6 +38,8 @@ func (attachment *listenerAttachment) add(selection *types.Selection, order *int
 	if err != nil {
 		return at(pkg, pos, err)
 	}
+	// A type marker and an explicit method marker may identify the same call.
+	// Keep one listener; an explicitly supplied method order wins, including zero.
 	if attachment.seen[method.Name()] {
 		for i := range r.Listeners {
 			if r.Listeners[i].Method == method.Name() && order != nil {
@@ -47,6 +49,8 @@ func (attachment *listenerAttachment) add(selection *types.Selection, order *int
 		return nil
 	}
 	attachment.seen[method.Name()] = true
+	// Context lifecycle notifications are sent during startup/shutdown. Their
+	// owners must already exist; ordinary singleton listeners may stay lazy.
 	lifecycle := acceptsNotification(e)
 	if r.Definition.Scope != gs.Singleton {
 		return at(pkg, pos, errors.New(applicationListenerRequiresSingletonOwnershipMessage))

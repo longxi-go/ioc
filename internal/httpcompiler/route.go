@@ -37,7 +37,8 @@ const (
 	parentPathSegment       = ".."
 )
 
-// MarkerValue carries validated source metadata into backend-independent routing.
+// MarkerValue carries one decoded method/path pair into route validation and
+// backend-independent declaration assembly.
 type MarkerValue struct {
 	Method string
 	Path   string
@@ -46,6 +47,8 @@ type MarkerValue struct {
 // Path joins boundary slashes without cleaning meaningful endpoint trailing slashes
 // or silently accepting ambiguous paths. Empty base denotes a standalone handler.
 func Path(base, endpoint string) (string, error) {
+	// 1. Validate each input before joining. Cleaning would silently reinterpret
+	// duplicate separators, dot segments or escaped routing syntax.
 	for _, p := range []string{base, endpoint} {
 		if p == "" {
 			continue
@@ -62,6 +65,8 @@ func Path(base, endpoint string) (string, error) {
 			}
 		}
 	}
+	// 2. Join only boundary slashes; preserve an endpoint's trailing slash for
+	// adapters whose routing distinguishes /resource from /resource/.
 	if endpoint == "" {
 		return base, nil
 	}

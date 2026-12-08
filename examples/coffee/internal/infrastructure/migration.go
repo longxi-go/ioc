@@ -35,6 +35,9 @@ func NewMigration(database *Database) *Migration {
 	}
 }
 
+// Init applies the embedded idempotent schema after Database initialization. A
+// failure prevents dependent repositories from being initialized; this Bean does
+// not close the shared pool.
 func (m *Migration) Init(ctx context.Context) error {
 	_, err := m.database.SQL().ExecContext(ctx, schema)
 	return err

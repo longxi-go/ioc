@@ -26,6 +26,8 @@ func (r *recipe) addArg(t types.Type, field string, a annotation, src gs.Source)
 		Context: isContext(t),
 		Port:    len(r.Definition.Dependencies),
 	}
+	// Context is supplied by the active operation, not a dependency port. Only
+	// Bean arguments advance the port index used by generated resolver calls.
 	if !arg.Context {
 		var access gs.Access
 		var card gs.Cardinality

@@ -44,6 +44,8 @@ def check(root: Path, mode: str, *, paths: tuple[str, ...] = MODULE_DIRECTORIES,
     env = verification_environment()
     root = root.resolve()
     go = env.get("GO", "go")
+    # 1. Validate source selections before copying; tracked replacements must
+    # never become an implicit substitute for the dependency graph under review.
     sources = workspace_sources(workspace, env) if workspace else {}
     selected = ("",) + paths
     names = {}
@@ -52,6 +54,8 @@ def check(root: Path, mode: str, *, paths: tuple[str, ...] = MODULE_DIRECTORIES,
         if metadata.get("Replace"):
             raise ValueError(f"Tracked module {relative or '.'} must not use replacements")
         names[relative] = metadata["Module"]["Path"]
+    # 2. Redirect all repository-local modules to one disposable source copy.
+    # Nested generators and tidy may write there without touching the checkout.
     with tempfile.TemporaryDirectory(prefix="ioc-check-modules-") as temporary:
         source = Path(temporary) / "source"
         shutil.copytree(root, source, ignore=shutil.ignore_patterns(*COPY_EXCLUSIONS), symlinks=True)
@@ -71,6 +75,8 @@ def check(root: Path, mode: str, *, paths: tuple[str, ...] = MODULE_DIRECTORIES,
             run([go, "work", "init", *(str(path) for path in targets.values())], Path(temporary), env)
             private_workspace = Path(temporary) / "go.work"
             env = dict(env, IOC_TEST_WORKSPACE=str(private_workspace))
+        # 3. Compare metadata around tidy before running each requested gate.
+        # Source-selected archive hashes are excluded; external hashes stay checked.
         for relative in paths:
             directory = source / relative
             before = metadata_without_replacements(directory / "go.mod")

@@ -13,6 +13,6 @@
 // limitations under the License.
 
 // Command ioctl generates, checks and explains statically typed IoC plans.
-// All command behavior lives in internal/command so embedding hosts and tests
-// can run the same interface without process termination.
+// The process delegates to internal/command and the reusable pkg/cli runner so
+// embedding hosts and tests can use the same interface without process exit.
 package main

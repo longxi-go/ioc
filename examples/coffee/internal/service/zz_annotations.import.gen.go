@@ -14,7 +14,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// annotation-source-sha256: ef655f377d6fd218c82ab735f20edbe508593f3eb88a8e5817221c3112d1b80c
+// annotation-source-sha256: 5b7fe120703b01a26cfcc059177e9dd46b4dd87a6bc2a27be7c9b20be4b3da31
 
 //go:build annotation_dependencies
 
@@ -22,4 +22,5 @@ package service
 
 import (
 	_ "github.com/longxi-go/gosr/pkg/annotation/ioc"
+	_ "github.com/longxi-go/ioc/examples/coffee/internal/model"
 )

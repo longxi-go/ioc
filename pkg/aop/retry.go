@@ -63,8 +63,12 @@ func Retry(ctx context.Context, options RetryOptions, attempt contract.ProceedFu
 			Message: invalidRetryMessage,
 		}
 	}
+	// 1. Keep the last completed business error separate from stop failures.
+	// A gate rejection may add its cause, while ordinary exhaustion preserves it.
 	var last error
 	for number := 1; number <= options.MaxAttempts; number++ {
+		// 2. Recheck the entire active ancestry before starting each attempt.
+		// Error mapping by outer Advice cannot revive unsafe cleanup state.
 		if err := engine.ReplayWait(ctx, 0); err != nil {
 			return combineStop(last, err)
 		}
@@ -74,6 +78,8 @@ func Retry(ctx context.Context, options RetryOptions, attempt contract.ProceedFu
 		if last == nil || number == options.MaxAttempts || !options.Retryable(last) {
 			return last
 		}
+		// 3. Only an eligible next attempt consults Backoff. Its delay remains
+		// subject to caller cancellation, owner closure and terminal cleanup.
 		delay := time.Duration(0)
 		if options.Backoff != nil {
 			delay = options.Backoff(number, last)

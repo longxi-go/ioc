@@ -60,6 +60,8 @@ func analyze(pkg *packages.Package, compiler *sourceannotation.SourceCompiler) (
 		pkg:    pkg,
 		model:  model,
 	}
+	// 1. Validate marker placement before interpreting declarations, including
+	// annotations on syntax that cannot become a Bean or HTTP endpoint.
 	for _, f := range pkg.Syntax {
 		if err := sweepMarkers(pkg, f, reader); err != nil {
 			return nil, err
@@ -77,6 +79,8 @@ func analyze(pkg *packages.Package, compiler *sourceannotation.SourceCompiler) (
 			}
 		}
 	}
+	// 2. Attach cross-declaration metadata after all local recipes exist. HTTP,
+	// listeners and AOP need receiver/result identities rather than source order.
 	if err := analysis.attachHTTP(); err != nil {
 		return nil, err
 	}
@@ -86,6 +90,8 @@ func analyze(pkg *packages.Package, compiler *sourceannotation.SourceCompiler) (
 	if err := analysis.analyzeAOP(); err != nil {
 		return nil, err
 	}
+	// 3. Stable definition order keeps downstream graph traversal and generated
+	// registration independent of the order in which Go files were loaded.
 	sort.Slice(model.Recipes, func(i, j int) bool {
 		return model.Recipes[i].Definition.ID < model.Recipes[j].Definition.ID
 	})

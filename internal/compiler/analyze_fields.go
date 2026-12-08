@@ -29,6 +29,8 @@ const (
 
 func (analysis *packageAnalysis) fields(r *recipe, st *ast.StructType) error {
 	pkg := analysis.pkg
+	// A grouped field declaration shares its selector, but each named field
+	// receives a separate argument/port. Embedded fields have no writable name.
 	for _, field := range st.Fields.List {
 		fa, err := analysis.reader.read(field.Doc, core.FieldTarget)
 		if err != nil {

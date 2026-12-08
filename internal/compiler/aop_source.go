@@ -59,6 +59,8 @@ func (analysis *packageAnalysis) analyzeAOP() error {
 		aspects:      map[*types.Named]*aspectModel{},
 		declarations: map[token.Pos]annotation{},
 	}
+	// 1. Collect receiver roles and interface metadata before visiting methods;
+	// source file order must not decide whether an Advice has an Aspect owner.
 	if err := analysis.collectAspectTypes(); err != nil {
 		return err
 	}
@@ -71,6 +73,8 @@ func (analysis *packageAnalysis) analyzeAOP() error {
 			}
 		}
 	}
+	// 2. Associate declarations with actual factories only after all methods are
+	// known. Validate even unused Aspect declarations before Pointcut matching.
 	for _, recipe := range model.Recipes {
 		recipe.Aspect = model.AOP.aspects[namedReceiver(recipe.Result)]
 	}

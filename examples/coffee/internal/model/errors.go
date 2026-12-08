@@ -17,7 +17,10 @@ package model
 import "errors"
 
 var (
-	ErrInvalid  = errors.New("invalid order input")
+	// ErrInvalid identifies invalid command/query input before persistence.
+	ErrInvalid = errors.New("invalid order input")
+	// ErrNotFound means no persisted order has the requested identity.
 	ErrNotFound = errors.New("order not found")
+	// ErrConflict distinguishes stale versions or disallowed state changes from absence.
 	ErrConflict = errors.New("order state or version conflict")
 )

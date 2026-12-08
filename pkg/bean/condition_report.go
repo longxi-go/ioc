@@ -49,7 +49,7 @@ type PredicateEvaluation struct {
 }
 
 // CandidateEvaluation describes selection, not construction or activation.
-// Property-rejected candidates have only property observations; candidates left
+// Candidates rejected by properties or profiles have no Bean observations; those left
 // NotEvaluated have not observed Bean predicates because ordering failed.
 type CandidateEvaluation struct {
 	Bean       string

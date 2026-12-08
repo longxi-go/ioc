@@ -38,6 +38,8 @@ type parameterAnalysis struct {
 
 func (analysis *packageAnalysis) parameters(r *recipe, input parameterAnalysis) error {
 	pkg, sig, a, pos := analysis.pkg, input.signature, input.markers, input.position
+	// 1. Index selectors by declared parameter name before consuming arguments.
+	// Duplicate selectors are errors even if their values happen to agree.
 	bindings := map[string]parameterMarker{}
 	for _, binding := range a.parameters {
 		if binding.Parameter == "" || binding.Parameter == blankIdentifier {
@@ -48,6 +50,8 @@ func (analysis *packageAnalysis) parameters(r *recipe, input parameterAnalysis) 
 		}
 		bindings[binding.Parameter] = binding
 	}
+	// 2. Preserve constructor argument order. Context belongs to the operation,
+	// so it bypasses Bean lookup and cannot carry a selector.
 	for param := range sig.Params().Variables() {
 		selectors := annotation{}
 		if binding, exists := bindings[param.Name()]; exists {
@@ -67,6 +71,8 @@ func (analysis *packageAnalysis) parameters(r *recipe, input parameterAnalysis) 
 			return at(pkg, param.Pos(), err)
 		}
 	}
+	// 3. Unconsumed bindings name absent parameters; reject them rather than
+	// silently dropping a selector after a constructor signature changes.
 	if len(bindings) > 0 {
 		return at(pkg, pos, errors.New(paramSelectorNamesAnUnknownParameterMessage))
 	}

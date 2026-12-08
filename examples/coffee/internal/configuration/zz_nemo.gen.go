@@ -27,7 +27,10 @@ func (*Settings) PropertyPrefix() string {
 }
 
 // BindProperties replaces the target only after all fields bind successfully.
+// prefix is used as supplied; binding.Bind selects PropertyPrefix when needed.
+// The resolver is read-only. External binders must avoid mutating shared state.
 func (target *Settings) BindProperties(resolver gosr.PropertyResolver, prefix string) error {
+	// 1. Reject invalid inputs before reading configuration or preparing a candidate.
 	if target == nil || resolver == nil {
 		return &gosr.Error{
 			Code: gosr.InvalidState,
@@ -38,16 +41,20 @@ func (target *Settings) BindProperties(resolver gosr.PropertyResolver, prefix st
 			return err
 		}
 	}
+	// 2. Capture one snapshot when supported and bind into replacement storage.
 	resolver = binding.Pin(resolver)
 	next, err := nemoBindSettings(resolver, prefix, *target, 0)
 	if err != nil {
 		return err
 	}
+	// 3. Publish only after the complete candidate succeeds.
 	*target = next
 	return nil
 }
 
+// nemoBindServer prepares a value candidate; callers publish it only after success.
 func nemoBindServer(resolver gosr.PropertyResolver, prefix string, next Server, depth int) (Server, error) {
+	// 1. Bound recursive traversal before descending into any field.
 	if err := binding.CheckObjectDepth(depth); err != nil {
 		return next, &gosr.Error{
 			Code:  gosr.ConversionFailed,
@@ -55,6 +62,7 @@ func nemoBindServer(resolver gosr.PropertyResolver, prefix string, next Server, 
 			Cause: err,
 		}
 	}
+	// 2. Bind fields in declaration order while retaining explicitly skipped state.
 	{
 
 		value, err := binding.Read(resolver, binding.Join(prefix, "address"), binding.ReadOptions{
@@ -69,10 +77,13 @@ func nemoBindServer(resolver gosr.PropertyResolver, prefix string, next Server, 
 
 	}
 
+	// 3. Return the complete candidate without publishing it to the receiver.
 	return next, nil
 }
 
+// nemoBindDatabase prepares a value candidate; callers publish it only after success.
 func nemoBindDatabase(resolver gosr.PropertyResolver, prefix string, next Database, depth int) (Database, error) {
+	// 1. Bound recursive traversal before descending into any field.
 	if err := binding.CheckObjectDepth(depth); err != nil {
 		return next, &gosr.Error{
 			Code:  gosr.ConversionFailed,
@@ -80,6 +91,7 @@ func nemoBindDatabase(resolver gosr.PropertyResolver, prefix string, next Databa
 			Cause: err,
 		}
 	}
+	// 2. Bind fields in declaration order while retaining explicitly skipped state.
 	{
 
 		value, err := binding.Read(resolver, binding.Join(prefix, "path"), binding.ReadOptions{
@@ -94,10 +106,13 @@ func nemoBindDatabase(resolver gosr.PropertyResolver, prefix string, next Databa
 
 	}
 
+	// 3. Return the complete candidate without publishing it to the receiver.
 	return next, nil
 }
 
+// nemoBindReceipt prepares a value candidate; callers publish it only after success.
 func nemoBindReceipt(resolver gosr.PropertyResolver, prefix string, next Receipt, depth int) (Receipt, error) {
+	// 1. Bound recursive traversal before descending into any field.
 	if err := binding.CheckObjectDepth(depth); err != nil {
 		return next, &gosr.Error{
 			Code:  gosr.ConversionFailed,
@@ -105,6 +120,7 @@ func nemoBindReceipt(resolver gosr.PropertyResolver, prefix string, next Receipt
 			Cause: err,
 		}
 	}
+	// 2. Bind fields in declaration order while retaining explicitly skipped state.
 	{
 
 		value, err := binding.Read(resolver, binding.Join(prefix, "enabled"), binding.ReadOptions{
@@ -119,10 +135,13 @@ func nemoBindReceipt(resolver gosr.PropertyResolver, prefix string, next Receipt
 
 	}
 
+	// 3. Return the complete candidate without publishing it to the receiver.
 	return next, nil
 }
 
+// nemoBindFeatures prepares a value candidate; callers publish it only after success.
 func nemoBindFeatures(resolver gosr.PropertyResolver, prefix string, next Features, depth int) (Features, error) {
+	// 1. Bound recursive traversal before descending into any field.
 	if err := binding.CheckObjectDepth(depth); err != nil {
 		return next, &gosr.Error{
 			Code:  gosr.ConversionFailed,
@@ -130,6 +149,7 @@ func nemoBindFeatures(resolver gosr.PropertyResolver, prefix string, next Featur
 			Cause: err,
 		}
 	}
+	// 2. Bind fields in declaration order while retaining explicitly skipped state.
 	{
 
 		scoped, err := binding.Nested(resolver, binding.Join(prefix, "receipt"), false)
@@ -144,10 +164,13 @@ func nemoBindFeatures(resolver gosr.PropertyResolver, prefix string, next Featur
 
 	}
 
+	// 3. Return the complete candidate without publishing it to the receiver.
 	return next, nil
 }
 
-func nemoBindSettings(resolver gosr.PropertyResolver, prefix string, next Settings, depth int) (Settings, error) {
+// nemoBindUser prepares a value candidate; callers publish it only after success.
+func nemoBindUser(resolver gosr.PropertyResolver, prefix string, next User, depth int) (User, error) {
+	// 1. Bound recursive traversal before descending into any field.
 	if err := binding.CheckObjectDepth(depth); err != nil {
 		return next, &gosr.Error{
 			Code:  gosr.ConversionFailed,
@@ -155,6 +178,107 @@ func nemoBindSettings(resolver gosr.PropertyResolver, prefix string, next Settin
 			Cause: err,
 		}
 	}
+	// 2. Bind fields in declaration order while retaining explicitly skipped state.
+	{
+
+		value, err := binding.Read(resolver, binding.Join(prefix, "name"), binding.ReadOptions{
+			Required:   false,
+			HasDefault: false,
+			Default:    "",
+		}, binding.String[string])
+		if err != nil {
+			return next, err
+		}
+		next.Name = value
+
+	}
+	{
+
+		value, err := binding.Read(resolver, binding.Join(prefix, "password-hash"), binding.ReadOptions{
+			Required:   false,
+			HasDefault: false,
+			Default:    "",
+		}, binding.String[string])
+		if err != nil {
+			return next, err
+		}
+		next.PasswordHash = value
+
+	}
+	{
+
+		value, err := binding.Read(resolver, binding.Join(prefix, "roles"), binding.ReadOptions{
+			Required:   false,
+			HasDefault: false,
+			Default:    "",
+		}, binding.ListDecoder(binding.String[string]))
+		if err != nil {
+			return next, err
+		}
+		next.Roles = value
+
+	}
+
+	// 3. Return the complete candidate without publishing it to the receiver.
+	return next, nil
+}
+
+// nemoBindSecurity prepares a value candidate; callers publish it only after success.
+func nemoBindSecurity(resolver gosr.PropertyResolver, prefix string, next Security, depth int) (Security, error) {
+	// 1. Bound recursive traversal before descending into any field.
+	if err := binding.CheckObjectDepth(depth); err != nil {
+		return next, &gosr.Error{
+			Code:  gosr.ConversionFailed,
+			Key:   prefix,
+			Cause: err,
+		}
+	}
+	// 2. Bind fields in declaration order while retaining explicitly skipped state.
+	{
+
+		// Read collection presence before allocating replacement storage.
+		inputs, err := binding.ListObjects(resolver, binding.Join(prefix, "users"), false)
+		if err != nil {
+			return next, err
+		}
+		var value []User
+		// Missing optional input stays nil; an explicit empty collection stays non-nil.
+		if inputs != nil {
+			value = make([]User, len(inputs))
+
+			for index, scoped := range inputs {
+
+				// Each local element starts at zero and is assigned only after binding succeeds.
+				var current User
+				item, err := nemoBindUser(scoped.Resolver, scoped.Prefix, current, depth+1)
+				if err != nil {
+					return next, scoped.Wrap(err)
+				}
+
+				value[index] = item
+
+			}
+		}
+
+		next.Users = value
+
+	}
+
+	// 3. Return the complete candidate without publishing it to the receiver.
+	return next, nil
+}
+
+// nemoBindSettings prepares a value candidate; callers publish it only after success.
+func nemoBindSettings(resolver gosr.PropertyResolver, prefix string, next Settings, depth int) (Settings, error) {
+	// 1. Bound recursive traversal before descending into any field.
+	if err := binding.CheckObjectDepth(depth); err != nil {
+		return next, &gosr.Error{
+			Code:  gosr.ConversionFailed,
+			Key:   prefix,
+			Cause: err,
+		}
+	}
+	// 2. Bind fields in declaration order while retaining explicitly skipped state.
 	{
 
 		scoped, err := binding.Nested(resolver, binding.Join(prefix, "server"), false)
@@ -194,6 +318,20 @@ func nemoBindSettings(resolver gosr.PropertyResolver, prefix string, next Settin
 		next.Features = value
 
 	}
+	{
 
+		scoped, err := binding.Nested(resolver, binding.Join(prefix, "security"), false)
+		if err != nil {
+			return next, err
+		}
+		value, err := nemoBindSecurity(scoped, binding.Join(prefix, "security"), next.Security, depth+1)
+		if err != nil {
+			return next, err
+		}
+		next.Security = value
+
+	}
+
+	// 3. Return the complete candidate without publishing it to the receiver.
 	return next, nil
 }

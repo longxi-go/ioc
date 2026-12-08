@@ -57,10 +57,14 @@ func Assemble(ctx context.Context, registry Registry, bindings []Binding) (Chain
 // same ownership as Assemble; processors receive detached metadata and cannot
 // replace invokers. The returned Chain is safe to share between invocations.
 func AssembleMethod(ctx context.Context, registry Registry, signature contract.Signature, bindings []Binding) (Chain, error) {
+	// 1. Resolve stable infrastructure through the allocation graph before
+	// preparing bindings, preserving processor/target cycle detection.
 	assembly, err := prepareAssembly(ctx, registry, signature)
 	if err != nil {
 		return Chain{}, err
 	}
+	// 2. Validate identities and freeze eligible entries. Scoped Advice retains
+	// a resolver; assembly must not allocate a request or prototype instance.
 	entries := make([]Entry, 0, len(bindings))
 	seen := make(map[string]bool, len(bindings))
 	for _, binding := range bindings {
@@ -80,6 +84,8 @@ func AssembleMethod(ctx context.Context, registry Registry, signature contract.S
 		}
 		entries = append(entries, entry)
 	}
+	// 3. Give processors detached views before and after deterministic sorting.
+	// A callback failure aborts publication of the complete chain.
 	if err := assembly.process(ctx, entries, beforeAssemblyPhase); err != nil {
 		return Chain{}, err
 	}

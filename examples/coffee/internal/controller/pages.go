@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// +annotation:import:alias=policy,path="github.com/longxi-go/ioc/examples/coffee/internal/policy"
 package controller
 
 import (
@@ -23,7 +24,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/longxi-go/ioc/examples/coffee/internal/model"
-	"github.com/longxi-go/ioc/examples/coffee/internal/service"
 	"github.com/longxi-go/ioc/examples/coffee/internal/view"
 )
 
@@ -32,7 +32,7 @@ import (
 // +at:http:Request:path=/
 type Pages struct {
 	// +at:ioc:Inject
-	orders *service.Service
+	orders model.Orders
 	// +at:ioc:Inject
 	view *view.Renderer
 }
@@ -46,6 +46,7 @@ func (p *Pages) render(ctx *gin.Context, status int, name string, page view.Page
 	ctx.Data(status, HTMLContentType, body)
 }
 
+// +at:policy.RequestLogged
 // +at:http:Get=/assets/style.css
 func (*Pages) styles(ctx *gin.Context) {
 	body, err := view.Stylesheet()
@@ -56,6 +57,8 @@ func (*Pages) styles(ctx *gin.Context) {
 	ctx.Data(http.StatusOK, CSSContentType, body)
 }
 
+// +at:policy.RequestLogged
+// +at:policy.Authenticated
 // +at:http:Get=/orders/new
 func (p *Pages) newOrder(ctx *gin.Context) {
 	p.render(ctx, http.StatusOK, view.NewOrder, view.Page{
@@ -79,6 +82,8 @@ func pagination(query model.Query, offset int) string {
 	return IndexPath + "?" + values.Encode()
 }
 
+// +at:policy.RequestLogged
+// +at:policy.Authenticated
 // +at:http:Get=/
 func (p *Pages) list(ctx *gin.Context) {
 	query, err := listQuery(ctx)
@@ -97,6 +102,8 @@ func (p *Pages) list(ctx *gin.Context) {
 		Total:  result.Total,
 	}
 	remaining := result.Total - int64(query.Offset)
+	// A next page needs remaining rows and a representable int offset. Keep the
+	// overflow guard even though ordinary browser pages use much smaller values.
 	if int64(query.Limit) < remaining && query.Offset <= math.MaxInt-query.Limit {
 		page.Next = pagination(query, query.Offset+query.Limit)
 	}
@@ -106,6 +113,8 @@ func (p *Pages) list(ctx *gin.Context) {
 	p.render(ctx, http.StatusOK, view.Index, page)
 }
 
+// +at:policy.RequestLogged
+// +at:policy.Authenticated
 // +at:http:Get=/orders/:id
 func (p *Pages) get(ctx *gin.Context) {
 	id, err := positive(ctx.Param(idParameter))
@@ -140,6 +149,8 @@ func redirect(ctx *gin.Context, order model.Order) {
 	ctx.Redirect(http.StatusSeeOther, fmt.Sprintf(orderLocationFormat, order.ID))
 }
 
+// +at:policy.RequestLogged
+// +at:policy.Authenticated
 // +at:http:Post=/orders
 func (p *Pages) create(ctx *gin.Context) {
 	input, err := decodeForm(ctx)
@@ -159,6 +170,8 @@ func (p *Pages) create(ctx *gin.Context) {
 	redirect(ctx, order)
 }
 
+// +at:policy.RequestLogged
+// +at:policy.Authenticated
 // +at:http:Post=/orders/:id/update
 func (p *Pages) update(ctx *gin.Context) {
 	input, err := decodeForm(ctx)
@@ -204,6 +217,8 @@ func (p *Pages) transition(ctx *gin.Context, target model.Status) {
 	redirect(ctx, order)
 }
 
+// +at:policy.RequestLogged
+// +at:policy.Authenticated
 // +at:http:Post=/orders/:id/delete
 func (p *Pages) delete(ctx *gin.Context) {
 	input, err := decodeForm(ctx)

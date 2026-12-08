@@ -17,6 +17,7 @@ package main
 import (
 	"context"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -24,14 +25,46 @@ import (
 	"github.com/longxi-go/ioc"
 )
 
+const (
+	commandName   = "aop"
+	scenarioFlag  = "scenario"
+	scenarioUsage = "Example scenario: success, denied or retry"
+	summaryFormat = "scenario=%s value=%q target_calls=%d observations=%d result=%s\n"
+	resultSuccess = "success"
+	resultDenied  = "denied"
+)
+
 func main() {
-	if err := run(context.Background(), os.Stdout); err != nil {
+	if err := runCLI(context.Background(), os.Args[1:], os.Stdout, os.Stderr); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
-func run(ctx context.Context, output io.Writer) (result error) {
+func runCLI(ctx context.Context, args []string, output, diagnostics io.Writer) error {
+	flags := flag.NewFlagSet(commandName, flag.ContinueOnError)
+	flags.SetOutput(diagnostics)
+	chosen := flags.String(scenarioFlag, string(successScenario), scenarioUsage)
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	if flags.NArg() != 0 {
+		return errScenario
+	}
+	return runScenario(ctx, output, scenario(*chosen))
+}
+
+func run(ctx context.Context, output io.Writer) error {
+	return runScenario(ctx, output, successScenario)
+}
+
+// runScenario owns one application per run so target state and observations
+// cannot leak between scenarios. Expected policy denial is printed as an outcome;
+// framework, cleanup and unexpected business failures still fail the command.
+func runScenario(ctx context.Context, output io.Writer, chosen scenario) (result error) {
+	if !chosen.valid() {
+		return errScenario
+	}
 	application, err := ioc.NewApplicationContext(ctx)
 	if err != nil {
 		return err
@@ -46,14 +79,19 @@ func run(ctx context.Context, output io.Writer) (result error) {
 	if err != nil {
 		return err
 	}
-	value, attempts, err := orders.Get(ctx, "")
+	counts, err := application.GetBean[*InvocationCounts](ctx)
 	if err != nil {
 		return err
 	}
-	aspect, err := application.GetBean[*OrderAspect](ctx)
-	if err != nil {
-		return err
+	value, _, businessErr := orders.Get(withScenario(ctx, chosen), "")
+	resultKind := resultSuccess
+	if businessErr != nil {
+		if chosen != deniedScenario || !errors.Is(businessErr, errDenied) {
+			return businessErr
+		}
+		resultKind = resultDenied
 	}
-	_, err = fmt.Fprintf(output, "%s attempts=%d observations=%d\n", value, attempts, aspect.observed.Load())
+	_, err = fmt.Fprintf(output, summaryFormat, chosen, value,
+		counts.targets.Load(), counts.observations.Load(), resultKind)
 	return err
 }

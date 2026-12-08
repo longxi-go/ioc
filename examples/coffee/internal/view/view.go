@@ -57,7 +57,9 @@ type Page struct {
 	Previous  string
 }
 
-// Renderer parses embedded templates before any HTTP request is admitted.
+// Renderer parses embedded templates before any HTTP request is admitted. Its
+// template set remains unchanged after construction, so requests may render
+// concurrently with their own Page values and output buffers.
 type Renderer struct {
 	templates *template.Template
 }
@@ -80,13 +82,17 @@ func New() (*Renderer, error) {
 	}, nil
 }
 
-// Money renders integer minor units without floating-point rounding.
+// Money renders nonnegative order prices in integer minor units without
+// floating-point rounding. Negative amounts are outside the order price domain.
 func Money(value int64) string {
 	return fmt.Sprintf("$%d.%02d", value/centsPerUnit, value%centsPerUnit)
 }
 
-// Render buffers template failures before a response header is written.
+// Render buffers template failures so callers can choose an error response before
+// writing headers. name selects an embedded template; page must not be mutated
+// during execution. On success, the returned bytes belong to the caller.
 func (r *Renderer) Render(name string, page Page) ([]byte, error) {
+	// A request-local buffer prevents failed execution from leaking a partial page.
 	var output bytes.Buffer
 	if err := r.templates.ExecuteTemplate(&output, name, page); err != nil {
 		return nil, err

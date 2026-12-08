@@ -35,12 +35,19 @@ const (
 // sweepMarkers rejects comments the declaration adapter would otherwise never
 // visit, such as package docs and injection on unmanaged structs.
 func sweepMarkers(pkg *packages.Package, file *ast.File, reader *markerReader) error {
+	// 1. Record doc groups reached through declaration-aware analysis. The second
+	// pass can then distinguish valid attachment from comments that only happen
+	// to contain annotation syntax somewhere else in the file.
 	placed := map[*ast.CommentGroup]bool{}
 	for _, decl := range file.Decls {
 		switch d := decl.(type) {
 		case *ast.FuncDecl:
+			// Function/receiver adapters validate the declaration itself. This pass
+			// records attachment without decoding that same function a second time.
 			placed[d.Doc] = true
 		case *ast.GenDecl:
+			// Only type declarations can own component fields or interface methods.
+			// Annotated constants/variables are left for the unattached-comment pass.
 			if d.Tok != token.TYPE {
 				continue
 			}
@@ -52,13 +59,18 @@ func sweepMarkers(pkg *packages.Package, file *ast.File, reader *markerReader) e
 				placed[ts.Doc] = true
 				placed[d.Doc] = true
 				group := sourceannotation.TypeComments(d, ts)
+				// Grouped type declarations can attach docs to the block or the
+				// individual type. Reuse the source compiler's ownership rule.
 				a, err := reader.read(group, typeAnnotationTarget(ts))
 				if err != nil {
 					return at(pkg, ts.Pos(), err)
 				}
 				if it, ok := ts.Type.(*ast.InterfaceType); ok {
+					// An interface method is metadata on a contract, not an invocable
+					// receiver implementation. It cannot own IoC listener execution.
 					for _, method := range it.Methods.List {
 						if _, ok := method.Type.(*ast.FuncType); !ok {
+							// Embedded interfaces/type terms are not declared methods.
 							continue
 						}
 						placed[method.Doc] = true
@@ -72,6 +84,9 @@ func sweepMarkers(pkg *packages.Package, file *ast.File, reader *markerReader) e
 					}
 				}
 				if st, ok := ts.Type.(*ast.StructType); ok {
+					// Field injection requires a Component/Controller allocation recipe.
+					// Merely returning this struct from a factory does not opt all of
+					// its fields into container-managed injection.
 					for _, field := range st.Fields.List {
 						placed[field.Doc] = true
 						annotations, err := reader.read(field.Doc, core.FieldTarget)
@@ -86,8 +101,14 @@ func sweepMarkers(pkg *packages.Package, file *ast.File, reader *markerReader) e
 			}
 		}
 	}
+	// 2. Reject remaining annotation-bearing comments, including package docs,
+	// trailing comments and detached groups. Returning a positioned error prevents
+	// the generator from silently ignoring an annotation the developer expected
+	// to change wiring. Parsing first preserves a more specific syntax cause.
 	for _, group := range file.Comments {
 		if placed[group] {
+			// These groups already have a declaration/field owner; their adapters
+			// supply the appropriate schema target rather than the empty target.
 			continue
 		}
 		for _, comment := range group.List {

@@ -61,6 +61,9 @@ func Generate(p protocol.Package) ([]byte, error) {
 		Entry:    p.Entry,
 		Packages: p.Packages,
 	}
+	// 1. Validate native controller scope and typed handlers before rendering.
+	// Managed entry contracts select generated failure bridges without widening
+	// the native Gin callback signature.
 	for _, c := range p.Controllers {
 		if c.Definition.Scope != gs.Singleton && c.Definition.Scope != gs.Request {
 			return nil, fmt.Errorf(unsupportedScopeFormat, c.Definition.Source.File, c.Definition.Source.Line, c.Definition.Scope)
@@ -95,6 +98,8 @@ func Generate(p protocol.Package) ([]byte, error) {
 			})
 		}
 	}
+	// 2. Standalone functions use the same signature/path checks but need no
+	// managed receiver lookup or instance ownership.
 	for _, r := range p.Handlers {
 		if err := validate(r); err != nil {
 			return nil, err
@@ -105,6 +110,8 @@ func Generate(p protocol.Package) ([]byte, error) {
 			Handler: r.Handler,
 		})
 	}
+	// 3. Return a strict template fragment; root owns formatting, overlay
+	// type-checking and publication of the complete generated package.
 	set, err := render.ParseFS(templates, template.FuncMap{
 		"quote": strconv.Quote,
 	}, "templates/*.tmpl")

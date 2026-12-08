@@ -140,7 +140,8 @@ func (c *Catalog) Install(p bean.Plan) {
 }
 
 // Snapshot returns independent metadata and reports all recorded contribution errors.
-// Without a selected plan all contributed recipes are included for manual use.
+// An empty planID selects the sole installed plan automatically. With no installed
+// plans it includes every contributed recipe; multiple plans require an explicit ID.
 func (c *Catalog) Snapshot(planID string) (bean.Plan, []bean.Registration, error) {
 	c.mu.RLock()
 	defer c.mu.RUnlock()

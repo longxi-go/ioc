@@ -272,6 +272,7 @@ func init() {
 }
 
 func init() {
+	// Install the selected definition closure; no Bean is created during package init.
 	catalog.Default().Install(bean.Plan{
 		ID:      "github.com/longxi-go/ioc/examples/environment",
 		Proxies: []bean.ProxyOverride{},
@@ -280,6 +281,7 @@ func init() {
 			"github.com/longxi-go/ioc/examples/environment.Service",
 		},
 		Query: func(ctx context.Context, factory gs.BeanFactory, target any, names []string, collection bool) error {
+			// 1. Validate the optional name before dispatching a typed query.
 			if len(names) > 1 {
 				return &gs.Error{
 					Code:    gs.InvalidSelector,
@@ -290,6 +292,8 @@ func init() {
 			if len(names) == 1 {
 				selector.Name = names[0]
 			}
+			// 2. A collection target selects AssignAll; a scalar target selects
+			// Assign. Only contracts accessible to this entry have generated cases.
 			if collection {
 				switch out := target.(type) {
 				case *[]*Repository:

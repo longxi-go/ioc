@@ -105,8 +105,8 @@ func compileNativeEntries(model *packageModel, recipe *recipe, advices []*advice
 			recipe.Definition.Contracts = nil
 		}
 		for _, method := range methods {
-			// Replace an existing interface method with the same logical native
-			// plan instead of applying the chain twice at the route boundary.
+			// Reuse an existing interface method or attach the new native plan.
+			// Each logical method keeps one chain at the route boundary.
 			replaceProxyMethod(&recipe.Proxy.Methods, method)
 			for j := range recipe.Proxy.Variants {
 				replaceProxyMethod(&recipe.Proxy.Variants[j].Methods, method)

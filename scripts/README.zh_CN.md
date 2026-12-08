@@ -8,10 +8,11 @@
 | 脚本 | 职责 | 目标 |
 | --- | --- | --- |
 | `golayout.py` | 解析声明的 golayout 模块，将格式化、文件选择和文件头处理委托给其共享脚本 | `setup`、`format`、`check-format`、`test-format`、`license-headers`、`check-license-headers` |
+| `check_modules.py` | 在隔离副本中检查嵌套 Gin 和应用模块，临时本地替换不改动源码元数据 | `check-adapters` |
 | `go_environment.py` | 拒绝进程或持久 `GOFLAGS` 替换待检查的依赖图 | `verify-environment` |
 | `workspace_modules.py` | 使用临时 modfile 检查已发布依赖或显式选定工作区源码的模块要求和校验记录 | `verify-mod` |
 | `go_module.py` | 使用 Go 解析模块声明，不解析依赖 | 被其他脚本导入 |
-| `release.py` | 验证根模块稳定标签、模块身份、已发布依赖候选版本和维护的说明；按需读取 Pages 设置及上游 Release | `validate-release`、`preflight-release` |
+| `release.py` | 验证根模块和适配器稳定标签、模块身份、已发布依赖候选版本和维护的说明；按需读取 Pages 设置及上游 Release | `validate-release`、`preflight-release` |
 | `publish_release.py` | 核对标签提交，创建或复用内容一致的 Release，防止 Pages 使用移动的标签或被取代的版本 | Release 和 Docs Pages 工作流 |
 
 `make check` 禁用 workspace 和自动工具链切换。所有 Go 门禁拒绝非空 `GOFLAGS`，

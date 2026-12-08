@@ -52,7 +52,7 @@ func init() {
 							Source: gs.Source{
 								Package: "github.com/longxi-go/ioc/examples/coffee/internal/infrastructure",
 								File:    "database.go",
-								Line:    50,
+								Line:    51,
 							},
 						},
 					},
@@ -64,7 +64,7 @@ func init() {
 					Source: gs.Source{
 						Package: "github.com/longxi-go/ioc/examples/coffee/internal/infrastructure",
 						File:    "database.go",
-						Line:    50,
+						Line:    51,
 					},
 				},
 				Accept: func(value any) bool {
@@ -208,7 +208,7 @@ func init() {
 					Source: gs.Source{
 						Package: "github.com/longxi-go/ioc/examples/coffee/internal/infrastructure",
 						File:    "request.go",
-						Line:    36,
+						Line:    39,
 					},
 				},
 				Accept: func(value any) bool {

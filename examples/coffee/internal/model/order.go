@@ -36,6 +36,8 @@ type Mutation struct {
 	Version int64 `json:"version"`
 }
 
+// Validate requires a persisted identity and an observed positive version; the
+// repository compares that version atomically with the stored order.
 func (m Mutation) Validate() error {
 	if m.ID < 1 || m.Version < 1 {
 		return ErrInvalid
@@ -67,6 +69,8 @@ type Query struct {
 	Offset int
 }
 
+// Validate requires an explicit bounded limit; zero does not select DefaultLimit.
+// An empty Status means no workflow filter, and Offset must be nonnegative.
 func (q Query) Validate() error {
 	if q.Limit < 1 || q.Limit > MaxLimit || q.Offset < 0 || (q.Status != "" && !q.Status.Valid()) {
 		return ErrInvalid
@@ -82,7 +86,8 @@ type Page struct {
 	Offset int     `json:"offset"`
 }
 
-// Operation stores immutable correlation metadata without retaining a request Context.
+// Operation stores correlation metadata without retaining a request context.
+// Consumers must treat its ID as read-only after request-scope construction.
 type Operation struct {
 	ID string
 }

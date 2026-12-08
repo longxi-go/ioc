@@ -30,6 +30,8 @@ func (g *graphValidation) index() error {
 			return fmt.Errorf(duplicateDefinitionFormat, r.Definition.ID)
 		}
 		g.byID[r.Definition.ID] = r
+		// Conditional names may be mutually exclusive; only unconditional names
+		// prove a collision here. Runtime selection checks the active name set.
 		if !r.Conditional {
 			for _, name := range append([]string{r.Definition.Name}, r.Definition.Aliases...) {
 				if old, exists := names[name]; exists {

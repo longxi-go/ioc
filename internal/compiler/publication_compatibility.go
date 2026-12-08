@@ -27,9 +27,11 @@ const (
 	staleBuildVariantFormat              = "module %s incompatible build variant: static recipe or adapter constraints changed in %s; publish an adapter for the selected variant"
 )
 
-// adapterSemantics fingerprints the static type-checked recipe, independently of
-// source headers, formatting versions and irrelevant build-environment flags.
-// The generated body includes bindings, conditions, hooks, listeners and casts.
+// adapterSemantics fingerprints the raw adapter before license injection and
+// formatting. Schema 7 consumers reproduce these exact bytes, including emitted
+// comments and whitespace; changing them requires a publication-format migration.
+// Document templates with non-emitting template comments when preserving this
+// compatibility contract. The body covers bindings, hooks, listeners and casts.
 func adapterSemantics(model *packageModel) (string, error) {
 	source, err := emitPackage(model)
 	if err != nil {
@@ -38,9 +40,9 @@ func adapterSemantics(model *packageModel) (string, error) {
 	return digest(source), nil
 }
 
-// validatePublicationBuild accepts equivalent consumer builds without changing
-// published modules. Re-analysis checks selected types and the adapter's build
-// constraints; raw GOOS/CGO/tag equality alone cannot establish compatibility.
+// publicationBuild binds a publication to the consumer's selected module view.
+// Re-analysis checks selected types and adapter constraints; raw GOOS/CGO/tag
+// equality alone cannot establish compatibility.
 type publicationBuild struct {
 	Builtins []core.Builtin
 	Dir      string
@@ -56,6 +58,8 @@ func publicationModels(ctx context.Context, request publicationBuild) ([]*packag
 	// Equal target flags are insufficient: dependency upgrades can change types.
 	// Published adapters are checked as ordinary source: Go forbids overlays
 	// beneath GOMODCACHE, and a consumer must not rewrite immutable dependencies.
+	// 1. Analyze only published package roots; unrelated commands/examples may
+	// legitimately require APIs absent from the consumer dependency graph.
 	paths := make([]string, 0, len(manifest.Packages))
 	for _, pkg := range manifest.Packages {
 		paths = append(paths, pkg.Path)
@@ -96,6 +100,8 @@ func publicationModels(ctx context.Context, request publicationBuild) ([]*packag
 		}
 		models = append(models, model)
 	}
+	// 2. Reapply static AOP before comparing semantic fingerprints so published
+	// proxy contracts and owner bridges are checked in their emitted form.
 	if err := compileAOPGeneration(ctx, &generation{
 		module: mod,
 		models: models,
@@ -113,6 +119,8 @@ func publicationModels(ctx context.Context, request publicationBuild) ([]*packag
 		}
 		delete(expected, model.Path)
 	}
+	// 3. Verify consulted schema declarations independently of adapter equality;
+	// a schema edit may invalidate annotation interpretation without changing Go.
 	if err := validateAnnotationSources(ctx, manifest.AnnotationSources, packageLoad{
 		Builtins: request.Builtins,
 		Dir:      request.Dir,

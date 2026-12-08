@@ -60,6 +60,8 @@ func (e *Engine) admitOwner(ctx context.Context, b *bound, request resolution) (
 	t := request.task
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	// 1. Check active dynamic ancestors before admitting the selected owner.
+	// A Provider cannot capture a shorter lifetime by resolving during creation.
 	for ancestor := t.parent; ancestor != nil; ancestor = ancestor.parent {
 		if e.tasks[ancestor] &&
 			ancestor.bean != nil &&
@@ -67,6 +69,8 @@ func (e *Engine) admitOwner(ctx context.Context, b *bound, request resolution) (
 			return nil, failure(gs.ScopeViolation, b.recipe.Definition.ID, dynamicScopeEscapeMessage, nil)
 		}
 	}
+	// 2. Select and pin the exact owner while closure shares the same lock.
+	// pending protects construction; users also supplies shutdown wait edges.
 	o, err := e.ownerFor(ctx, b, request.lease)
 	if err != nil {
 		return nil, err

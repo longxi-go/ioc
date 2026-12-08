@@ -1,5 +1,5 @@
 {{define "resolve"}}func() ({{.Type}}, error) {
-{{if .Provider}}    return {{.Type}}(func(ctx context.Context) ({{.ElementType}}, error) {
+{{if .Provider}}{{/* The Provider uses its caller's Context for each deferred lookup. */}}    return {{.Type}}(func(ctx context.Context) ({{.ElementType}}, error) {
         return {{.Inner}}
     }), nil
 {{else}}    values, err := ports.Resolve({{.Context}}, {{.Port}})
@@ -11,7 +11,7 @@
 {{end}}}(){{end}}
 
 {{define "convert"}}func() ({{.Type}}, error) {
-{{if .Optional}}    if len({{.Values}}) == 0 {
+{{if .Optional}}{{/* Absence is distinct from a present value whose Go zero value is valid. */}}    if len({{.Values}}) == 0 {
         return {{.Type}}{}, nil
     }
     value, err := {{.Inner}}
@@ -28,7 +28,7 @@
         result = append(result, value)
     }
     return result, nil
-{{else}}    var zero {{.Type}}
+{{else}}{{/* Cardinality and type are checked independently at the generated boundary. */}}    var zero {{.Type}}
     if len({{.Values}}) != 1 {
         return zero, &gs.Error{Code: gs.ContractMismatch, Message: bean.PortCardinalityMismatchMessage}
     }

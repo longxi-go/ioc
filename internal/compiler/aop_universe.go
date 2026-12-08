@@ -23,6 +23,8 @@ import (
 // Only declared owner packages are roots; transitive dependencies retain export
 // data and are not expanded into another whole-module syntax traversal.
 func unifyAOPModels(ctx context.Context, g *generation) error {
+	// 1. Reload only when foreign owners and Aspect declarations coexist. Local
+	// models already share the original loader universe.
 	needed := false
 	for _, model := range append(append([]*packageModel{}, g.models...), g.foreign...) {
 		needed = needed || len(model.AOP.aspects) != 0
@@ -42,6 +44,8 @@ func unifyAOPModels(ctx context.Context, g *generation) error {
 		paths = append(paths, path)
 	}
 	sort.Strings(paths)
+	// 2. Load the complete owner set together so go/types pointer identities
+	// agree across local contracts, published targets and Advice signatures.
 	request := packageLoad{
 		Builtins: g.options.Builtins,
 		Dir:      g.dir,
@@ -70,6 +74,8 @@ func unifyAOPModels(ctx context.Context, g *generation) error {
 		model.Constraint = owners[model.Path].Constraint
 		replacements[model.Path] = model
 	}
+	// 3. Replace every view of an owner together, including the selected entry;
+	// retaining any old model would mix incompatible type universes.
 	replaceModels := func(models []*packageModel) {
 		for i, model := range models {
 			models[i] = replacements[model.Path]

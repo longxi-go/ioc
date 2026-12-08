@@ -17,68 +17,42 @@ package main
 
 import (
 	"context"
-	"errors"
-	"sync/atomic"
+	"strings"
 
 	"github.com/longxi-go/gosr/pkg/aop"
-	runtimeaop "github.com/longxi-go/ioc/pkg/aop"
 )
 
-// OrderAspect keeps stable binding order separate from per-invocation state.
+// OrderAspect owns stable bindings. Per-call policy is carried by Context, and
+// shared counters are concurrency-safe, application-owned example diagnostics.
 // +at:ioc:Component
 // +at:aop:Aspect:group=orders
 type OrderAspect struct {
-	observed atomic.Int32
+	// +at:ioc:Inject
+	counts *InvocationCounts
 }
 
+// audited names a reusable metadata match; it never invokes business code.
 // +at:aop:Pointcut="@annotation(self.Audited)"
 func (*OrderAspect) audited() {}
 
-// Normalize supplies an empty id before Retry enters the downstream chain.
-// ctx retains this invocation's ownership; point.Next applies the replacement
-// without changing the caller's value argument.
+// Authorize demonstrates a policy short circuit. An error return without Proceed
+// rejects before normalization, observation or target execution. This sample's
+// scenario policy is deterministic; Coffee demonstrates actual user permissions.
+// +at:aop:Around:value="audited()",order=-200
+func (*OrderAspect) Authorize(ctx context.Context, point aop.ProceedingJoinPoint) error {
+	if selectedScenario(ctx) == deniedScenario {
+		return errDenied
+	}
+	return point.Proceed(ctx)
+}
+
+// Normalize replaces only the downstream value parameter. It preserves ctx's
+// invocation identity and ownership, while the caller's original id is unchanged.
 // +at:aop:Around:value="audited()",order=-100
 func (*OrderAspect) Normalize(ctx context.Context, point aop.TypedJoinPoint[GetFunc], id string) (string, int, error) {
+	id = strings.TrimSpace(id)
 	if id == "" {
 		id = defaultOrderID
 	}
 	return point.Next()(ctx, id)
-}
-
-// Retry repeats only explicitly classified storage failures, up to totalAttempts.
-// point grants typed Replay; ctx carries the same owner across all attempts.
-// Each attempt supplies id explicitly and replaces the retained complete tuple.
-// +at:aop:Around:value="audited()",order=0
-func (*OrderAspect) Retry(ctx context.Context, point aop.ReplayJoinPoint[GetFunc], id string) (string, int, error) {
-	var value string
-	var attempts int
-	retryable := func(err error) bool {
-		return errors.Is(err, errUnavailable)
-	}
-	execute := func(ctx context.Context) error {
-		var err error
-		// Replay re-enters the inner Observe and target, not outer Normalize.
-		value, attempts, err = point.Replay()(ctx, id)
-		return err
-	}
-	err := runtimeaop.Retry(ctx, runtimeaop.RetryOptions{
-		MaxAttempts: totalAttempts,
-		Retryable:   retryable,
-	}, execute)
-	return value, attempts, err
-}
-
-// Observe counts returned downstream attempts for the Audited operation label.
-// observation provides metadata without continuation rights; the framework calls
-// the returned callback after each entered attempt exits. This binding is optional.
-// +at:aop:Observe:value="audited()",order=100
-func (a *OrderAspect) Observe(observation aop.Observation) aop.ObservationExitFunc {
-	label := observation.Signature().Lookup[Audited]().Unwrap().Value
-	return func(outcome aop.Outcome) {
-		// Returned includes non-nil errors; the first two failed attempts
-		// count here just like the third, successful attempt.
-		if label == defaultLabel && outcome.State() == aop.Returned {
-			a.observed.Add(1)
-		}
-	}
 }

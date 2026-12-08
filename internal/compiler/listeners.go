@@ -41,6 +41,8 @@ type annotatedMethod struct {
 }
 
 func attachListeners(pkg *packages.Package, model *packageModel, reader *markerReader) error {
+	// 1. Collect explicit method declarations before associating recipe results.
+	// Multiple concrete factories may legitimately own the same listener method.
 	methods, err := annotatedListenerMethods(pkg, reader)
 	if err != nil {
 		return err
@@ -56,6 +58,7 @@ func attachListeners(pkg *packages.Package, model *packageModel, reader *markerR
 		}
 	}
 
+	// 2. An unbound method is a diagnostic, not an implicit Bean registration.
 	for _, method := range methods {
 		if !method.used {
 			return at(pkg, method.pos, errors.New(listenMethodHasNoStaticallyIdentifiableBeanOwnerMessage))

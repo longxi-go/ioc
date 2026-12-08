@@ -35,6 +35,7 @@ const (
 )
 
 func validateAspectDeclarations(model *packageModel) error {
+	// 1. Sort map-owned declarations so invalid Aspects report deterministically.
 	aspects := make([]*aspectModel, 0, len(model.AOP.aspects))
 	for _, aspect := range model.AOP.aspects {
 		aspects = append(aspects, aspect)
@@ -42,6 +43,8 @@ func validateAspectDeclarations(model *packageModel) error {
 	slices.SortFunc(aspects, func(a, b *aspectModel) int {
 		return strings.Compare(a.Type.Obj().Name(), b.Type.Obj().Name())
 	})
+	// 2. Validate signatures before compiling selectors. An unmatched Advice is
+	// still a declared contract and cannot escape validation.
 	for _, aspect := range aspects {
 		for _, advice := range aspect.Advices {
 			if advice.Observe {
@@ -74,6 +77,8 @@ func validateAspectDeclarations(model *packageModel) error {
 				return at(model.AOP.pkg, advice.Method.Pos(), err)
 			}
 		}
+		// 3. Compile the declaration catalog even when no Advice references it;
+		// unused Pointcuts must still reject cycles and unresolved references.
 		names := make([]string, 0, len(aspect.Pointcuts))
 		for name := range aspect.Pointcuts {
 			names = append(names, name)

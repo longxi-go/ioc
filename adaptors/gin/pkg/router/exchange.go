@@ -50,7 +50,8 @@ type boundaryKey struct{}
 type EntryFunc = func(*gin.Context) error
 
 // ReportFunc records failures after commitment or policy failure without writing
-// a second response. Reporters must not terminate the goroutine or process.
+// a second response. Reporter panics are isolated; reporters must not terminate
+// the goroutine or process.
 type ReportFunc = func(error)
 
 // BoundaryOptions fixes the response policy once when routes are assembled.
@@ -76,12 +77,16 @@ func Boundary(options BoundaryOptions, entry EntryFunc) (gin.HandlerFunc, error)
 		options.Report = defaultHTTPReport
 	}
 	return func(c *gin.Context) {
+		// 1. Publish the route-selected policy to generated failure exits. An
+		// existing exchange keeps its original release owner when boundaries nest.
 		c.Request = c.Request.WithContext(context.WithValue(c.Request.Context(), boundaryKey{}, options))
 		// An outer generated/native boundary owns the existing binding.
 		if web.Lookup(c.Request.Context()).IsSome() {
 			finishEntry(c, options, entry(c))
 			return
 		}
+		// 2. Bind the effective native request/writer for this synchronous entry.
+		// Release invalidates retained context capabilities even during panic.
 		ctx, release, err := web.Bind(c.Request.Context(), nativeExchange{
 			context: c,
 		})
@@ -91,6 +96,8 @@ func Boundary(options BoundaryOptions, entry EntryFunc) (gin.HandlerFunc, error)
 		}
 		defer release()
 		c.Request = c.Request.WithContext(ctx)
+		// 3. Process only the explicit propagated failure after Advice unwinds.
+		// A discarded service error is unavailable at this boundary.
 		finishEntry(c, options, entry(c))
 	}, nil
 }
@@ -99,11 +106,15 @@ func finishEntry(c *gin.Context, options BoundaryOptions, err error) {
 	if err == nil {
 		return
 	}
+	// 1. Stop later native handlers even if this response is already committed.
+	// c.Status alone is provisional; only a write/flush prevents policy output.
 	c.Abort()
 	if c.Writer.Written() {
 		reportHTTP(options.Report, err)
 		return
 	}
+	// 2. Give policy the current native request/writer without reopening an
+	// expired managed exchange. A policy failure is secondary to the entry error.
 	exchange, bindErr := web.NewExchange(c.Request, c.Writer)
 	if bindErr != nil {
 		reportHTTP(options.Report, errors.Join(err, bindErr))

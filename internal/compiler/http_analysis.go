@@ -72,6 +72,8 @@ func (analysis *packageAnalysis) attachHTTP() error {
 	pkg, model := analysis.pkg, analysis.model
 	model.HTTP.Path = model.Path
 	model.HTTP.Name = model.Name
+	// 1. Revisit endpoints after Controller recipes exist, so receiver binding
+	// is independent of declaration order and free handlers remain unmanaged.
 	for _, f := range pkg.Syntax {
 		for _, decl := range f.Decls {
 			d, ok := decl.(*ast.FuncDecl)
@@ -109,6 +111,8 @@ func (analysis *packageAnalysis) attachHTTP() error {
 			if !ok {
 				return at(pkg, d.Pos(), errors.New(httpReceiverMessage))
 			}
+			// 2. Bind receiver methods only to a managed Controller and join its
+			// validated base path without changing trailing-slash route semantics.
 			found := false
 			for i := range model.HTTP.Controllers {
 				controller := &model.HTTP.Controllers[i]

@@ -16,7 +16,8 @@ package compiler
 
 import sourceannotation "github.com/longxi-go/gosr/tools/pkg/annotation"
 
-// These names form the compiler-owned publication layout, independent of gosr.
+// These names define IoC publication artifacts and reuse the shared compiler
+// filename for package-wide annotation import retention.
 const (
 	annotationDependencyFileName = sourceannotation.DependencyFileName
 	generatedFileName            = "zz_ioc.gen.go"

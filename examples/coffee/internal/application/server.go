@@ -47,6 +47,8 @@ func NewServer(address string, handler http.Handler) *http.Server {
 }
 
 // Run attempts bounded HTTP drain before closing the graph and joins shutdown errors.
+// Canceling ctx stops HTTP admission; cleanup gets its own bounded Context so
+// cancellation cannot skip releasing the graph created with routes and options.
 func Run(ctx context.Context, routes []ginrouter.Route, options ...managed.Option) (result error) {
 	app, err := Start(ctx, routes, options...)
 	if err != nil {
@@ -67,6 +69,8 @@ func Run(ctx context.Context, routes []ginrouter.Route, options ...managed.Optio
 
 // serve owns the listener while draining requests before its caller closes Beans.
 func serve(ctx context.Context, server *http.Server, listener net.Listener) error {
+	// 1. Serve on a separate goroutine so cancellation can initiate drain while
+	// accepted requests still hold their request scopes and managed Beans.
 	stopped := make(chan error, 1)
 	go func() {
 		stopped <- server.Serve(listener)
@@ -78,7 +82,8 @@ func serve(ctx context.Context, server *http.Server, listener net.Listener) erro
 		serveReturned = true
 	case <-ctx.Done():
 	}
-	// Serve can return an accept error while previously accepted requests still run.
+	// 2. Serve can return an accept error while previously accepted requests still
+	// run. Both completion paths therefore drain before the caller closes Beans.
 	cleanup, cancel := cleanupContext(ctx)
 	defer cancel()
 	shutdownErr := server.Shutdown(cleanup)
@@ -86,6 +91,8 @@ func serve(ctx context.Context, server *http.Server, listener net.Listener) erro
 		shutdownErr = errors.Join(shutdownErr, server.Close())
 	}
 	if !serveReturned {
+		// 3. Shutdown or Close releases Serve; join it before returning so no
+		// server goroutine retains the listener beyond this ownership boundary.
 		serveErr = <-stopped
 	}
 	if errors.Is(serveErr, http.ErrServerClosed) {

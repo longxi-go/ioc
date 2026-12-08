@@ -32,11 +32,13 @@ const (
 	databaseFlag = "db"
 	addressFlag  = "address"
 	profileFlag  = "profile"
+	configFlag   = "config"
 )
 
 func main() {
 	database := flag.String(databaseFlag, "", "SQLite file path (overrides configuration)")
 	address := flag.String(addressFlag, "", "HTTP listen address (overrides configuration)")
+	config := flag.String(configFlag, "", "Required YAML configuration file for local accounts and overrides")
 	profile := flag.String(profileFlag, "", "Active configuration profile, for example dev")
 	flag.Parse()
 	properties := map[string]string{}
@@ -49,6 +51,14 @@ func main() {
 	options := []managed.Option{managed.WithProperties(properties)}
 	if *profile != "" {
 		options = append(options, managed.WithEnvironmentOptions(nemoenv.WithProfiles(*profile)))
+	}
+	if *config != "" {
+		configured, err := configurationOption(*config)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		options = append(options, configured)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

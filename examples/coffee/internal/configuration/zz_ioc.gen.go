@@ -51,7 +51,7 @@ func init() {
 							Source: gs.Source{
 								Package: "github.com/longxi-go/ioc/examples/coffee/internal/configuration",
 								File:    "settings.go",
-								Line:    60,
+								Line:    61,
 							},
 						},
 					},
@@ -63,7 +63,7 @@ func init() {
 					Source: gs.Source{
 						Package: "github.com/longxi-go/ioc/examples/coffee/internal/configuration",
 						File:    "settings.go",
-						Line:    60,
+						Line:    61,
 					},
 				},
 				Accept: func(value any) bool {

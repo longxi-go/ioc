@@ -128,6 +128,8 @@ func buildConstraint(pkg *packages.Package) (string, error) {
 	if len(pkg.GoFiles) == 0 {
 		return "", nil
 	}
+	// 1. Snapshot the loader's selected files, then inspect every source variant.
+	// Both inclusion and exclusion contributed to the analyzed recipe shape.
 	active := map[string]bool{}
 	for _, f := range pkg.GoFiles {
 		active[filepath.Base(f)] = true
@@ -162,6 +164,8 @@ func buildConstraint(pkg *packages.Package) (string, error) {
 				break
 			}
 		}
+		// 2. Filename constraints and explicit build expressions both apply;
+		// parentheses preserve OR terms when they join the package conjunction.
 		suffix := filenameConstraint(entry.Name())
 		if suffix != "" {
 			if expression != "" {
@@ -174,6 +178,8 @@ func buildConstraint(pkg *packages.Package) (string, error) {
 		if expression == "" {
 			continue
 		}
+		// 3. Selected variants contribute positive terms; excluded variants
+		// contribute their negation so the adapter cannot mix incompatible shapes.
 		if active[entry.Name()] {
 			terms = append(terms, constraintGroupOpen+expression+constraintGroupClose)
 		} else {

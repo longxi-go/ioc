@@ -68,7 +68,7 @@ def dependencies(root: Path, module: str = "root") -> dict:
 
 
 def validate_tag(root: Path, tag: str, module: str = "root") -> str:
-    """Validate a module's immutable tag, identity and maintained notes."""
+    """Validate a module's tag format, identity and maintained notes."""
     profile = release_module(module)
     if not tag.startswith(profile.prefix):
         raise ValueError(f"{module} tags must begin with {profile.prefix or 'v'}")

@@ -4,10 +4,11 @@ go 1.27.0
 
 require (
 	github.com/gin-gonic/gin v1.12.0
-	github.com/longxi-go/gosr v0.4.1
+	github.com/longxi-go/gosr v0.4.2
 	github.com/longxi-go/ioc v0.5.1
 	github.com/longxi-go/ioc/adaptors/gin v0.5.1
-	github.com/longxi-go/nemo v0.4.1
+	github.com/longxi-go/nemo v0.4.2
+	golang.org/x/crypto v0.58.0
 	modernc.org/sqlite v1.63.0
 )
 
@@ -30,7 +31,7 @@ require (
 	github.com/klauspost/cpuid/v2 v2.3.0 // indirect
 	github.com/leodido/go-urn v1.4.0 // indirect
 	github.com/longxi-go/golayout v0.1.4 // indirect
-	github.com/longxi-go/gosr/tools v0.4.2 // indirect
+	github.com/longxi-go/gosr/tools v0.4.3 // indirect
 	github.com/magiconair/properties v1.8.10 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/modern-go/concurrent v0.0.0-20180306012644-bacd9c7ef1dd // indirect
@@ -45,7 +46,6 @@ require (
 	go.mongodb.org/mongo-driver/v2 v2.5.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.5 // indirect
 	golang.org/x/arch v0.22.0 // indirect
-	golang.org/x/crypto v0.58.0 // indirect
 	golang.org/x/mod v0.42.0 // indirect
 	golang.org/x/net v0.61.0 // indirect
 	golang.org/x/sync v0.24.0 // indirect

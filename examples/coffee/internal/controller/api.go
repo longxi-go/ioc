@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// +annotation:import:alias=policy,path="github.com/longxi-go/ioc/examples/coffee/internal/policy"
 package controller
 
 import (
@@ -20,7 +21,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/longxi-go/ioc/examples/coffee/internal/model"
-	"github.com/longxi-go/ioc/examples/coffee/internal/service"
 )
 
 // API adapts JSON requests to the same use cases used by HTML forms.
@@ -28,14 +28,17 @@ import (
 // +at:http:Request:path=/api
 type API struct {
 	// +at:ioc:Inject:name=orders
-	orders *service.Service
+	orders model.Orders
 }
 
+// +at:policy.RequestLogged
 // +at:http:Get=/menu
 func (*API) menu(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, model.Menu())
 }
 
+// +at:policy.RequestLogged
+// +at:policy.Authenticated
 // +at:http:Post=/orders
 func (a *API) create(ctx *gin.Context) {
 	var input detailsInput
@@ -56,6 +59,8 @@ func (a *API) create(ctx *gin.Context) {
 	ctx.JSON(http.StatusCreated, order)
 }
 
+// +at:policy.RequestLogged
+// +at:policy.Authenticated
 // +at:http:Get=/orders
 func (a *API) list(ctx *gin.Context) {
 	query, err := listQuery(ctx)
@@ -71,6 +76,8 @@ func (a *API) list(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, page)
 }
 
+// +at:policy.RequestLogged
+// +at:policy.Authenticated
 // +at:http:Get=/orders/:id
 func (a *API) get(ctx *gin.Context) {
 	id, err := positive(ctx.Param(idParameter))
@@ -86,6 +93,8 @@ func (a *API) get(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, order)
 }
 
+// +at:policy.RequestLogged
+// +at:policy.Authenticated
 // +at:http:Put=/orders/:id
 func (a *API) update(ctx *gin.Context) {
 	var input detailsInput
@@ -131,6 +140,8 @@ func (a *API) transition(ctx *gin.Context, target model.Status) {
 	ctx.JSON(http.StatusOK, order)
 }
 
+// +at:policy.RequestLogged
+// +at:policy.Authenticated
 // +at:http:Delete=/orders/:id
 func (a *API) delete(ctx *gin.Context) {
 	version, err := positive(ctx.Query(versionField))

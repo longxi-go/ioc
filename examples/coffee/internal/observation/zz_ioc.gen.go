@@ -53,7 +53,7 @@ func init() {
 							Source: gs.Source{
 								Package: "github.com/longxi-go/ioc/examples/coffee/internal/observation",
 								File:    "audit.go",
-								Line:    79,
+								Line:    87,
 							},
 						},
 					},
@@ -65,7 +65,7 @@ func init() {
 					Source: gs.Source{
 						Package: "github.com/longxi-go/ioc/examples/coffee/internal/observation",
 						File:    "audit.go",
-						Line:    77,
+						Line:    85,
 					},
 				},
 				Accept: func(value any) bool {
@@ -79,7 +79,7 @@ func init() {
 						Source: gs.Source{
 							Package: "github.com/longxi-go/ioc/examples/coffee/internal/observation",
 							File:    "audit.go",
-							Line:    87,
+							Line:    97,
 						},
 						Order: nil,
 						Match: func(value iocc00980548b.Event) bool {
@@ -158,7 +158,7 @@ func init() {
 					Source: gs.Source{
 						Package: "github.com/longxi-go/ioc/examples/coffee/internal/observation",
 						File:    "logging.go",
-						Line:    25,
+						Line:    26,
 					},
 				},
 				Accept: func(value any) bool {
@@ -193,7 +193,7 @@ func init() {
 					Source: gs.Source{
 						Package: "github.com/longxi-go/ioc/examples/coffee/internal/observation",
 						File:    "logging.go",
-						Line:    32,
+						Line:    34,
 					},
 				},
 				Accept: func(value any) bool {
@@ -231,7 +231,7 @@ func init() {
 							Source: gs.Source{
 								Package: "github.com/longxi-go/ioc/examples/coffee/internal/observation",
 								File:    "audit.go",
-								Line:    43,
+								Line:    47,
 							},
 						},
 					},
@@ -243,7 +243,7 @@ func init() {
 					Source: gs.Source{
 						Package: "github.com/longxi-go/ioc/examples/coffee/internal/observation",
 						File:    "audit.go",
-						Line:    43,
+						Line:    47,
 					},
 				},
 				Conditions: []bean.Condition{
@@ -316,7 +316,7 @@ func init() {
 							Source: gs.Source{
 								Package: "github.com/longxi-go/ioc/examples/coffee/internal/observation",
 								File:    "receipt.go",
-								Line:    39,
+								Line:    42,
 							},
 						},
 					},
@@ -328,7 +328,7 @@ func init() {
 					Source: gs.Source{
 						Package: "github.com/longxi-go/ioc/examples/coffee/internal/observation",
 						File:    "receipt.go",
-						Line:    39,
+						Line:    42,
 					},
 				},
 				Conditions: []bean.Condition{
@@ -410,7 +410,7 @@ func init() {
 							Source: gs.Source{
 								Package: "github.com/longxi-go/ioc/examples/coffee/internal/observation",
 								File:    "audit.go",
-								Line:    63,
+								Line:    69,
 							},
 						},
 					},
@@ -422,7 +422,7 @@ func init() {
 					Source: gs.Source{
 						Package: "github.com/longxi-go/ioc/examples/coffee/internal/observation",
 						File:    "audit.go",
-						Line:    63,
+						Line:    69,
 					},
 				},
 				Conditions: []bean.Condition{
@@ -499,7 +499,7 @@ func init() {
 							Source: gs.Source{
 								Package: "github.com/longxi-go/ioc/examples/coffee/internal/observation",
 								File:    "receipt.go",
-								Line:    55,
+								Line:    60,
 							},
 						},
 					},
@@ -511,7 +511,7 @@ func init() {
 					Source: gs.Source{
 						Package: "github.com/longxi-go/ioc/examples/coffee/internal/observation",
 						File:    "receipt.go",
-						Line:    53,
+						Line:    58,
 					},
 				},
 				Conditions: []bean.Condition{
@@ -539,7 +539,7 @@ func init() {
 						Source: gs.Source{
 							Package: "github.com/longxi-go/ioc/examples/coffee/internal/observation",
 							File:    "receipt.go",
-							Line:    61,
+							Line:    66,
 						},
 						Order: func() *int {
 							value := 200

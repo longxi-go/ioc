@@ -63,6 +63,8 @@ type proxyHost struct {
 }
 
 func (h *proxyHost) Admit(ctx context.Context) (aop.Admission, error) {
+	// 1. Admit a tracked call and require the allocation's exact owner identity.
+	// A same-kind scope from another request cannot authorize a captured target.
 	e := h.engine
 	call, task, finish, err := e.begin(ctx)
 	if err != nil {
@@ -85,6 +87,8 @@ func (h *proxyHost) Admit(ctx context.Context) (aop.Admission, error) {
 		finish()
 		return aop.Admission{}, failure(gs.ScopeViolation, h.target.recipe.Definition.ID, proxyOwnerMismatchMessage, nil)
 	}
+	// 2. Pin effective scopes for the whole invocation, beyond dependency lookup.
+	// Every failure releases all earlier pins before returning to generated code.
 	call, releaseScopes, err := e.pinPublication(call, task)
 	if err != nil {
 		if actual != nil {
@@ -101,6 +105,8 @@ func (h *proxyHost) Admit(ctx context.Context) (aop.Admission, error) {
 			cancel()
 		}
 	}
+	// 3. Transfer the balanced release to the generated invocation. It must run
+	// after downstream work and cleanup so shutdown cannot reclaim live resources.
 	return aop.Admission{
 		Context: call,
 		Release: func() {

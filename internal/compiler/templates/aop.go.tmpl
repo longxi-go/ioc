@@ -44,7 +44,8 @@ func new{{.Name}}(ctx context.Context, value any, host iocaop.Registry) (any, er
 }
 
 func (proxy *{{$proxy.Name}}) {{.NativeEntry}}(entryContext context.Context{{if .Parameters}}, {{.Parameters}}{{end}}){{else}}func (proxy *{{$proxy.Name}}) {{.Name}}({{.Parameters}}){{end}} {{if .Results}}({{.Results}}){{end}} {
-    executeInvocation := func(execution context.Context, call *iocaop.Call) error {
+{{/* 1. Define the typed traversal before admitting this call under its host.
+     Invocation-local continuations and tuples must never be shared by callers. */}}    executeInvocation := func(execution context.Context, call *iocaop.Call) error {
         entries := proxy.{{.Field}}.Entries()
         parameters := proxy.{{.Field}}Signature.Parameters()
         _ = parameters
@@ -66,14 +67,16 @@ func (proxy *{{$proxy.Name}}) {{.NativeEntry}}(entryContext context.Context{{if 
 {{else}}                proxy.target.{{.Name}}({{.Arguments}})
                 return
 {{end}}            }
-            entry := entries[index]
+{{/* 2. Resolve this Advice under the admitted execution owner. A failed
+     resolution cannot enter the Advice or the remaining target chain. */}}            entry := entries[index]
             resource, resolveErr := entry.Resolve(execution)
             if resolveErr != nil {
 {{if .HasError}}                {{.ErrorResult}} = resolveErr
                 return
 {{else}}                panic(resolveErr)
 {{end}}            }
-            node := call.Node(execution, []gosraop.Argument{
+{{/* 3. Give this chain position its own continuation state and snapshot.
+     Typed Next and Replay retain the complete business signature. */}}            node := call.Node(execution, []gosraop.Argument{
 {{range .ArgumentsMetadata}}                {{.}},
 {{end}}            })
 {{if .HasTyped}}            next := {{.Function}} {
@@ -110,7 +113,8 @@ func (proxy *{{$proxy.Name}}) {{.NativeEntry}}(entryContext context.Context{{if 
 {{end}}                return
             }
 {{end}}
-            executeAdvice := func(execution context.Context) error {
+{{/* 4. Dispatch only statically selected bindings. The framework advances
+     observation downstream; Common Around maps only the error channel. */}}            executeAdvice := func(execution context.Context) error {
                 switch entry.ID() {
 {{range .Bindings}}                case {{printf "%q" .ID}}:
 {{if .Observe}}                    observeErr := node.Observe(gosraop.ObserveFunc(func({{.ObservationParameter}}) {{.ObservationResult}} {
@@ -153,7 +157,8 @@ func (proxy *{{$proxy.Name}}) {{.NativeEntry}}(entryContext context.Context{{if 
                 }
                 return {{if .HasError}}{{.ErrorResult}}{{else}}nil{{end}}
             }
-            callErr := node.Execute(executeAdvice, resource.Cleanup)
+{{/* 5. Finish admitted continuation work before releasing the resolved
+     Advice resource; preserve cleanup failure through the call error. */}}            callErr := node.Execute(executeAdvice, resource.Cleanup)
 {{if .HasError}}            {{.ErrorResult}} = callErr
 {{else}}            if callErr != nil {
                     panic(callErr)
@@ -163,7 +168,8 @@ func (proxy *{{$proxy.Name}}) {{.NativeEntry}}(entryContext context.Context{{if 
 {{if .Results}}        {{.ResultNames}} = {{end}}invoke(0, execution{{if .EntryArguments}}, {{.EntryArguments}}{{end}})
         return {{if .HasError}}{{.ErrorResult}}{{else}}nil{{end}}
     }
-    failure := iocaop.Run(iocaop.Options{Context: {{.InputContext}}, Host: proxy.host, Signature: proxy.{{.Field}}Signature}, executeInvocation)
+{{/* 2. Admission encloses the entire traversal, including Advice resolution
+     and cleanup. Methods without an error result propagate failures by panic. */}}    failure := iocaop.Run(iocaop.Options{Context: {{.InputContext}}, Host: proxy.host, Signature: proxy.{{.Field}}Signature}, executeInvocation)
 {{if .HasError}}    {{.ErrorResult}} = failure
 {{else}}    if failure != nil {
                     panic(failure)

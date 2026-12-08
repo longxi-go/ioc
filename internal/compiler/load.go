@@ -105,6 +105,8 @@ func loadModule(ctx context.Context, dir string) (module, error) {
 }
 
 func selectedModules(ctx context.Context, dir string) ([]module, error) {
+	// 1. Honor the caller's selected module mode and workspace vendor root.
+	// Vendored graphs cannot be queried with the normal all-modules command.
 	flags, err := goOutput(ctx, dir, goEnvCommand, goFlagsKey)
 	if err != nil {
 		return nil, err
@@ -138,6 +140,8 @@ func selectedModules(ctx context.Context, dir string) ([]module, error) {
 		}
 		result := vendorModules(data, vendorRoot)
 
+		// Workspace mains are not vendor dependency entries; include them from
+		// Go's selected main-module list so their publications remain discoverable.
 		if workPath != "" && workPath != goWorkOff {
 			data, err := goOutput(ctx, dir, goListCommand, moduleFlag, jsonFlag)
 			if err != nil {
@@ -156,6 +160,8 @@ func selectedModules(ctx context.Context, dir string) ([]module, error) {
 		}
 		return result, nil
 	}
+	// 2. Resolve the non-vendored selected graph. A first query may require module
+	// metadata downloads; retry only after that concrete recovery succeeds.
 	b, err := goOutput(ctx, dir, goListCommand, moduleFlag, jsonFlag, allModulesArgument)
 	if err != nil {
 		if _, downloadErr := goOutput(ctx, dir, goModCommand, goDownloadCommand); downloadErr != nil {
@@ -177,7 +183,7 @@ func selectedModules(ctx context.Context, dir string) ([]module, error) {
 			return nil, err
 		}
 
-		// Publication contracts use the required identity, while source lookup
+		// 3. Publication contracts use the required identity, while source lookup
 		// follows Go's selected replacement, including an unexpanded version.
 		source := m
 		if m.Replace != nil {

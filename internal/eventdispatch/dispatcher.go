@@ -121,6 +121,7 @@ type invocation struct {
 }
 
 func (d *Dispatcher) deliver(ctx context.Context, value event.Event, access Access, existing bool) error {
+	// 1. Validate publication before matching or resolving any listener owner.
 	if err := check(ctx, access); err != nil {
 		return err
 	}
@@ -130,11 +131,15 @@ func (d *Dispatcher) deliver(ctx context.Context, value event.Event, access Acce
 			Message: NilEventMessage,
 		}
 	}
+	// 2. Finish matching, receiver preparation and ordering before callbacks.
+	// Ordinary publication is fail-fast; closing notification retains failures.
 	calls, failures, err := d.prepare(ctx, value, access, existing)
 	if err != nil {
 		return errors.Join(append(failures, err)...)
 	}
 	sortInvocations(calls)
+	// 3. Recheck admission between callbacks and after successful delivery.
+	// Cancellation or phase revocation can stop even best-effort notification.
 	for _, call := range calls {
 		if err := check(ctx, access); err != nil {
 			return errors.Join(append(failures, err)...)

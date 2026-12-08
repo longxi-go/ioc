@@ -12,7 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package command owns ioctl argument handling and presentation. Compiler
-// semantics remain in pkg/codegen; the runner accepts writers for isolated
-// testing and never terminates its host process.
+// Package command preserves the private ioctl entry point while pkg/cli owns
+// argument handling and presentation. Compiler semantics remain in pkg/codegen;
+// the runner accepts writers for isolated testing and never terminates its host
+// process.
 package command

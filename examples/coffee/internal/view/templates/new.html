@@ -5,7 +5,7 @@
   <p class="muted">Choose a coffee. You can edit the order before preparation begins.</p>
 </section>
 <div class="columns">
-  <form class="panel form" action="/orders" method="post">
+  {{/* Browser bounds aid entry; the model remains authoritative for validation and prices. */}}<form class="panel form" action="/orders" method="post">
     <label>
       Customer name
       <input name="customer" required maxlength="80" autocomplete="name">

@@ -54,6 +54,8 @@ type versionInput struct {
 }
 
 func decodeJSON(ctx *gin.Context, target any) error {
+	// 1. Require the JSON media type and bound the body before decoding. Strict
+	// fields prevent misspelled mutation attributes from being silently ignored.
 	mediaType, _, err := mime.ParseMediaType(ctx.GetHeader("Content-Type"))
 	if err != nil || mediaType != JSONContentType {
 		return errMediaType
@@ -64,6 +66,8 @@ func decodeJSON(ctx *gin.Context, target any) error {
 	if err := decoder.Decode(target); err != nil {
 		return model.ErrInvalid
 	}
+	// 2. A second JSON value or trailing non-whitespace input is not part of one
+	// mutation. Only EOF after the first decoded value completes this request.
 	if err := decoder.Decode(new(any)); err != io.EOF {
 		return model.ErrInvalid
 	}
@@ -112,6 +116,8 @@ func listQuery(ctx *gin.Context) (model.Query, error) {
 }
 
 func decodeForm(ctx *gin.Context) (detailsInput, error) {
+	// 1. Parse a bounded form body rather than merged query/form values, so query
+	// parameters cannot override the submitted mutation or its version token.
 	mediaType, _, err := mime.ParseMediaType(ctx.GetHeader("Content-Type"))
 	if err != nil || mediaType != formContentType {
 		return detailsInput{}, errMediaType
@@ -120,6 +126,8 @@ func decodeForm(ctx *gin.Context) (detailsInput, error) {
 	if err := ctx.Request.ParseForm(); err != nil {
 		return detailsInput{}, model.ErrInvalid
 	}
+	// 2. Reject duplicate and unknown fields before interpreting individual
+	// values. Choosing the first duplicate would make proxy/client behavior vary.
 	for key, values := range ctx.Request.PostForm {
 		if len(values) != 1 {
 			return detailsInput{}, model.ErrInvalid
@@ -130,6 +138,8 @@ func decodeForm(ctx *gin.Context) (detailsInput, error) {
 			return detailsInput{}, model.ErrInvalid
 		}
 	}
+	// 3. Decode only submitted fields. Missing values remain zero for validation:
+	// quantity must be positive; creation permits no version, mutations require it.
 	input := detailsInput{
 		Details: model.Details{
 			Customer: ctx.Request.PostForm.Get(customerField),

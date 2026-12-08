@@ -85,6 +85,8 @@ func publish(input publicationInput) ([]byte, []byte, error) {
 		Recipes:           input.Recipes,
 		AnnotationSources: input.AnnotationSources,
 	}
+	// 1. Bind each package record to final adapter bytes and its source inventory.
+	// Semantic hashes separately describe the unformatted generated recipe shape.
 	for _, m := range input.Packages {
 		semantics, err := adapterSemantics(m)
 		if err != nil {
@@ -105,6 +107,8 @@ func publish(input publicationInput) ([]byte, []byte, error) {
 			Constraint:  m.Constraint,
 		})
 	}
+	// 2. Fingerprint with the fingerprint field empty, then embed the exact same
+	// serialized manifest in the public Go index used by vendored consumers.
 	raw, err := json.Marshal(manifest)
 	if err != nil {
 		return nil, nil, err

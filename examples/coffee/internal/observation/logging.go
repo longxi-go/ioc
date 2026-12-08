@@ -20,13 +20,15 @@ import (
 )
 
 // NewApplicationLogger is the primary logger; qualified loggers remain selectable.
+// The handler borrows process stderr and does not own its lifetime.
 // +at:ioc:Bean:name=applicationLogger,aliases={defaultLogger}
 // +at:ioc:Primary
 func NewApplicationLogger() *slog.Logger {
 	return slog.New(slog.NewTextHandler(os.Stderr, nil))
 }
 
-// NewAuditLogger provides a separately selectable audit channel.
+// NewAuditLogger provides a separately selectable audit channel. It borrows
+// stderr independently and labels records without changing application selection.
 // +at:ioc:Bean:name=auditLogger
 // +at:ioc:Qualifier=audit
 func NewAuditLogger() *slog.Logger {

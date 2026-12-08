@@ -12,5 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package view renders embedded, escaped HTML pages without runtime filesystem lookups.
+// Package view renders embedded, escaped HTML pages without runtime filesystem
+// lookups. A startup-parsed renderer can serve concurrent requests using separate
+// buffers. Controllers choose permitted actions, pagination URLs and HTTP status;
+// rendering performs no order mutation and returns bytes only after success.
 package view

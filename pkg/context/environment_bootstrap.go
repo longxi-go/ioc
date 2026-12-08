@@ -45,6 +45,9 @@ func (c environmentConfiguration) prepare(ctx context.Context) (owner env.Enviro
 			err = environmentFailure(bootstrapPanicCause(p))
 		}
 	}()
+	// 1. A supplied owner replaces built-in construction rather than merging
+	// policies. Otherwise source precedence is programmatic, explicit, process,
+	// then discovered files; source order is fixed before Nemo loads anything.
 	if c.supplied {
 		if c.owner == nil || c.optionsSupplied || c.propertiesSupplied {
 			return nil, nil, &gs.Error{
@@ -76,6 +79,8 @@ func (c environmentConfiguration) prepare(ctx context.Context) (owner env.Enviro
 		owner = prepared
 		snapshot = prepared.Snapshot()
 	}
+	// 2. Validate the frozen profile view and final preparation cancellation
+	// before exposing either owner or snapshot to the application.
 	if snapshot == nil {
 		return nil, nil, environmentFailure(nil)
 	}

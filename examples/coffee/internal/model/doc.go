@@ -12,5 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package model defines versioned orders and persistence boundaries without HTTP dependencies.
+// Package model defines versioned orders, workflow rules and persistence
+// boundaries without HTTP or SQL dependencies. Repository implementations enforce
+// mutations atomically; callers supply observed versions and never set prices.
+// Detached order snapshots and post-commit events carry facts across layers.
 package model

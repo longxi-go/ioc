@@ -115,6 +115,8 @@ func NewApplicationContext(ctx context.Context, options ...Option) (*Application
 	if err := ctx.Err(); err != nil {
 		return nil, environmentFailure(err)
 	}
+	// 1. Apply composition options before snapshotting definitions or performing
+	// configuration I/O; no ordinary factory runs during this phase.
 	config := configuration{
 		catalog: catalog.Default(),
 	}
@@ -129,16 +131,22 @@ func NewApplicationContext(ctx context.Context, options ...Option) (*Application
 			Message: nilCatalogMessage,
 		}
 	}
+	// 2. Resolve the selected application closure before preparing Environment.
+	// Catalog errors cannot leave partially constructed application instances.
 	plan, rs, err := config.catalog.Snapshot(config.plan)
 	if err != nil {
 		return nil, err
 	}
+	// 3. Share the prepared live owner for reads, but freeze the selection view
+	// now so later refreshes cannot change this application's active graph.
 	owner, snapshot, err := config.environment.prepare(ctx)
 	if err != nil {
 		return nil, err
 	}
 	config.engine.Environment = owner
 	config.engine.Snapshot = snapshot
+	// 4. Build independent instance/lifecycle state from the detached recipes.
+	// Start remains the explicit boundary for graph binding and Bean creation.
 	engine, err := container.New(rs, config.engine)
 	if err != nil {
 		return nil, err

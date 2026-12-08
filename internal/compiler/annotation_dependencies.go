@@ -31,14 +31,22 @@ const (
 // The result belongs to source compilation, independently of the invoking CLI.
 func renderAnnotationDependencies(g *generation) error {
 	for _, model := range g.models {
+		// 1. Check ownership before planning output. A shared retention filename
+		// is not permission to replace a hand-written file or follow a symlink.
 		path := filepath.Join(model.Dir, annotationDependencyFileName)
 		owned, err := annotationImportOwned(path)
 		if err != nil {
 			return err
 		}
 		if len(model.Annotations.DependencyImports(model.Path)) == 0 && !owned {
+			// A package with neither dependencies nor an earlier owned output needs
+			// no retention file. An owned output must still be regenerated when
+			// its imports disappear, otherwise stale dependency imports survive.
 			continue
 		}
+		// 2. Render the complete selected package once. The shared compiler owns
+		// this format so running another domain generator cannot create a second
+		// retention file with conflicting imports or generator ownership.
 		source, err := model.Annotations.DependencySourceFor(sourceannotation.DependencyOptions{
 			PackageName: model.Name,
 			PackagePath: model.Path,
@@ -46,12 +54,16 @@ func renderAnnotationDependencies(g *generation) error {
 		if err != nil {
 			return err
 		}
+		// Publication remains staged with the rest of generation: this function
+		// does not write before type checking and output validation succeed.
 		g.outputs[path] = source
 	}
 	return nil
 }
 
 func annotationImportOwned(path string) (bool, error) {
+	// Lstat deliberately examines the destination itself. ReadFile alone would
+	// follow a symlink and could overwrite content outside the selected package.
 	info, err := os.Lstat(path)
 	if os.IsNotExist(err) {
 		return false, nil

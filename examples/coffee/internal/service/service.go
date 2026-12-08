@@ -38,6 +38,7 @@ type Service struct {
 
 // New uses ordinary constructor injection; business methods never locate Beans.
 // +at:ioc:Bean:name=orderService,aliases={orders}
+// +at:ioc:Expose=model.Orders
 func New(
 	repository model.Repository,
 	publisher event.Publisher,
@@ -52,7 +53,11 @@ func New(
 	}
 }
 
+// commit resolves request-owned correlation before persist changes storage.
+// Observer failures after persistence are reported without presenting a committed
+// mutation as failed, which could encourage a caller to repeat the write.
 func (s *Service) commit(ctx context.Context, action model.Action, persist mutationFunc) (model.Order, error) {
+	// 1. Reject canceled or unowned operations before any irreversible work.
 	if err := ctx.Err(); err != nil {
 		return model.Order{}, err
 	}
@@ -60,10 +65,13 @@ func (s *Service) commit(ctx context.Context, action model.Action, persist mutat
 	if err != nil {
 		return model.Order{}, err
 	}
+	// 2. Persist exactly once; a failed write must not emit a success event.
 	order, err := persist()
 	if err != nil {
 		return model.Order{}, err
 	}
+	// 3. Publish the committed fact. Delivery is synchronous and best-effort;
+	// this application has no outbox or durable event-delivery guarantee.
 	fact := model.OrderChanged{
 		Action:        action,
 		Order:         order,

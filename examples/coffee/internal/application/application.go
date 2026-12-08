@@ -23,6 +23,8 @@ import (
 	"github.com/gin-gonic/gin"
 	ginrouter "github.com/longxi-go/ioc/adaptors/gin/pkg/router"
 	"github.com/longxi-go/ioc/examples/coffee/internal/configuration"
+	"github.com/longxi-go/ioc/examples/coffee/internal/controller"
+	"github.com/longxi-go/ioc/examples/coffee/internal/view"
 	managed "github.com/longxi-go/ioc/pkg/context"
 )
 
@@ -34,7 +36,10 @@ type Running struct {
 }
 
 // Start exposes routes only after all eager Beans and prerequisites are ready.
+// ctx controls bootstrap; routes is the generated Gin entry catalog. options
+// supplies Environment overrides and other container policies before creation.
 func Start(ctx context.Context, routes []ginrouter.Route, options ...managed.Option) (_ *Running, result error) {
+	// 1. Own the graph immediately, so every later startup failure closes it.
 	owner, err := managed.NewApplicationContext(ctx, options...)
 	if err != nil {
 		return nil, err
@@ -46,6 +51,7 @@ func Start(ctx context.Context, routes []ginrouter.Route, options ...managed.Opt
 			result = errors.Join(result, owner.Close(cleanup))
 		}
 	}()
+	// 2. Complete activation before resolving Controllers or exposing routes.
 	if err = owner.Start(ctx); err != nil {
 		return nil, err
 	}
@@ -57,22 +63,37 @@ func Start(ctx context.Context, routes []ginrouter.Route, options ...managed.Opt
 	if err != nil {
 		return nil, err
 	}
+	renderer, err := owner.GetBean[*view.Renderer](ctx)
+	if err != nil {
+		return nil, err
+	}
+	// 3. Completion surrounds recovery, request ownership and browser-origin
+	// protection. Generated boundaries map propagated errors before completion.
+
 	router := gin.New()
 	middleware, err := RequestScope(owner, logger)
 	if err != nil {
 		return nil, err
 	}
-	router.Use(gin.Recovery(), middleware)
-	if err := ginrouter.Register(ctx, router, owner, routes...); err != nil {
+	router.Use(AccessLog(logger), Recovery(), middleware, crossOriginProtection())
+	optionsBoundary := ginrouter.BoundaryOptions{
+		Policy: controller.NewErrorPolicy(renderer),
+		Report: func(error) {
+			logger.Error("HTTP boundary failed")
+		},
+	}
+	if err := ginrouter.RegisterWithOptions(ctx, router, owner, optionsBoundary, routes...); err != nil {
 		return nil, err
 	}
 	return &Running{
 		Context:  owner,
 		settings: settings,
-		router:   http.NewCrossOriginProtection().Handler(router),
+		router:   router,
 	}, nil
 }
 
+// Router returns the initialized handler with cross-origin write protection.
+// The caller owns HTTP serving and must drain requests before closing the graph.
 func (a *Running) Router() http.Handler {
 	return a.router
 }

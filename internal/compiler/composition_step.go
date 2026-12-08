@@ -27,6 +27,8 @@ const (
 )
 
 func composeGeneration(ctx context.Context, g *generation) error {
+	// 1. Serialize local recipes without constructing Beans. Preserve type,
+	// listener and condition metadata for both library and application outputs.
 	var constraints []string
 	for _, model := range g.local {
 		if g.options.Library && model.Name == mainPackage {
@@ -60,6 +62,8 @@ func composeGeneration(ctx context.Context, g *generation) error {
 			g.recipes = append(g.recipes, published)
 		}
 	}
+	// 2. A library publishes open ports; only an application composes selected
+	// dependency publications into a closed definition graph.
 	if g.options.Library {
 		return nil
 	}
@@ -108,6 +112,8 @@ func composeGeneration(ctx context.Context, g *generation) error {
 		}
 		g.indexes = append(g.indexes, dependency.Path+importPathSeparator+indexPackageName)
 	}
+	// 3. The sole entry owns installation and the conjunction of selected source
+	// constraints. Blank index imports contribute definitions, never instances.
 	g.entry, err = chooseEntry(g.models)
 	if err != nil {
 		return err

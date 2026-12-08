@@ -38,8 +38,8 @@ func cleanupContext(ctx context.Context) (context.Context, context.CancelFunc) {
 
 // RequestScope attaches an operation ID before the adapter opens its Request scope.
 func RequestScope(manager gs.ScopeManager, logger *slog.Logger) (gin.HandlerFunc, error) {
-	report := func(err error) {
-		logger.Error(scopeFailure, "error", err)
+	report := func(error) {
+		logger.Error(scopeFailure)
 	}
 	scoped, err := ginscope.Middleware(ginscope.Options{
 		Manager:        manager,
@@ -55,8 +55,5 @@ func RequestScope(manager gs.ScopeManager, logger *slog.Logger) (gin.HandlerFunc
 		ctx.Header(requestIDHeader, id)
 		ctx.Request = ctx.Request.WithContext(operation)
 		scoped(ctx)
-		if len(ctx.Errors) > 0 {
-			logger.Error("HTTP request failed", "request_id", id, "errors", ctx.Errors.String())
-		}
 	}, nil
 }

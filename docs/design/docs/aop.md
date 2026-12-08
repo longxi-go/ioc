@@ -21,7 +21,12 @@ sequenceDiagram
 IoC compiles Aspect declarations and Pointcuts into typed Go proxies. Runtime
 assembly selects active Advice Beans and freezes their order; business dispatch
 does not use reflection. The executable [AOP example](examples/aop.md) combines
-annotation lookup, parameter replacement, observation and bounded retry.
+annotation lookup, parameter replacement, observation and bounded retry. The
+default `success` scenario calls the target once and observes one return. `denied` calls neither the target nor its inner
+observer; explicit `retry` calls and observes the target three times. Each run
+owns a fresh application graph. The example's `Authorize` policy is deterministic;
+the [Coffee application](examples/coffee.md) provides HTTP authentication and
+service authorization.
 
 ## Annotation reference
 
@@ -82,7 +87,9 @@ omits exit observation. The observer receives no Next or Replay capability and
 cannot return a rejection error or replace business results. Use Around for
 argument replacement, short-circuiting, error mapping or explicit retry. Reference
 values in argument snapshots retain Go's shared-data semantics; observation does
-not make the referenced objects immutable.
+not make the referenced objects immutable. Observers should select non-sensitive
+metadata rather than serialize `Args()`, credentials, request headers or bodies.
+The executable example records counters without exposing argument snapshots.
 
 | Exit state | Meaning |
 | --- | --- |
@@ -125,7 +132,7 @@ generation. Repeatability does not imply union across declarations.
 arguments by passing replacements to typed Next; there is no global mutable
 argument list. Pointer, map and slice mutations retain Go's normal visibility.
 
-## Proxy publication and lifecycle
+## Proxy publication and lifecycle {#proxy-publication-and-lifecycle}
 
 Own concrete Beans are automatically proxied when a Pointcut selects an exposed
 business method. Callers retrieve the exposed interfaces. Raw concrete pointers
@@ -166,7 +173,7 @@ receive detached method/group/binding metadata before sorting and after freezing
 They are resolved through the ordinary allocation graph; cycles and failures
 prevent publication. They do not intercept individual calls.
 
-## Failure and replay
+## Failure and replay {#failure-and-replay}
 
 Ordinary Next is single-use and expires when the Advice exits. Concurrent,
 repeated, foreign-Context or late use panics with `aop:protocol_misuse`. Derived
@@ -190,7 +197,7 @@ and cleanup gates before the next attempt. Normal exhaustion returns the last
 tuple and original error; an actual interruption adds its cause. Attempt cleanup
 failure prevents further replay along active ancestors, even after error mapping.
 
-## HTTP entry
+## HTTP entry {#http-entry}
 
 The Gin adapter binds a native Exchange for each entry. Advice on a Controller
 or a downstream Service can use `web.Lookup(ctx)`; values added by Controller

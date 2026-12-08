@@ -60,12 +60,16 @@ type Details struct {
 	Quantity int64  `json:"quantity"`
 }
 
-// Validate checks bounds before calculating integer prices.
+// Validate checks bounds and selects the server-owned menu entry used for integer
+// pricing. It does not normalize Customer; whitespace-only names are rejected,
+// while accepted names retain their submitted spelling.
 func (d Details) Validate() (Coffee, error) {
+	// 1. Bound valid Unicode customer input and quantity before computing totals.
 	if strings.TrimSpace(d.Customer) == "" || utf8.RuneCountInString(d.Customer) > MaxCustomerLength ||
 		!utf8.ValidString(d.Customer) || d.Quantity < 1 || d.Quantity > MaxQuantity {
 		return Coffee{}, fmt.Errorf("%w: customer or quantity", ErrInvalid)
 	}
+	// 2. Resolve only known menu codes; prices never come from submitted details.
 	for _, coffee := range Menu() {
 		if coffee.Code == d.Coffee {
 			return coffee, nil

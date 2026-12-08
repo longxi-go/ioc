@@ -21,15 +21,20 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/longxi-go/ioc/examples/coffee/internal/model"
+	"github.com/longxi-go/ioc/examples/coffee/internal/security"
 	"github.com/longxi-go/ioc/examples/coffee/internal/view"
 )
 
 const (
-	invalidMessage     = "Invalid request. Check the fields and version."
-	missingMessage     = "The order does not exist."
-	conflictMessage    = "The order changed or this action is no longer allowed. Reload the order."
-	unavailableMessage = "The request could not be completed."
-	mediaMessage       = "Unsupported content type."
+	unauthenticatedMessage = "Authentication is required."
+	forbiddenMessage       = "This operation is not permitted."
+	authenticateHeader     = "WWW-Authenticate"
+	basicChallenge         = `Basic realm="coffee", charset="UTF-8"`
+	invalidMessage         = "Invalid request. Check the fields and version."
+	missingMessage         = "The order does not exist."
+	conflictMessage        = "The order changed or this action is no longer allowed. Reload the order."
+	unavailableMessage     = "The request could not be completed."
+	mediaMessage           = "Unsupported content type."
 )
 
 type errorResponse struct {
@@ -37,7 +42,13 @@ type errorResponse struct {
 }
 
 func classify(err error) (int, string) {
+	// Match domain causes rather than error text. Unexpected storage/framework
+	// failures share a generic response; internal details remain server-side.
 	switch {
+	case errors.Is(err, security.ErrUnauthenticated):
+		return http.StatusUnauthorized, unauthenticatedMessage
+	case errors.Is(err, security.ErrForbidden):
+		return http.StatusForbidden, forbiddenMessage
 	case errors.Is(err, model.ErrInvalid):
 		return http.StatusBadRequest, invalidMessage
 	case errors.Is(err, model.ErrNotFound):
@@ -56,6 +67,7 @@ func classify(err error) (int, string) {
 func apiError(ctx *gin.Context, err error) {
 	_ = ctx.Error(err)
 	status, message := classify(err)
+	authenticationChallenge(ctx.Writer.Header(), status)
 	ctx.JSON(status, errorResponse{
 		Error: message,
 	})
@@ -64,8 +76,15 @@ func apiError(ctx *gin.Context, err error) {
 func (p *Pages) fail(ctx *gin.Context, err error) {
 	_ = ctx.Error(err)
 	status, message := classify(err)
+	authenticationChallenge(ctx.Writer.Header(), status)
 	p.render(ctx, status, view.Error, view.Page{
 		Title: http.StatusText(status),
 		Error: message,
 	})
+}
+
+func authenticationChallenge(header http.Header, status int) {
+	if status == http.StatusUnauthorized {
+		header.Set(authenticateHeader, basicChallenge)
+	}
 }

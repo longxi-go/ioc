@@ -20,7 +20,10 @@ sequenceDiagram
 
 IoC 将 Aspect 声明与 Pointcut 编译为类型化 Go 代理。运行时装配选择已激活的
 Advice Bean 并固定顺序，业务分发不使用反射。可执行的 [AOP 示例](examples/aop.md)
-展示注解查询、参数替换、观测和有界重试。
+展示注解查询、参数替换、观测和有界重试。默认 `success` 场景调用目标一次并
+观测一次返回；`denied` 不进入目标及其内层观测节点；显式 `retry` 调用并观测
+三次。每次运行拥有独立的应用对象图。示例中的 `Authorize` 使用确定的场景策略，
+[Coffee 应用](examples/coffee.md) 实现 HTTP 认证和服务授权。
 
 ## 注解参考
 
@@ -74,7 +77,8 @@ JoinPoint 放在首位标准 Context 之后；没有首位 Context 时放在最�
 一次；下游链段退出时，框架调用返回的结束回调一次。返回 nil 表示只观测入口。
 观测方法不持有 Next 或 Replay，不能通过返回错误拒绝调用，也不能替换业务结果。
 参数替换、短路、错误映射或显式重试使用 Around。参数快照中的引用值仍遵循 Go
-的共享语义，观测接口不会使所引用的对象不可变。
+的共享语义，观测接口不会使所引用的对象不可变。观测应选择不敏感的元数据，
+避免序列化 `Args()`、凭据、请求头或请求体。可执行示例仅记录计数，不暴露参数快照。
 
 | 退出状态 | 含义 |
 | --- | --- |
@@ -111,7 +115,7 @@ panic 或 goroutine 的终止行为。
 `point.Args()` 提供带有静态类型描述的浅快照。参数替换通过类型化 Next 显式传递，
 不使用全链可变参数表；指针、map 和 slice 的修改遵循 Go 的共享语义。
 
-## 代理发布与生命周期
+## 代理发布与生命周期 {#proxy-publication-and-lifecycle}
 
 Pointcut 选中显式暴露的业务方法时，当前模块的具体 Bean 自动生成代理。调用方
 获取暴露接口，原始具体指针不再作为绕过代理的查询契约。原始接收者上的内部调用、
@@ -142,7 +146,7 @@ singleton `BeforeAssemblyProcessor` 与 `AfterAssemblyProcessor` 分别在排序
 固定顺序后接收隔离的方法、group 和绑定元数据。处理器通过常规分配图解析，循环
 或处理失败会阻止发布。处理器不参与每次业务调用。
 
-## 失败与重放
+## 失败与重放 {#failure-and-replay}
 
 普通 Next 只能调用一次，Advice 退出后失效。并发、重复、外部 Context 或过期
 调用触发 `aop:protocol_misuse` panic。允许派生 Context 添加数据，但必需的取消、
@@ -161,7 +165,7 @@ Aborted。嵌套预算相互独立。退避可取消，下次尝试前重新检�
 正常耗尽返回最后元组与原 error，实际中断才增加停止原因。尝试清理失败会禁止
 活动祖先继续重放，错误映射不能解除该标记。
 
-## HTTP 入口
+## HTTP 入口 {#http-entry}
 
 Gin 适配器在每次入口显式绑定原生 Exchange。Controller 或下游 Service 的 Advice
 均可通过 `web.Lookup(ctx)` 查询；Controller Advice 添加的 Context 值会传入原生

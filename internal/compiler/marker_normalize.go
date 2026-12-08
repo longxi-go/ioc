@@ -27,24 +27,35 @@ const (
 	staticAnnotationValueMustBeNonblankMessage           = "static annotation value must be nonblank"
 )
 
-// normalizeMarkers translates structured source attributes to the internal selector
-// representation only after parsing, so legacy supplements remain unknown syntax.
+// normalizeMarkers validates selectors that must be fixed during generation.
+// It does not rewrite values or expand Environment placeholders. Runtime property
+// predicates intentionally remain outside these static-identity checks.
 func normalizeMarkers(a annotation) error {
+	// 1. An omitted registration name can be derived later. A supplied name must
+	// identify one fixed Bean, including when its supplied value is empty.
 	if a.flag(markerName) {
 		if err := validateStaticMarkerValue(a.name); err != nil {
 			return err
 		}
 	}
+	// 2. Aliases, qualifiers, exposure types and prerequisites participate in
+	// generated identity or graph binding. Expanding them at startup would change
+	// the graph after generation-time validation, so all must be static/nonblank.
 	for _, value := range append(append(append(append([]string{}, a.aliases...), a.qualifiers...), a.exposed...), a.prerequisites...) {
 		if err := validateStaticMarkerValue(value); err != nil {
 			return err
 		}
 	}
 	if a.flag(markerScope) {
+		// Validate the supplied identifier here; scope ownership and lifetime
+		// compatibility belong to definition analysis and container assembly.
 		if err := validateStaticMarkerValue(a.scope); err != nil {
 			return err
 		}
 	}
+	// 3. Conditional selectors retain nil for omitted dimensions. Validate only
+	// supplied dimensions here; eligibility analysis owns positive/negative
+	// existence semantics once all candidate definitions are available.
 	for _, marker := range append(append([]conditionalMarker{}, a.onBean...), a.onMissingBean...) {
 		for _, value := range []*string{marker.Type, marker.Name} {
 			if value != nil {
@@ -54,6 +65,9 @@ func normalizeMarkers(a annotation) error {
 			}
 		}
 	}
+	// 4. Parameter selectors belong to individual constructor arguments. An empty
+	// optional Bean name permits type-based lookup, whereas the parameter name
+	// itself and any supplied qualifiers must identify static source entities.
 	for _, marker := range a.parameters {
 		for _, value := range append([]string{marker.Parameter}, marker.Qualifiers...) {
 			if err := validateStaticMarkerValue(value); err != nil {
@@ -66,6 +80,8 @@ func normalizeMarkers(a annotation) error {
 			}
 		}
 	}
+	// 5. Profile activation is runtime state, but the predicate grammar is known
+	// now. Reject malformed negation and placeholders before publishing adapters.
 	for _, profile := range a.profiles {
 		if err := validateStaticMarkerValue(profile); err != nil {
 			return err
@@ -82,6 +98,8 @@ func validateStaticMarkerValue(value string) error {
 		return errors.New(staticAnnotationValueMustBeNonblankMessage)
 	}
 	if strings.Contains(value, env.PlaceholderPrefix) {
+		// Runtime substitution is supported for property conditions, not for
+		// identities used to build the generated dependency graph.
 		return fmt.Errorf(staticAnnotationValueCannotContainPlaceholdersFormat, value)
 	}
 	return nil

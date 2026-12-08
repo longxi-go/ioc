@@ -23,5 +23,5 @@ func Example() {
 	if err := run(context.Background(), os.Stdout); err != nil {
 		panic(err)
 	}
-	// Output: order:42 attempts=3 observations=3
+	// Output: scenario=success value="order:42" target_calls=1 observations=1 result=success
 }

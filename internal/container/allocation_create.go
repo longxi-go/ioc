@@ -48,6 +48,8 @@ func invoke(fn operationFunc) (err error) {
 }
 
 func (e *Engine) create(ctx context.Context, t *task, b *bound, o *owner) (any, *allocation, error) {
+	// 1. Finish ordering prerequisites before the dependent's factory runs.
+	// Same-kind prerequisites retain its exact scope; none is an injection argument.
 	if err := e.initializePrerequisites(ctx, b, o); err != nil {
 		return nil, nil, err
 	}
@@ -61,6 +63,8 @@ func (e *Engine) create(ctx context.Context, t *task, b *bound, o *owner) (any, 
 		})
 		return err
 	})
+	// 2. Track the factory's original object even when it returns an error.
+	// Compensation needs that object if replacement or initialization later fails.
 	var record *allocation
 	if value != nil {
 		record = &allocation{
@@ -80,6 +84,8 @@ func (e *Engine) create(ctx context.Context, t *task, b *bound, o *owner) (any, 
 	if value == nil {
 		return nil, nil, recipeFailure(r, gs.CreationFailed, factoryReturnedNoObjectMessage, nil)
 	}
+	// 3. Apply matching decorators in registration order, then validate the final
+	// exposed contracts before transferring cleanup ownership to the replacement.
 	for _, d := range e.opts.Decorators {
 		if slices.Contains(r.Definition.Contracts, d.Contract) {
 			var wrapped any
@@ -110,6 +116,8 @@ func (e *Engine) create(ctx context.Context, t *task, b *bound, o *owner) (any, 
 	// Invalid replacement/contract callbacks must compensate the constructor's
 	// original allocation. Ownership transfers only after replacement validation.
 	record.value = value
+	// 4. Initialize the validated target before publishing any proxy. Lifecycle
+	// hooks retain this target; the proxy is only the externally visible value.
 	if r.Init != nil {
 		err = invoke(func() error {
 			return r.Init(ctx, value)
@@ -121,6 +129,8 @@ func (e *Engine) create(ctx context.Context, t *task, b *bound, o *owner) (any, 
 	if err = ctx.Err(); err != nil {
 		return value, record, err
 	}
+	// 5. Assemble and validate the publication facade under the same owner.
+	// A failed proxy leaves the initialized target available for compensation.
 	if r.Proxy != nil {
 		var proxy any
 		err = invoke(func() error {

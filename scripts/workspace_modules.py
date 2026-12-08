@@ -111,9 +111,13 @@ def check(root: Path, workspace: Path | None = None, *, write: bool = False) -> 
         run([go, "mod", "tidy", *([] if write else ["-diff"])], root, env)
         run([go, "mod", "verify"], root, env)
         return
+    # 1. Read explicit workspace selections, then isolate their mappings in a
+    # temporary modfile. Neither go.work nor tracked replacements are rewritten.
     sources = workspace_sources(workspace, env)
     selected = set(sources)
     with source_module(root, sources, env) as modfile:
+        # 2. Tidy and verify the source graph before comparing or publishing it.
+        # Keep external archive checks separate from selected local-module hashes.
         before = metadata_without_replacements(root / "go.mod")
         before_sum = external_checksums(root / "go.sum", selected)
         run([go, "mod", "tidy", f"-modfile={modfile}"], root, env)
@@ -128,6 +132,8 @@ def check(root: Path, workspace: Path | None = None, *, write: bool = False) -> 
             after_sum = external_checksums(sumfile, selected)
         run([go, "mod", "tidy", f"-modfile={modfile}", "-diff"], root, env)
         run([go, "mod", "verify", f"-modfile={modfile}"], root, env)
+        # 3. Remove temporary source mappings before any optional writeback.
+        # Retain local archive hashes because this source-mode check did not use them.
         replacements = read_module(modfile).get("Replace") or []
         if replacements:
             run([go, "mod", "edit", f"-modfile={modfile}", *(

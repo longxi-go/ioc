@@ -30,8 +30,8 @@ setup generate check-generated format check-format test race vet lint verify-mod
 help:
 	@printf '%s\n' 'Usage: make <target>' '' \
 	  '  setup             Verify the parent shared formatter' \
-	  '  generate          Generate configuration bindings and IoC composition' \
-	  '  check-generated   Verify both generated outputs without writing' \
+	  '  generate          Generate annotations, configuration bindings and HTTP composition' \
+	  '  check-generated   Verify all generated outputs without writing' \
 	  '  format            Format owned Go sources using shared golayout' \
 	  '  check-format      Check layout and source notices' \
 	  '  verify-mod        Check module tidiness and checksums' \
@@ -42,13 +42,15 @@ help:
 	  '  check WORKSPACE=../../../go.work  Use explicit local source dependencies' \
 	  '  check             Run all example quality gates' \
 	  '  build             Build bin/coffee' \
-	  '  run               Start HTTP (optional ARGS="-profile dev -db /tmp/coffee.db")'
+	  '  run               Start HTTP with ARGS="-config cafe.local.yml"'
 setup:
 	$(MAKE) -C ../.. setup WORKSPACE="$(if $(strip $(WORKSPACE)),$(abspath $(WORKSPACE)),)"
 generate:
+	$(GO) run github.com/longxi-go/gosr/tools/cmd/atctl generate --roots ./internal/policy
 	$(GO) run $(NEMO_COMPILER) generate --roots ./internal/configuration
 	$(GO) tool $(GIN)/cmd/ginctl generate --entry ./cmd/coffee --roots ./internal/...
 check-generated:
+	$(GO) run github.com/longxi-go/gosr/tools/cmd/atctl check --roots ./internal/policy
 	$(GO) run $(NEMO_COMPILER) check --roots ./internal/configuration
 	$(GO) tool $(GIN)/cmd/ginctl check --entry ./cmd/coffee --roots ./internal/...
 format:

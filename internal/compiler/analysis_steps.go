@@ -32,6 +32,8 @@ const (
 )
 
 func prepareGeneration(ctx context.Context, g *generation) error {
+	// 1. Resolve invocation paths before querying Go so every later overlay and
+	// artifact uses the same absolute module root.
 	dir := g.options.Dir
 	if dir == "" {
 		dir = currentDirectory
@@ -48,6 +50,8 @@ func prepareGeneration(ctx context.Context, g *generation) error {
 	if g.module.Dir == "" {
 		return errors.New(moduleDirectoryIsUnavailableMessage)
 	}
+	// 2. Capture the target and mask owned generated declarations before loading
+	// source; stale adapters must not determine the new semantic model.
 	g.target, err = environment(ctx, g.dir)
 	if err != nil {
 		return err
@@ -56,6 +60,8 @@ func prepareGeneration(ctx context.Context, g *generation) error {
 	if err != nil {
 		return err
 	}
+	// 3. An explicit entry joins the roots for type analysis. Library publication
+	// has no application entry and therefore leaves the selected roots unchanged.
 	g.patterns = append([]string{}, g.options.Roots...)
 	if len(g.patterns) == 0 {
 		g.patterns = []string{defaultPackagePattern}
@@ -67,6 +73,8 @@ func prepareGeneration(ctx context.Context, g *generation) error {
 }
 
 func analyzeGeneration(ctx context.Context, g *generation) (resultErr error) {
+	// 1. Bootstrap only the private inspection view. Cleanup also runs on an
+	// analysis failure, and its error must survive alongside the original cause.
 	cleanup, err := materializeAnalysisAdditions(g)
 	if err != nil {
 		return err
@@ -83,6 +91,8 @@ func analyzeGeneration(ctx context.Context, g *generation) (resultErr error) {
 	if err != nil {
 		return err
 	}
+	// 2. Default roots cannot choose between multiple main packages. Explicit
+	// roots define that closure; an explicit Entry selects its main package below.
 	if !g.options.Library && len(g.options.Roots) == 0 {
 		entries := 0
 		for _, pkg := range pkgs {
@@ -98,6 +108,8 @@ func analyzeGeneration(ctx context.Context, g *generation) (resultErr error) {
 	if err != nil {
 		return err
 	}
+	// 3. Share schema loading across packages but give each model a fresh scope,
+	// retaining only the annotation sources and imports it actually consults.
 	compiler, err := newAnnotationCompiler(ctx, packageLoad{
 		Builtins: g.options.Builtins,
 		Dir:      g.dir,
@@ -143,6 +155,7 @@ func analyzeGeneration(ctx context.Context, g *generation) (resultErr error) {
 			g.local = append(g.local, model)
 		}
 	}
+	// 4. Package loader and map traversal order must not affect emitted artifacts.
 	sort.Slice(g.models, func(i, j int) bool {
 		return g.models[i].Path < g.models[j].Path
 	})

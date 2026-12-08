@@ -1,65 +1,132 @@
-# Coffee shop MVC
+# Coffee MVC and AOP
 
 [English](README.md) | [简体中文](README.zh_CN.md)
 
 A Gin application for placing, preparing and collecting coffee orders. SQLite
-persists orders; HTML forms and a JSON API share the same Service. IoC generates
-cross-package construction, injection, lifecycle callbacks and event subscriptions.
+persists orders; HTML forms and a JSON API share the generated `model.Orders`
+interface proxy. Nemo binds startup configuration; IoC generates construction,
+request-entry authentication, service authorization, lifecycle and event wiring.
 
 ```mermaid
-flowchart LR
-    Browser[HTML forms] --> Pages[Page Controller]
-    Client[REST client] --> API[API Controller]
-    Pages --> Service[Order Service]
-    API --> Service
-    Service --> Contract[Repository interface]
-    SQLite[SQLite Repository] -. implements .-> Contract
-    SQLite --> DB[Managed database]
-    Service --> Events[Typed events]
-    Events --> Audit[Profile-selected audit]
-    Events --> Receipt[Optional pickup slip]
-    Pages --> View[Embedded HTML templates]
+flowchart TD
+    Config[Structured YAML] --> Binder[Nemo binder]
+    Binder --> Verifier[Replaceable bcrypt Verifier]
+    Browser[Browser / REST client] --> Entry[HTTP log + Basic authentication]
+    Verifier --> Entry
+    Entry --> Controller[HTML / JSON Controller]
+    Controller --> Proxy[model.Orders proxy]
+    Proxy --> Role[Role / transition authorization]
+    Role --> Service[Service]
+    Service --> DB[SQLite commit]
+    DB --> Events[Audit + optional receipt]
 ```
 
-## Application integration
+## Configure and run
 
-IoC manages instances and lifecycle; Nemo provides the startup Environment and
-typed binding. HTTP annotations generate typed Gin route registration. Configuration declarations,
-Bean registration, generation order, Gin assembly, request scope and listener
-activation are described in the [integration guide](docs/integration.md).
+Use the Go version in [go.mod](go.mod); no C compiler or external database server
+is required. Run from `examples/coffee`. Make disables the ambient workspace by
+default, and accepts `WORKSPACE=../../../go.work` when developing against local
+ecosystem source.
 
-## Run
-
-Use the Go version declared in [go.mod](go.mod). No C compiler or external database
-server is required. From this directory:
+No account or password is built in. Generate your own bcrypt hash from stdin;
+this Bash example keeps the plaintext out of shell history and process arguments:
 
 ```sh
-make run
-# Open http://127.0.0.1:8082/
+read -r -s -p 'Password: ' coffee_password
+printf '\n'
+printf '%s' "$coffee_password" | GOWORK=off go run ./cmd/passwordhash
+unset coffee_password
 ```
 
-The default database is `coffee.db` in the working directory. No orders are seeded;
-data survives a restart. The fixed menu contains Espresso ($2.50), Americano ($3.00)
-and Latte ($3.50). Prices use integer cents. One order contains one coffee and a
-quantity from 1 to 100.
+The utility accepts one nonempty line of at most 72 bytes and prints only its hash.
+Create `cafe.local.yml` from this structure, replacing every hash placeholder with
+the output for that account:
 
-[application.yml](application.yml) supplies `cafe.server.address`,
-`cafe.database.path` and `cafe.features.receipt.enabled`. Nemo binds these nested
-properties to [Settings](internal/configuration/settings.go) before opening the
-DB. Command flags override the address/database; `-profile dev` activates the
-verbose audit implementation:
+```yaml
+cafe:
+  server:
+    address: 127.0.0.1:8082
+  database:
+    path: coffee.db
+  security:
+    users:
+      - name: cashier-local
+        password-hash: 'PASTE_BCRYPT_HASH_FOR_THIS_ACCOUNT'
+        roles: [cashier]
+      - name: barista-local
+        password-hash: 'PASTE_ANOTHER_BCRYPT_HASH'
+        roles: [barista]
+      - name: manager-local
+        password-hash: 'PASTE_ANOTHER_BCRYPT_HASH'
+        roles: [manager]
+  features:
+    receipt:
+      enabled: false
+```
+
+These are configuration placeholders, not usable credentials. The default
+Verifier rejects empty users, duplicate or invalid names, invalid bcrypt hashes,
+missing roles and unknown roles before routes are exposed. `cafe.security.users`
+requires a structured list; flat environment variables such as `USERS_0_NAME` do
+not construct it. A custom `security.Verifier` Bean can supply identities through
+another provider and owns its corresponding configuration validation.
+An interface-returning replacement factory also declares
+`+at:aop:Proxy:enabled=false`, keeping identity infrastructure outside business
+advice; the integration guide shows this wiring.
 
 ```sh
-make run ARGS='-profile dev -db /tmp/coffee.db -address 127.0.0.1:8082'
+make run ARGS='-config cafe.local.yml'
+# Open http://127.0.0.1:8082/ and enter a configured account.
 ```
 
-To enable pickup slips, set `cafe.features.receipt.enabled: true` in the YAML
-hierarchy, or set `CAFE_FEATURES_RECEIPT_ENABLED=true` in the process environment.
-Slips are written to the application log after successful creation; no physical
-printer or payment integration is involved. Conditions use the startup snapshot.
-Changing an Environment value does not reselect Beans or reopen the database.
+Basic authentication **requires TLS in deployment**. Loopback HTTP is for local
+execution. The example does not implement sessions, tokens, registration, password
+recovery, payments, inventory or durable event delivery.
 
-## Orders
+`-config` loads a required YAML file. Without it, Nemo discovers optional
+`application.yml` relative to the working directory; the checked-in file contains
+no users, so the default verifier requires you to add valid accounts. `-db` and
+`-address` override their bound properties; `-profile dev` selects verbose event
+audit. Highest-first precedence is explicit `-db`/`-address` properties, the
+`-config` file, process environment, then discovered files. For example:
+
+```sh
+make run ARGS='-config cafe.local.yml -profile dev -db /tmp/coffee.db -address 127.0.0.1:8082'
+```
+
+Enable `cafe.features.receipt.enabled` in YAML to log a pickup slip after creation.
+`CAFE_FEATURES_RECEIPT_ENABLED=true` also works when the explicit `-config` file
+does not already supply that property.
+Conditions and account verification use startup snapshots; editing configuration
+does not reselect Beans, replace accounts or reopen SQLite in a running process.
+
+The [integration guide](docs/integration.md) explains the exact configuration,
+annotation, generated proxy, error-policy, request-scope and lifecycle boundaries.
+
+## Authentication and roles
+
+`GET /api/menu` and `/assets/style.css` are public. Order pages (`/`,
+`/orders/new`, `/orders/:id`) and all order mutations/API operations require Basic
+authentication. Missing, malformed, ambiguous or incorrect credentials return
+401 with `WWW-Authenticate: Basic realm="coffee", charset="UTF-8"`. A verified
+account without the operation's permission receives 403.
+
+| Operation | cashier | barista | manager |
+| --- | --- | --- | --- |
+| Read orders | Yes | Yes | Yes |
+| Create / edit / cancel | Yes | No | Yes |
+| Prepare / ready / collect | No | Yes | Yes |
+| Delete cancelled orders | No | No | Yes |
+
+Roles are assigned by the verifier, never by client role/actor headers. The
+authentication aspect runs before Controller body parsing. Permission checks run
+in the `model.Orders` proxy before the Service target, SQLite or event publication.
+A direct IoC interface call still needs a trusted Principal; a successful mutation
+also needs its request scope and correlation context. Constructing a raw Service
+bypasses advice. HTML buttons reflect workflow state; server authorization remains
+authoritative when a displayed action is not allowed for the current role.
+
+## Orders and requests
 
 ```mermaid
 stateDiagram-v2
@@ -73,128 +140,102 @@ stateDiagram-v2
     Cancelled --> [*]: delete
 ```
 
-Coffee, quantity and customer name can change only while Placed. All mutations
-after creation require the current version. SQLite transactions check both version
-and source state; stale edits and duplicate pickups return HTTP 409. Only cancelled
-orders can be physically deleted. Collected orders remain available for lookup.
-The list supports `status`, `limit` (1–100, default 20) and nonnegative `offset`.
+Only Placed orders can change customer, coffee or quantity. Every mutation after
+creation needs the current version. SQLite checks version and source state in one
+transaction; stale edits and duplicate pickups return 409. Only Cancelled orders
+can be deleted. Collected orders remain queryable. The fixed menu uses integer
+cents: Espresso $2.50, Americano $3.00 and Latte $3.50; quantity is 1–100.
 
 | Method | Endpoint | Input/result |
 | --- | --- | --- |
-| GET | `/api/menu` | Fixed menu with server-owned prices |
-| POST | `/api/orders` | `customer`, `coffee`, `quantity`; returns 201 and Location |
-| GET | `/api/orders` | Paginated orders; optional status/limit/offset |
+| GET | `/api/menu` | Public fixed menu |
+| POST | `/api/orders` | `customer`, `coffee`, `quantity`; 201 and Location |
+| GET | `/api/orders` | `status`, `limit` (1–100, default 20), nonnegative `offset` |
 | GET | `/api/orders/:id` | Order snapshot and version |
 | PUT | `/api/orders/:id` | Editable fields and `version` |
-| POST | `/api/orders/:id/prepare` | `version` |
-| POST | `/api/orders/:id/ready` | `version` |
-| POST | `/api/orders/:id/collect` | `version` |
-| POST | `/api/orders/:id/cancel` | `version` |
-| DELETE | `/api/orders/:id?version=N` | Delete a cancelled order; returns 204 |
+| POST | `/api/orders/:id/prepare`, `/ready`, `/collect`, `/cancel` | `version` |
+| DELETE | `/api/orders/:id?version=N` | Delete Cancelled; 204 |
 
-Mutation bodies use `application/json`, except DELETE's version query parameter.
-Unknown JSON fields, trailing values, invalid bounds and bodies over 16 KiB are
-rejected. Invalid input returns 400, unknown orders 404, state/version conflicts
-409 and unsupported content types 415. Operational errors do not expose SQL or
-filesystem details. Non-safe cross-origin browser requests are rejected by Go's
-`http.CrossOriginProtection`; no mutation uses GET. This local example has no
-customer authentication, payment, stock management or durable event delivery.
+`curl --user account` prompts for the configured password, keeping it out of the
+command line. These examples assume the account names above:
 
 ```sh
-curl -i http://127.0.0.1:8082/api/orders \
+curl http://127.0.0.1:8082/api/menu
+curl --user cashier-local -i http://127.0.0.1:8082/api/orders \
   -H 'Content-Type: application/json' \
   -d '{"customer":"Ada","coffee":"latte","quantity":2}'
-curl http://127.0.0.1:8082/api/orders/1
-curl -X PUT http://127.0.0.1:8082/api/orders/1 \
+curl --user cashier-local http://127.0.0.1:8082/api/orders/1
+curl --user cashier-local -X PUT http://127.0.0.1:8082/api/orders/1 \
   -H 'Content-Type: application/json' \
   -d '{"customer":"Ada","coffee":"espresso","quantity":2,"version":1}'
-curl http://127.0.0.1:8082/api/orders/1/prepare \
+curl --user barista-local http://127.0.0.1:8082/api/orders/1/prepare \
   -H 'Content-Type: application/json' -d '{"version":2}'
-curl http://127.0.0.1:8082/api/orders/1/ready \
+curl --user barista-local http://127.0.0.1:8082/api/orders/1/ready \
   -H 'Content-Type: application/json' -d '{"version":3}'
-curl http://127.0.0.1:8082/api/orders/1/collect \
+curl --user barista-local http://127.0.0.1:8082/api/orders/1/collect \
   -H 'Content-Type: application/json' -d '{"version":4}'
 ```
 
-Obtain order IDs and versions from API responses. HTML provides the same operations
-at `/`, `/orders/new` and `/orders/:id`, with POST/redirect/GET after
-successful form actions. Templates and CSS are embedded in the executable.
+Replace the sample ID and versions with response values. API mutation bodies use
+JSON except DELETE's version query. Unknown JSON fields, trailing values, invalid
+bounds and bodies over 16 KiB are rejected. Authenticated input errors return 400,
+missing orders 404, conflicts 409, unsupported media 415 and unexpected operational
+errors 500 with bounded public messages. Go's `http.CrossOriginProtection` rejects
+unsafe browser cross-origin writes. HTML mutations use POST/redirect/GET; templates
+and CSS are embedded. SQLite data survives restart; no orders are seeded.
 
-## Bean composition and annotations
+## Generated boundaries, logs and events
 
-| Annotation/mechanism | Declaration | Purpose |
-| --- | --- | --- |
-| `+at:ioc:Bean` | [configuration](internal/configuration/settings.go), [Service](internal/service/service.go), [database](internal/infrastructure/database.go) | Typed constructors and infrastructure ownership |
-| `+at:http:Controller`, `+at:ioc:Inject` | [API](internal/controller/api.go), [Pages](internal/controller/pages.go) | Same-package injection into private fields |
-| `+at:http:Request`, `+at:http:Get`, `+at:http:Post`, `+at:http:Put`, `+at:http:Delete` | Controller methods | Generated native Gin mappings |
-| `+at:ioc:Expose=model.Repository` | [NewSQLite](internal/repository/sqlite.go) | Publish the implemented repository contract explicitly |
-| `name`, `aliases` | Service `orderService` / `orders`; logger `applicationLogger` / `defaultLogger` | Multiple names for one definition |
-| `+at:ioc:Primary`, `+at:ioc:Qualifier=audit` | [loggers](internal/observation/logging.go) | Default application logger and separately selected audit channel |
-| `+at:ioc:Param` | [audit factories](internal/observation/audit.go) | Select constructor parameters by qualifier or name |
-| `+at:ioc:Scope=request`, `Provider[*model.Operation]` | [request metadata](internal/infrastructure/request.go), Service | Resolve metadata in the current caller's scope |
-| `+at:ioc:DependsOn=databaseMigration` | NewSQLite | Require completed migration Init without retaining its instance |
-| `Init`, `Destroy` | Database and [migration](internal/infrastructure/migration.go) | Open/prepare before use, close after request drain or startup failure |
-| `+at:ioc:Listener`, `Ordered` | AuditListener | Typed audit callback, event order 100 |
-| `+at:ioc:Listen`, `+at:ioc:Order=200` | [ReceiptListener.onOrder](internal/observation/receipt.go) | Typed method callback after audit |
-| `+at:ioc:Profile={dev}` | NewVerboseSink | Development audit implementation |
-| `+at:ioc:ConditionalOnMissingBean:type=AuditSink` | NewConciseSink | Default audit only when no eligible alternative exists |
-| `+at:ioc:ConditionalOnProperty:prefix=cafe.features.receipt,name={enabled},havingValue=true` | NewConsolePrinter | Explicit feature flag |
-| `+at:ioc:ConditionalOnBean:type=ReceiptPrinter` | ReceiptListener | Exclude the listener when the optional integration is absent |
-| `+at:props:ConfigurationProperties:prefix=cafe` | Settings | Generated nested property binding |
+[Policy metadata](internal/policy/annotations.go) declares `Authenticated`,
+`RequestLogged` and `RequiresPermission`. File-local annotation aliases resolve
+those ordinary method annotations; they are not framework builtin security
+policy. [Aspects](internal/aspect) match their canonical identities, inspect typed
+permission attributes, and use a typed `model.Change` binding for workflow roles.
+[Service](internal/service/service.go) explicitly exposes
+[model.Orders](internal/model/orders.go); Controllers inject that interface. The
+contract lives in `model` so the Aspect and generated Service proxy can depend on
+it without an import cycle. The [guide](docs/integration.md) shows generation order,
+pointcuts, Bean aliases, native handler bridging and replaceable integrations.
 
-With no dev profile, the concise audit sink is selected. In dev, the verbose sink
-replaces it. Receipt-disabled startup excludes both printer and listener.
-`ConditionReport` records the candidate selection outcomes.
-Audit and receipt factories declare interface return types; decorators must satisfy
-those interfaces. Both default factories return non-nil instances.
+The request log aspect annotates one request-owned record before authentication.
+Outer completion middleware emits one `http.request` record after response
+handling, recovery and scope cleanup. It records method, matched route pattern,
+actual final status, duration, server request ID, operation, verified actor and a
+bounded failure category. Unmatched paths use `unmatched`. It never logs
+Authorization, cookies, passwords, request bodies, raw queries or raw error text.
+An Around return value is not used to guess HTTP status.
 
-Bean selection happens before construction. `Primary` resolves single dependency
-ambiguity; it does not choose which condition wins. Instance `Ordered` and method
-`+at:ioc:Order` control event delivery; declaration-level Bean order controls collections.
-The [annotation reference](../../docs/design/docs/annotations.md) describes the full
-catalog, including mechanisms not needed by this application.
+Service writes execute once and publish typed `OrderChanged` only after commit.
+Event audit and receipt delivery are separate from access logging. Audit order is
+100, optional receipt order 200. In the `dev` profile the event audit includes the
+full order, including customer details; the fallback logs action, order ID and
+correlation ID. Listener failures do not turn committed orders into failed writes.
+Delivery is synchronous and best effort, with no outbox or automatic retry.
 
-```mermaid
-sequenceDiagram
-    participant HTTP as Gin middleware
-    participant App as ApplicationContext
-    participant Service as Order Service
-    participant DB as SQLite transaction
-    participant Events as Event dispatcher
-    HTTP->>App: OpenScope(Request)
-    HTTP->>Service: Command with derived Context
-    Service->>DB: Validate version/state and commit
-    DB-->>Service: Persisted order
-    Service->>Events: OrderChanged
-    Events->>Events: Audit, then optional receipt
-    Service-->>HTTP: Successful order response
-    HTTP->>App: Scope.Close(detached cleanup Context)
-```
+The smaller [standalone AOP example](../aop) demonstrates `success`, `denied` and
+explicit `retry` scenarios: one, zero and three target calls respectively. Its
+Observe binding counts exits per attempt because it is inside Retry; Observation
+is optional and does not advance execution. Coffee does not retry writes.
 
-Events are synchronous and published after commit. Listener failures are logged
-with order/correlation IDs; they do not convert an already committed mutation into
-an HTTP failure. Failed writes publish no success event. There is no transaction
-link between SQLite and the event dispatcher. Request-scoped metadata never stores
-a Gin Context. Shutdown drains HTTP before closing the application and database.
+## Lifecycle and verification
 
-## Layout and verification
-
-`cmd/coffee` contains the thin entry and generated application plan. `internal/model`
-owns domain data/contracts, `repository` SQL, `service` use cases, `controller` HTTP,
-`view` templates, `configuration` binding, `infrastructure` resources and request
-metadata, and `observation` event integrations. Business methods do not query the
-container.
+IoC prepares the Nemo Environment before evaluating conditions. The Settings
+Bean binds that snapshot before consumers open resources. `Database.Init` opens
+the pool, `Migration.Init` prepares tables, and `DependsOn=databaseMigration` delays
+the repository factory until migration completes. A request Provider resolves
+`model.Operation` from the caller's Request scope, without storing Gin context in
+a Bean. HTTP drains before application/database cleanup; startup failure closes
+already-owned resources.
 
 ```sh
 make generate
 make check
 make build
+# Explicit source workspace, when needed:
+make check WORKSPACE=../../../go.work
 ```
 
-Generation uses the public compiler versions selected by this module. Generated
-files are retained with their source. `make check` validates SQLite/HTTP behavior,
-conditional selection, concurrency, source layout/notices, dependency consistency,
-vet, coverage, race detection, lint and generated-output freshness. The repository
-root's `go test ./...` does not traverse this nested module.
-
-[examples/gin](../gin/README.md) retains the smaller Gin/request-scope integration.
+`make generate` runs annotation schema generation, Nemo binding, then Gin/IoC
+composition. Generated files stay with their source. `make check` covers format,
+notices, module consistency, vet, unit/integration coverage, race, lint and generated
+freshness. Use [examples/gin](../gin/README.md) for a smaller request-scope sample.

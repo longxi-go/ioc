@@ -33,10 +33,11 @@ const defaultCleanupTimeout = 5 * time.Second
 
 // ErrorHandlerFunc reports scope admission and cleanup failures to the application.
 // Cleanup failures may occur after a response was committed; handlers must not assume
-// that replacing that response is possible.
+// that replacing that response is possible. The callback must return normally;
+// its panic would replace a handler panic during deferred cleanup.
 type ErrorHandlerFunc func(error)
 
-// Options assigns request lifetime ownership to a manager and bounded cleanup.
+// Options assigns request lifetime ownership to a manager and bounds the close wait.
 // Manager and OnError are required. Zero CleanupTimeout selects five seconds.
 type Options struct {
 	Manager        gs.ScopeManager
@@ -48,6 +49,7 @@ type Options struct {
 // unwinding. Cleanup preserves context values but outlives request cancellation.
 // o.Manager and OnError must be non-nil; OnError may run after response commitment.
 // A zero cleanup timeout selects the default; a negative timeout is rejected.
+// Timeout ends the middleware's wait; the managed owner continues its cleanup.
 func Middleware(o Options) (gin.HandlerFunc, error) {
 	if o.Manager == nil || o.OnError == nil {
 		return nil, errors.New(requiredOptionsMessage)
@@ -59,6 +61,7 @@ func Middleware(o Options) (gin.HandlerFunc, error) {
 		o.CleanupTimeout = defaultCleanupTimeout
 	}
 	return func(c *gin.Context) {
+		// 1. Admit the request before downstream handlers can resolve scoped Beans.
 		ctx, lifetime, err := o.Manager.OpenScope(c.Request.Context(), gs.Request)
 		if err != nil {
 			o.OnError(err)
@@ -66,6 +69,8 @@ func Middleware(o Options) (gin.HandlerFunc, error) {
 			return
 		}
 		c.Request = c.Request.WithContext(ctx)
+		// 2. Close with retained values and a fresh timeout even if the request is
+		// canceled. The defer also runs while an original handler panic unwinds.
 		defer func() {
 			closeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), o.CleanupTimeout)
 			defer cancel()

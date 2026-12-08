@@ -32,6 +32,8 @@ func (e *Engine) pinPublication(ctx context.Context, t *task) (context.Context, 
 		e.mu.Unlock()
 		return nil, nil, err
 	}
+	// 1. Validate each effective scope before incrementing any owner. The nearest
+	// scope of each kind shadows older capabilities in the context chain.
 	seen := map[gs.ScopeID]bool{}
 	var owners []*owner
 	chain, _ := ctx.Value(scopeKey{}).(*scopeChain)
@@ -47,6 +49,8 @@ func (e *Engine) pinPublication(ctx context.Context, t *task) (context.Context, 
 		}
 		owners = append(owners, o)
 	}
+	// 2. Pin the validated set atomically against owner closure. No callback runs
+	// under this lock; pending keeps cleanup from destroying an admitted target.
 	for _, o := range owners {
 		if o.pending == 0 {
 			o.idle = make(chan struct{})
@@ -60,6 +64,8 @@ func (e *Engine) pinPublication(ctx context.Context, t *task) (context.Context, 
 	for _, o := range owners {
 		stops = append(stops, context.AfterFunc(o.ctx, cancel))
 	}
+	// 3. The publication caller releases notifications and pins after callbacks
+	// finish. Remove shutdown wait edges as each owner's final user leaves.
 	release := func() {
 		for _, stop := range stops {
 			stop()

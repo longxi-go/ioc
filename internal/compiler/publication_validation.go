@@ -46,12 +46,15 @@ type publicationValidation struct {
 }
 
 func (v *publicationValidation) validate() error {
+	// 1. Reject unsupported/untrusted metadata before following its artifact paths.
 	if err := v.header(); err != nil {
 		return err
 	}
 	if err := v.index(); err != nil {
 		return err
 	}
+	// 2. Establish package membership before checking recipe ownership and the
+	// complete source/index closure; later stages rely on those membership tables.
 	if err := v.packageRecords(); err != nil {
 		return err
 	}
@@ -74,6 +77,8 @@ func (v *publicationValidation) header() error {
 	if manifest.Version != "" && manifest.Version != mod.Version {
 		return errors.New(versionMismatchMessage)
 	}
+	// Recompute the canonical manifest with its digest field empty, restoring
+	// the decoded field even on marshaling failure for subsequent diagnostics.
 	fingerprint := manifest.Fingerprint
 	manifest.Fingerprint = ""
 	raw, err := json.Marshal(manifest)

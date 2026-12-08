@@ -30,10 +30,13 @@ const (
 // rely on every matching owner having finished initialization, while no business
 // listener runs until all instances and keys are ready.
 func (d *Dispatcher) prepare(ctx context.Context, value event.Event, access Access, existing bool) ([]invocation, []error, error) {
+	// 1. Match metadata without constructing unrelated listener instances.
 	matched, failures, err := d.match(ctx, value, access, existing)
 	if err != nil {
 		return nil, failures, err
 	}
+	// 2. Resolve each matching Bean once before sampling any ordering callback.
+	// Several listener methods on one Bean share its prepared receiver.
 	owners := map[string]receiver{}
 	for _, entry := range matched {
 		if err := check(ctx, access); err != nil {
@@ -52,6 +55,8 @@ func (d *Dispatcher) prepare(ctx context.Context, value event.Event, access Acce
 			failures = append(failures, failure)
 		}
 	}
+	// 3. Sample receiver precedence once, then apply each declaration's numeric
+	// override. The receiver's priority group survives a method-level override.
 	var calls []invocation
 	for _, entry := range matched {
 		if err := check(ctx, access); err != nil {

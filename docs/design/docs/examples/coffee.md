@@ -1,15 +1,10 @@
-# Coffee MVC application
+# Coffee MVC and AOP
 
-Start the server from `examples/coffee` in a checkout:
-
-```sh
-make run
-# http://127.0.0.1:8082/
-```
-
-HTML forms and a REST API provide order CRUD, preparation and collection. SQLite
-persists data in local `coffee.db`. The [example README][coffee-readme] lists
-workflow rules, routes, requests and configuration.
+Coffee combines generated request authentication, use-case authorization and
+completion logging with HTML/REST orders, SQLite and post-commit events. Configure
+private bcrypt accounts before startup; no default credential is provided.
+The [example README][coffee-readme] lists routes and workflow requests. The guide
+below is included directly from the executable example's canonical source.
 
 --8<-- "examples/coffee/docs/integration.md:coffee-manual"
 

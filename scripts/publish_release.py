@@ -105,11 +105,15 @@ def wait_for_latest(repository: str, tag: str) -> bool:
 
 def publish(repository: str, payload: dict, commit: str) -> bool:
     """Reuse matching published content; never edit notes or retry uncertain writes."""
+    # 1. Re-resolve the immutable tag before inspecting publication state.
+    # Recovery must reject a moved tag even when matching notes already exist.
     tag = payload["tag_name"]
     prefix = f"repos/{repository}"
     tag_ref = quote(f"refs/tags/{tag}", safe="")
     if github_read(f"{prefix}/commits/{tag_ref}").get("sha") != commit:
         raise ValueError(f"Release tag {tag} no longer matches checked commit {commit}")
+    # 2. Read first so recovery after an uncertain POST cannot create duplicates.
+    # Only sustained 404 responses count as absence; uncertain writes are not retried.
     published = github_read(f"{prefix}/releases/tags/{tag}", missing_ok=True)
     if published is None:
         creation = dict(payload)
@@ -119,6 +123,8 @@ def publish(repository: str, payload: dict, commit: str) -> bool:
                 creation["make_latest"] = "false"
         # A failed POST has an uncertain result. Recovery reruns the read-first flow.
         published = github_api(f"{prefix}/releases", payload=creation)
+    # 3. Reused and newly created releases obey the same content contract.
+    # Adapters never claim Latest; root backfills wait without displacing newer tags.
     verify_content(published, payload)
     if payload["make_latest"] == "false":
         return False

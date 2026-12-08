@@ -70,6 +70,8 @@ func RegisterWithOptions(ctx context.Context, engine *gin.Engine, application *m
 	if application.State() != gs.Running {
 		return errors.New(notRunningMessage)
 	}
+	// 1. Filter conditional definitions before validating active route shapes.
+	// Excluded controllers must not reserve paths or construct instances.
 	active := map[string]gs.BeanDefinition{}
 	for _, d := range application.Definitions() {
 		active[d.ID] = d
@@ -95,7 +97,7 @@ func RegisterWithOptions(ctx context.Context, engine *gin.Engine, application *m
 			err = fmt.Errorf(registrationPanicFormat, p)
 		}
 	}()
-	// A native scratch tree detects wildcard conflicts, including existing routes,
+	// 2. A native scratch tree detects wildcard conflicts, including existing routes,
 	// before any newly bound handlers are installed in the caller's engine.
 	probe := gin.New()
 	for _, r := range engine.Routes() {
@@ -104,6 +106,8 @@ func RegisterWithOptions(ctx context.Context, engine *gin.Engine, application *m
 	for _, r := range selected {
 		probe.Handle(r.Method, r.Path, probeHandler)
 	}
+	// 3. Bind validated routes and install their synchronous failure boundary.
+	// Gin/binder side effects cannot be rolled back if a later bind fails.
 	for _, r := range selected {
 		if err := ctx.Err(); err != nil {
 			return err

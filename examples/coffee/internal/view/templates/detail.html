@@ -14,7 +14,7 @@
       <dt>Version</dt><dd>{{.Order.Version}}</dd>
     </dl>
     <div class="actions">
-      {{range .Actions}}
+      {{/* Every mutation form echoes the displayed version for optimistic concurrency. */}}{{range .Actions}}
       <form action="/orders/{{$.Order.ID}}/{{.Path}}" method="post">
         <input type="hidden" name="version" value="{{$.Order.Version}}">
         <button type="submit">{{.Label}}</button>
@@ -28,7 +28,7 @@
       {{end}}
     </div>
   </section>
-  {{if .CanEdit}}
+  {{/* These controls reflect server policy; submitted actions are validated again by the application. */}}{{if .CanEdit}}
   <form class="panel form" action="/orders/{{.Order.ID}}/update" method="post">
     <h2>Edit order</h2>
     <input type="hidden" name="version" value="{{.Order.Version}}">

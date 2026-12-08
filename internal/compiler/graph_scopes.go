@@ -63,6 +63,8 @@ func (v *captureTraversal) inspect(id string, path []string) error {
 				Message: transitiveScopeEscapeMessage,
 			}
 		}
+		// A retained prototype shares its singleton consumer's lifetime. Follow
+		// its direct captures; other singletons are checked as separate roots.
 		if target.Definition.Scope == gs.Prototype {
 			if err := v.inspect(next, append(append([]string{}, path...), next)); err != nil {
 				return err

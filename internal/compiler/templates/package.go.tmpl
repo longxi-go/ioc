@@ -1,5 +1,5 @@
 {{define "package"}}func init() {
-    catalog.Default().Contribute(bean.Batch{
+{{/* Contribute recipes only; each application Context owns construction and cleanup. */}}    catalog.Default().Contribute(bean.Batch{
         ID: {{printf "%q" .ID}},
         Schema: {{.Schema}},
         Registrations: []bean.Registration{
@@ -38,7 +38,7 @@
 {{range .Listeners}}{{template "listener" .}},
 {{end}}                },
 {{end}}                Create: func(ctx context.Context, ports bean.Ports) (any, error) {
-{{range .Arguments}}                    {{.Name}}, err := {{.Expression}}
+{{/* Resolve all direct inputs before constructing or assigning the raw value. */}}{{range .Arguments}}                    {{.Name}}, err := {{.Expression}}
                     if err != nil {
                         return nil, err
                     }
@@ -46,7 +46,8 @@
 {{range .Fields}}                    value.{{.Field}} = {{.Value}}
 {{end}}                    return value, nil
 {{else if .PointerResult}}                    value{{if .ReturnsError}}, err{{end}} := {{.Function}}({{.CallArguments}})
-                    if value == nil {
+{{/* Preserve nil at the any boundary so construction rejects a nil Bean
+     rather than accepting an interface containing a typed nil pointer. */}}                    if value == nil {
                         return nil, {{if .ReturnsError}}err{{else}}nil{{end}}
                     }
                     return value, {{if .ReturnsError}}err{{else}}nil{{end}}

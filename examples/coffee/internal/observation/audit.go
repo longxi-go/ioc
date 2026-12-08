@@ -27,6 +27,9 @@ const (
 )
 
 // AuditSink is replaceable independently of event subscription and business code.
+// Record receives an already-committed fact and callback context. Implementations
+// shared as singletons must support concurrent publications; an error reports
+// delivery failure and cannot undo the order transaction.
 type AuditSink interface {
 	Record(context.Context, model.OrderChanged) error
 }
@@ -38,6 +41,7 @@ type ConciseSink struct {
 
 // NewConciseSink supplies audit logging when no other eligible AuditSink exists.
 // +at:ioc:Bean
+// +at:aop:Proxy:enabled=false
 // +at:ioc:ConditionalOnMissingBean:type=AuditSink
 // +at:ioc:Param:parameter=logger,qualifiers={audit}
 func NewConciseSink(logger *slog.Logger) AuditSink {
@@ -46,6 +50,7 @@ func NewConciseSink(logger *slog.Logger) AuditSink {
 	}
 }
 
+// Record logs identity and correlation metadata without customer details.
 func (s *ConciseSink) Record(ctx context.Context, fact model.OrderChanged) error {
 	s.logger.InfoContext(ctx, auditMessage, "action", fact.Action, "order_id", fact.Order.ID, "correlation_id", fact.CorrelationID)
 	return nil
@@ -58,6 +63,7 @@ type VerboseSink struct {
 
 // NewVerboseSink records complete order snapshots when the dev Profile is active.
 // +at:ioc:Bean
+// +at:aop:Proxy:enabled=false
 // +at:ioc:Profile={dev}
 // +at:ioc:Param:parameter=logger,name=auditLogger
 func NewVerboseSink(logger *slog.Logger) AuditSink {
@@ -66,6 +72,8 @@ func NewVerboseSink(logger *slog.Logger) AuditSink {
 	}
 }
 
+// Record includes the complete detached order, including customer details; the
+// dev Profile keeps this more detailed sink out of the default configuration.
 func (s *VerboseSink) Record(ctx context.Context, fact model.OrderChanged) error {
 	s.logger.InfoContext(ctx, auditMessage, "action", fact.Action, "order", fact.Order, "correlation_id", fact.CorrelationID)
 	return nil
@@ -84,6 +92,8 @@ func (*AuditListener) Order() int {
 	return auditOrder
 }
 
+// OnEvent forwards the publication context without retaining request state on
+// the singleton listener. Sink failures remain event-delivery failures.
 func (l *AuditListener) OnEvent(ctx context.Context, fact model.OrderChanged) error {
 	return l.sink.Record(ctx, fact)
 }
