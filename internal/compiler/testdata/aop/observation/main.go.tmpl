@@ -35,7 +35,7 @@ type ObservationExit = aop.ObservationExitFunc
 
 // +at:aop:Observe="execution(Orders.Get)"
 func (*Authentication) Observe(observation Observation) ObservationExit {
-	if observation.Signature().Name() != "Get" || len(observation.Args()) != 2 {
+	if observation.Signature().Name() != "Get" || len(observation.Arguments()) != 1 {
 		panic("invalid observation metadata")
 	}
 	return func(outcome aop.Outcome) {

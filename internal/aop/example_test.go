@@ -18,20 +18,21 @@ import (
 	"context"
 	"fmt"
 
+	contract "github.com/longxi-go/gosr/pkg/aop"
 	"github.com/longxi-go/ioc/internal/aop"
 )
 
 func ExampleInvocation() {
-	invocation := aop.New(aop.Options{
+	invocation, err := aop.New(aop.Options{
 		Context: context.Background(),
 	})
-	err := invocation.Execute(func(ctx context.Context) error {
-		node := invocation.Node(ctx, nil)
-		defer node.Close()
-		return node.Step(ctx, func(context.Context) error {
-			return nil
-		})
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	result := invocation.ExecuteResult(func(context.Context) contract.InvocationResult {
+		return contract.InvocationResult{}
 	}, nil)
-	fmt.Println(err)
+	fmt.Println(result.Err)
 	// Output: <nil>
 }

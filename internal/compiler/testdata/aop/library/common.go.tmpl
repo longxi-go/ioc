@@ -15,8 +15,8 @@ type Store interface {
 type Audit struct{}
 
 // +at:aop:Around="execution(Store.Get)"
-func (*Audit) Around(ctx context.Context, point aop.ProceedingJoinPoint) error {
-	return point.Proceed(ctx)
+func (*Audit) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+	return invocation.Proceed()
 }
 
 // +at:aop:Observe="execution(Store.Get)"

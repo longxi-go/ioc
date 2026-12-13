@@ -16,8 +16,6 @@
 package aspect
 
 import (
-	"context"
-
 	"github.com/longxi-go/gosr/pkg/aop"
 	"github.com/longxi-go/ioc/examples/coffee/internal/access"
 )
@@ -28,10 +26,10 @@ import (
 // +at:aop:Aspect
 type RequestLog struct{}
 
-// Log surrounds authentication so rejected requests still identify their entry.
+// Invoke surrounds authentication so rejected requests still identify their entry.
 // It never logs Args, headers or error strings, which may contain credentials.
 // +at:aop:Around:value="@annotation(policy.RequestLogged)",order=-300
-func (*RequestLog) Log(ctx context.Context, point aop.ProceedingJoinPoint) error {
-	access.Operation(ctx, point.Signature().Identity().BeanID+"."+point.Signature().Name())
-	return point.Proceed(ctx)
+func (*RequestLog) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+	access.Operation(invocation.Context(), invocation.Signature().Identity().BeanID+"."+invocation.Signature().Name())
+	return invocation.Proceed()
 }

@@ -19,11 +19,8 @@ package aspect
 import (
 	context "context"
 
-	gosraop "github.com/longxi-go/gosr/pkg/aop"
 	gs "github.com/longxi-go/gosr/pkg/ioc"
-	ioce4254e7977 "github.com/longxi-go/ioc/examples/coffee/internal/model"
 	ioc812b43d4b8 "github.com/longxi-go/ioc/examples/coffee/internal/security"
-	iocaop "github.com/longxi-go/ioc/pkg/aop"
 	bean "github.com/longxi-go/ioc/pkg/bean"
 	catalog "github.com/longxi-go/ioc/pkg/catalog"
 )
@@ -33,36 +30,6 @@ func init() {
 		ID:     "github.com/longxi-go/ioc/examples/coffee/internal/aspect",
 		Schema: 5,
 		Registrations: []bean.Registration{
-			{
-				Definition: gs.BeanDefinition{
-					ID:         "github.com/longxi-go/ioc/examples/coffee/internal/aspect.Authorization",
-					Name:       "Authorization",
-					Aliases:    []string{},
-					Qualifiers: []string{},
-					Contracts: []gs.Contract{
-						"*github.com/longxi-go/ioc/examples/coffee/internal/aspect.Authorization",
-					},
-					Dependencies: []gs.Dependency{},
-					DependsOn:    []string{},
-					Scope:        gs.Singleton,
-					Primary:      false,
-					Lazy:         false,
-					Order:        0,
-					Source: gs.Source{
-						Package: "github.com/longxi-go/ioc/examples/coffee/internal/aspect",
-						File:    "authorization.go",
-						Line:    33,
-					},
-				},
-				Accept: func(value any) bool {
-					typed, ok := value.(*Authorization)
-					return ok && typed != nil
-				},
-				Create: func(ctx context.Context, ports bean.Ports) (any, error) {
-					value := &Authorization{}
-					return value, nil
-				},
-			},
 			{
 				Definition: gs.BeanDefinition{
 					ID:         "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication",
@@ -84,7 +51,7 @@ func init() {
 							Source: gs.Source{
 								Package: "github.com/longxi-go/ioc/examples/coffee/internal/aspect",
 								File:    "authentication.go",
-								Line:    36,
+								Line:    34,
 							},
 						},
 					},
@@ -96,7 +63,7 @@ func init() {
 					Source: gs.Source{
 						Package: "github.com/longxi-go/ioc/examples/coffee/internal/aspect",
 						File:    "authentication.go",
-						Line:    36,
+						Line:    34,
 					},
 				},
 				Accept: func(value any) bool {
@@ -140,6 +107,36 @@ func init() {
 			},
 			{
 				Definition: gs.BeanDefinition{
+					ID:         "github.com/longxi-go/ioc/examples/coffee/internal/aspect.PermissionAuthorization",
+					Name:       "PermissionAuthorization",
+					Aliases:    []string{},
+					Qualifiers: []string{},
+					Contracts: []gs.Contract{
+						"*github.com/longxi-go/ioc/examples/coffee/internal/aspect.PermissionAuthorization",
+					},
+					Dependencies: []gs.Dependency{},
+					DependsOn:    []string{},
+					Scope:        gs.Singleton,
+					Primary:      false,
+					Lazy:         false,
+					Order:        0,
+					Source: gs.Source{
+						Package: "github.com/longxi-go/ioc/examples/coffee/internal/aspect",
+						File:    "authorization.go",
+						Line:    33,
+					},
+				},
+				Accept: func(value any) bool {
+					typed, ok := value.(*PermissionAuthorization)
+					return ok && typed != nil
+				},
+				Create: func(ctx context.Context, ports bean.Ports) (any, error) {
+					value := &PermissionAuthorization{}
+					return value, nil
+				},
+			},
+			{
+				Definition: gs.BeanDefinition{
 					ID:         "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog",
 					Name:       "RequestLog",
 					Aliases:    []string{},
@@ -156,7 +153,7 @@ func init() {
 					Source: gs.Source{
 						Package: "github.com/longxi-go/ioc/examples/coffee/internal/aspect",
 						File:    "logging.go",
-						Line:    29,
+						Line:    27,
 					},
 				},
 				Accept: func(value any) bool {
@@ -168,42 +165,36 @@ func init() {
 					return value, nil
 				},
 			},
+			{
+				Definition: gs.BeanDefinition{
+					ID:         "github.com/longxi-go/ioc/examples/coffee/internal/aspect.TransitionAuthorization",
+					Name:       "TransitionAuthorization",
+					Aliases:    []string{},
+					Qualifiers: []string{},
+					Contracts: []gs.Contract{
+						"*github.com/longxi-go/ioc/examples/coffee/internal/aspect.TransitionAuthorization",
+					},
+					Dependencies: []gs.Dependency{},
+					DependsOn:    []string{},
+					Scope:        gs.Singleton,
+					Primary:      false,
+					Lazy:         false,
+					Order:        0,
+					Source: gs.Source{
+						Package: "github.com/longxi-go/ioc/examples/coffee/internal/aspect",
+						File:    "authorization.go",
+						Line:    57,
+					},
+				},
+				Accept: func(value any) bool {
+					typed, ok := value.(*TransitionAuthorization)
+					return ok && typed != nil
+				},
+				Create: func(ctx context.Context, ports bean.Ports) (any, error) {
+					value := &TransitionAuthorization{}
+					return value, nil
+				},
+			},
 		},
 	})
-}
-
-type IocAround4dccb0399d27b462Receiver interface {
-	Authorize(ctx context.Context, point gosraop.ProceedingJoinPoint) error
-}
-
-// IocAround4dccb0399d27b462 preserves owner-local method and named function access for generated callers.
-func IocAround4dccb0399d27b462(value any, ctx context.Context, point gosraop.ProceedingJoinPoint) (err error) {
-	return value.(IocAround4dccb0399d27b462Receiver).Authorize(ctx, point)
-}
-
-type IocAround5dbb84935d1c3ad3Receiver interface {
-	Authenticate(ctx context.Context, point gosraop.ProceedingJoinPoint) error
-}
-
-// IocAround5dbb84935d1c3ad3 preserves owner-local method and named function access for generated callers.
-func IocAround5dbb84935d1c3ad3(value any, ctx context.Context, point gosraop.ProceedingJoinPoint) (err error) {
-	return value.(IocAround5dbb84935d1c3ad3Receiver).Authenticate(ctx, point)
-}
-
-type IocArounda08d9feb53e7addfReceiver interface {
-	Transition(ctx context.Context, point gosraop.TypedJoinPoint[ioce4254e7977.TransitionFunc], change ioce4254e7977.Change) (ioce4254e7977.Order, error)
-}
-
-// IocArounda08d9feb53e7addf preserves owner-local method and named function access for generated callers.
-func IocArounda08d9feb53e7addf(value any, arg0 context.Context, point gosraop.TypedJoinPoint[func(arg0 context.Context, arg1 ioce4254e7977.Change) (result0 ioce4254e7977.Order, result1 error)], arg1 ioce4254e7977.Change) (result0 ioce4254e7977.Order, result1 error) {
-	return value.(IocArounda08d9feb53e7addfReceiver).Transition(arg0, iocaop.Rebind[ioce4254e7977.TransitionFunc](point, ioce4254e7977.TransitionFunc(point.Next())), arg1)
-}
-
-type IocAroundc5cbaaca73331d9eReceiver interface {
-	Log(ctx context.Context, point gosraop.ProceedingJoinPoint) error
-}
-
-// IocAroundc5cbaaca73331d9e preserves owner-local method and named function access for generated callers.
-func IocAroundc5cbaaca73331d9e(value any, ctx context.Context, point gosraop.ProceedingJoinPoint) (err error) {
-	return value.(IocAroundc5cbaaca73331d9eReceiver).Log(ctx, point)
 }

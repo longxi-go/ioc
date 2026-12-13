@@ -31,7 +31,10 @@ func TestRetryPreservesLastFailureAndCountsTotalAttempts(t *testing.T) {
 		Context: context.Background(),
 		Host:    &admissionHost{},
 	}, func(ctx context.Context, call *aop.Call) error {
-		node := call.Node(ctx, nil)
+		node, err := call.Node(ctx, nil)
+		if err != nil {
+			return err
+		}
 		return node.Execute(func(ctx context.Context) error {
 			return aop.Retry(ctx, aop.RetryOptions{
 				MaxAttempts: 3,
@@ -60,11 +63,17 @@ func TestCleanupFailureTerminatesReplayEvenAfterErrorMapping(t *testing.T) {
 		Context: context.Background(),
 		Host:    &admissionHost{},
 	}, func(ctx context.Context, call *aop.Call) error {
-		node := call.Node(ctx, nil)
+		node, err := call.Node(ctx, nil)
+		if err != nil {
+			return err
+		}
 		return node.Execute(func(ctx context.Context) error {
 			_ = node.Replay(ctx, aop.ReplayAttempt{
 				Work: func(ctx context.Context) error {
-					inner := call.Node(ctx, nil)
+					inner, err := call.Node(ctx, nil)
+					if err != nil {
+						return err
+					}
 					return inner.Execute(func(context.Context) error {
 						attempts++
 						return nil

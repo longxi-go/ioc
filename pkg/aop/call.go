@@ -16,6 +16,7 @@ package aop
 
 import (
 	"context"
+	"errors"
 
 	contract "github.com/longxi-go/gosr/pkg/aop"
 	engine "github.com/longxi-go/ioc/internal/aop"
@@ -38,41 +39,61 @@ type Call struct {
 	core *engine.Invocation
 }
 
-// Run acquires actual owner protection before any advice executes. Release is a
-// separate defer, so panic and Goexit cannot skip the container's lifetime guard.
+// Run acquires actual owner protection before any advice executes. Release is
+// the outermost cleanup, so call resources unwind before the target owner's
+// lifetime guard is released, including on panic and goroutine termination.
 // options.Context is the caller's non-nil Context; options.Host identifies the
 // actual target allocation. work is non-nil and receives the admitted Context
 // and invocation-local Call. options.Cleanups run before owner protection ends.
 func Run(options Options, work WorkFunc) error {
 	if options.Context == nil || options.Host == nil || work == nil {
-		panic(&contract.Error{
+		return &contract.Error{
 			Code: contract.ProtocolMisuse,
-		})
+		}
 	}
 	admission, err := options.Host.Admit(options.Context)
 	if err != nil {
 		return err
 	}
 	if admission.Context == nil || admission.Release == nil {
-		panic(&contract.Error{
-			Code: contract.ProtocolMisuse,
-		})
+		return invalidAdmission(admission.Release)
 	}
-	defer admission.Release()
 	if options.Reporter == nil {
 		options.Reporter = ReportDiagnostic
 		if reporter, ok := options.Host.(DiagnosticReporter); ok {
 			options.Reporter = reporter.Report
 		}
 	}
-	core := engine.New(engine.Options{
+	core, err := engine.New(engine.Options{
 		Context:   admission.Context,
 		Signature: options.Signature,
 		Reporter:  options.Reporter,
 	})
-	return core.Execute(func(ctx context.Context) error {
-		return work(ctx, &Call{
+	if err != nil {
+		return errors.Join(err, engine.Cleanup(admissionCleanup(admission.Release)))
+	}
+	// 1. Run invocation-owned resources first; release owner protection last.
+	cleanups := make([]contract.CleanupFunc, 1, len(options.Cleanups)+1)
+	cleanups[0] = admissionCleanup(admission.Release)
+	cleanups = append(cleanups, options.Cleanups...)
+	result := core.ExecuteResult(func(ctx context.Context) contract.InvocationResult {
+		err := work(ctx, &Call{
 			core: core,
 		})
-	}, options.Cleanups)
+		return contract.InvocationResult{
+			Err: err,
+		}
+	}, cleanups)
+	return result.Err
+}
+
+func invalidAdmission(release func()) error {
+	misuse := &contract.Error{
+		Code: contract.ProtocolMisuse,
+	}
+	if release == nil {
+		return misuse
+	}
+	cleanup := engine.Cleanup(admissionCleanup(release))
+	return errors.Join(misuse, cleanup)
 }

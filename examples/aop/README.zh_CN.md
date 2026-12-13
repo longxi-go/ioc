@@ -54,7 +54,7 @@ singleton 的策略状态。
 | 源码 | 职责 |
 | --- | --- |
 | [metadata.go][aop-example-metadata] | 定义 `Audited` Schema 及其 `value` 属性 |
-| [orders.go][aop-example-orders] | 声明暴露接口 `Orders`、方法注解、`Memory` 目标和 `GetFunc` 别名 |
+| [orders.go][aop-example-orders] | 声明暴露接口 `Orders`、方法注解和 `Memory` 目标 |
 | [aspects.go][aop-example-aspects] | 注册 Aspect，声明 Pointcut，执行策略校验与类型化参数规范化 |
 | [replay.go][aop-example-replay] | 实现显式 Replay 与临时错误分类 |
 | [observation.go][aop-example-observation] | 读取有效元数据并返回可选的结束回调 |
@@ -88,21 +88,17 @@ ioctl generate --entry ./examples/aop --roots ./examples/aop/...
 及类型化代理。生成文件与源码一并提交。根 Makefile 包含生成与新鲜度检查。
 示例测试命令为 `go test -race ./examples/aop`。
 
-| 绑定 | Order | 续体与行为 |
+| 绑定 | Order | 调用行为 |
 | --- | --- | --- |
-| `Authorize` | -200 | 通用 Around；拒绝场景不调用 `point.Proceed(ctx)` |
-| `Normalize` | -100 | 类型化 Around；去除 ID 首尾空白，空值补为 `42`，随后调用一次 `point.Next()(ctx, id)` |
-| `Retry` | 0 | 类型化 Replay；普通调用只执行一次下游，重试场景采用总计三次的尝试上限 |
+| `Authorize` | -200 | `MethodInterceptor`；拒绝场景返回 `errDenied`，不调用 `Proceed` |
+| `Normalize` | -100 | 使用 `ValueAs[string]` 读取 ID、替换参数槽，再调用一次 `ProceedWith` |
+| `Retry` | 0 | 仅重试场景使用 `ReplayMethodInvocation`；总尝试次数上限为三次 |
 | `Observe` | 100 | 观测通知；读取 `Audited`，统计状态为 `aop.Returned` 的退出 |
 
-具名 `GetFunc` 保留业务方法的全部参数和返回值：
-
-```go
-type GetFunc = func(context.Context, string) (string, int, error)
-```
-
-Normalize 向下游传递替换值，不修改全链共享的参数表。Context 身份、取消及
-所有者约束遵循 [AOP 契约][aop-example-reference]。
+所有 Around 方法均实现相同的 `aop.MethodInterceptor` 契约，与被拦截方法的签名
+无关。生成代理保留业务方法声明的签名，并在拦截器边界把参数和非 error 返回值放入
+带静态类型信息的 `aop.Value` 槽。Normalize 将更新后的参数快照传给下游，不修改
+共享参数表。Context 身份、取消及所有者约束遵循 [AOP 契约][aop-example-reference]。
 
 ## 重试与结果传播
 

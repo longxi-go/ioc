@@ -30,22 +30,34 @@ func (*Memory) Get(_ context.Context, id string) (string, error) {
 	return id, nil
 }
 
-type GetFunc = func(context.Context, string) (string, error)
-
 // +at:ioc:Component
 // +at:aop:Aspect
 type Audit struct{}
 
 // +at:aop:Around="@annotation(self.Audited)"
-func (*Audit) AroundGet(ctx context.Context, point aop.TypedJoinPoint[GetFunc], id string) (string, error) {
-	metadata := point.Signature().Lookup[Audited]().Unwrap()
-	for _, usage := range point.Signature().Annotations().Usages() {
+func (*Audit) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+	metadata := invocation.Signature().Lookup[Audited]().Unwrap()
+	for _, usage := range invocation.Signature().Annotations().Usages() {
 		if usage.Definition == metadata.Identity() && len(usage.Sources) != 2 {
-			panic("lost folded declaration provenance")
+			return aop.InvocationResult{
+				Err: fmt.Errorf("lost folded declaration provenance"),
+			}
 		}
 	}
-	value, err := point.Next()(ctx, id)
-	return metadata.Value + ":" + value, err
+	result := invocation.Proceed()
+	if result.Err != nil {
+		return result
+	}
+	value, err := aop.ValueAs[string](result.Values[0])
+	if err != nil {
+		return aop.InvocationResult{
+			Err: err,
+		}
+	}
+	return aop.InvocationResult{
+		Values: []aop.Value{aop.ValueOf(metadata.Value + ":" + value)},
+		Err:    result.Err,
+	}
 }
 
 func main() {

@@ -33,8 +33,6 @@ func (m *Memory) Get(_ context.Context, id string, tags ...string) (string, int,
 	return value, m.calls, nil
 }
 
-type GetFunc = func(context.Context, string, ...string) (string, int, error)
-
 // +at:ioc:Component
 // +at:aop:Aspect:group=audit
 type Audit struct{}
@@ -43,20 +41,19 @@ type Audit struct{}
 func (*Audit) reads() {}
 
 // +at:aop:Around:value="reads()",order=0
-func (*Audit) AroundGet(ctx context.Context, point aop.ReplayJoinPoint[GetFunc], id string, tags ...string) (string, int, error) {
-	var value string
-	var count int
-	err := runtimeaop.Retry(ctx, runtimeaop.RetryOptions{
+func (*Audit) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+	replay, ok := invocation.(aop.ReplayMethodInvocation)
+	if !ok {
+		return aop.InvocationResult{
+			Err: fmt.Errorf("replay capability is unavailable"),
+		}
+	}
+	return runtimeaop.RetryInvocation(invocation.Context(), runtimeaop.RetryOptions{
 		MaxAttempts: 3,
 		Retryable: func(err error) bool {
 			return err == retryable
 		},
-	}, func(ctx context.Context) error {
-		var err error
-		value, count, err = point.Replay()(ctx, id, tags...)
-		return err
-	})
-	return value, count, err
+	}, replay, invocation.Arguments())
 }
 
 func main() {

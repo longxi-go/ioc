@@ -1,0 +1,9 @@
+package global
+
+import (
+	"io"
+
+	"github.com/longxi-go/gosr/pkg/aop"
+)
+
+var ReadCloserValue = aop.ValueOf[io.ReadCloser](nil)

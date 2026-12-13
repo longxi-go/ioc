@@ -18,6 +18,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -82,12 +83,16 @@ func analyzeGeneration(ctx context.Context, g *generation) (resultErr error) {
 	defer func() {
 		resultErr = errors.Join(resultErr, cleanup())
 	}()
-	pkgs, err := load(ctx, packageLoad{
+	pkgs, err := loadAOPSourcePackages(ctx, packageLoad{
 		Dir:      g.dir,
 		Tags:     g.options.Tags,
 		Patterns: g.patterns,
 		Overlay:  g.overlay,
 	})
+	if err != nil {
+		return err
+	}
+	aopOrigins, err := aopValueOrigins(pkgs)
 	if err != nil {
 		return err
 	}
@@ -133,6 +138,7 @@ func analyzeGeneration(ctx context.Context, g *generation) (resultErr error) {
 		if err != nil {
 			return err
 		}
+		model.AOPValueOrigins = slices.Clone(aopOrigins)
 		if hasHTTPPackage(model) {
 			if g.options.Library {
 				return errors.New(httpLibraryMessage)

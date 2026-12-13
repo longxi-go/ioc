@@ -1,0 +1,50 @@
+package main
+
+import (
+	"io"
+
+	"example.org/value-adapter/bridge"
+	"example.org/value-adapter/value"
+)
+
+type readerCloser struct{}
+
+func (readerCloser) Read([]byte) (int, error) {
+	return 0, nil
+}
+
+func (readerCloser) Close() error {
+	return nil
+}
+
+func directReadCloserNil() value.Value {
+	var source io.ReadCloser
+
+	return value.ValueOf(source)
+}
+
+func helperReadCloserNil() value.Value {
+	var source io.ReadCloser
+
+	return bridge.Capture(source)
+}
+
+func globalReadCloserNil() value.Value {
+	return bridge.CaptureGlobal()
+}
+
+func variableHelperReadCloserNil() value.Value {
+	return bridge.CaptureVariable()
+}
+
+func genericHelperReadCloserNil() value.Value {
+	var source io.ReadCloser
+
+	return bridge.CaptureGeneric(source)
+}
+
+func helperReaderWithDynamicCloser() value.Value {
+	var source io.Reader = readerCloser{}
+
+	return bridge.CaptureReader(source)
+}

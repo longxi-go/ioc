@@ -1,0 +1,10 @@
+package bridge
+
+import (
+	"example.org/value-origin-adapter/support"
+	"github.com/longxi-go/gosr/pkg/aop"
+)
+
+func ReadCloser() aop.Value {
+	return support.ReadCloser()
+}

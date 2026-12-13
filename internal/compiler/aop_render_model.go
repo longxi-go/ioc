@@ -19,7 +19,6 @@ package compiler
 type aopFileView struct {
 	Pointcuts []string
 	Proxies   []aopProxyView
-	Bridges   []aopBridgeView
 }
 
 type aopProxyView struct {
@@ -37,9 +36,7 @@ type aopMethodView struct {
 	aopFunctionView
 	Native              bool
 	NativeEntry         string
-	HasTyped            bool
-	HasReplay           bool
-	NeedsTuple          bool
+	HasChain            bool
 	Records             []string
 	MetadataConstructor string
 	InterfaceMetadata   []string
@@ -47,25 +44,41 @@ type aopMethodView struct {
 }
 
 type aopFunctionView struct {
-	Name               string
-	Field              string
-	Parameters         string
-	Results            string
-	Function           string
-	ParameterList      []string
-	ArgumentList       []string
-	Arguments          string
-	EffectiveArguments string
-	EntryArguments     string
-	ResultNames        string
-	ErrorResult        string
-	InputContext       string
-	HasContext         bool
-	HasError           bool
-	ParameterMetadata  []string
-	ResultMetadata     []string
-	ArgumentsMetadata  []string
-	ResultSlots        []aopResultView
+	Name              string
+	Field             string
+	Parameters        string
+	Results           string
+	Function          string
+	ParameterList     []string
+	ArgumentList      []string
+	Arguments         string
+	TargetArguments   string
+	ResultNames       string
+	ErrorResult       string
+	InputContext      string
+	HasContext        bool
+	HasError          bool
+	ParameterMetadata []string
+	ResultMetadata    []string
+	ArgumentsMetadata []string
+	BusinessArguments []aopArgumentView
+	ResultSlots       []aopResultView
+	ResultValues      []aopResultView
+}
+
+type aopArgumentView struct {
+	Index       int
+	SourceIndex int
+	Name        string
+	TargetName  string
+	Type        string
+	Call        string
+	Sources     []aopSourceView
+}
+
+type aopSourceView struct {
+	Type     string
+	Variable string
 }
 
 type aopResultView struct {
@@ -74,26 +87,14 @@ type aopResultView struct {
 }
 
 type aopBindingView struct {
-	Kind        aopBindingKind
-	ID          string
-	Bean        string
-	Group       string
-	Bridge      string
-	Arguments   string
-	ResultNames string
-	Singleton   bool
-	HasOrder    bool
-	Order       int
-}
-
-type aopBridgeView struct {
-	Name           string
-	Receiver       string
-	ReceiverMethod string
-	Method         string
-	Parameters     string
-	Results        string
-	Arguments      string
+	Kind      aopBindingKind
+	ID        string
+	Bean      string
+	Group     string
+	Adapter   string
+	Singleton bool
+	HasOrder  bool
+	Order     int
 }
 
 type aopVariantView struct {

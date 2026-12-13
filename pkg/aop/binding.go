@@ -27,6 +27,11 @@ type Resource struct {
 	Cleanup contract.CleanupFunc
 }
 
+// InterceptorAdapter turns the resolved Bean value into the Gosr invocation
+// contract. Generated adapters capture a statically checked advice method;
+// direct MethodInterceptor Beans can use the identity adapter.
+type InterceptorAdapter func(any) (contract.MethodInterceptor, error)
+
 // Registry resolves statically identified Aspect definitions. Active distinguishes
 // an excluded conditional definition from a failed active advice construction.
 type Registry interface {
@@ -45,6 +50,7 @@ type Binding struct {
 	ID, Bean, Group string
 	Order           *int
 	Singleton       bool
+	Adapt           InterceptorAdapter
 }
 
 // ProxyFactory creates an interface boundary after the original target's Init.

@@ -34,13 +34,25 @@ func NewErrorPolicy(renderer *view.Renderer) web.ErrorHandler {
 	return web.ErrorHandlerFunc(func(_ context.Context, exchange web.Exchange, err error) error {
 		status, message := classify(err)
 		response := exchange.Response()
-		authenticationChallenge(response.Header(), status)
-		if strings.HasPrefix(exchange.Request().URL.Path, apiPathPrefix) {
-			response.Header().Set("Content-Type", JSONContentType)
-			response.WriteHeader(status)
-			return json.NewEncoder(response).Encode(errorResponse{
+		if err := exchangeChallenge(response.Header(), status); err != nil {
+			return err
+		}
+		if strings.HasPrefix(exchange.Request().URL().Path, apiPathPrefix) {
+			if err := response.Header().Set("Content-Type", JSONContentType); err != nil {
+				return err
+			}
+			body, err := json.Marshal(errorResponse{
 				Error: message,
 			})
+			if err != nil {
+				return err
+			}
+			body = append(body, '\n')
+			if err := response.SetStatusCode(status); err != nil {
+				return err
+			}
+			_, err = response.Write(body)
+			return err
 		}
 		// Render before committing so a template failure remains a diagnostic error,
 		// rather than a partial HTML error page followed by a second response.
@@ -51,8 +63,12 @@ func NewErrorPolicy(renderer *view.Renderer) web.ErrorHandler {
 		if renderErr != nil {
 			return renderErr
 		}
-		response.Header().Set("Content-Type", HTMLContentType)
-		response.WriteHeader(status)
+		if err := response.Header().Set("Content-Type", HTMLContentType); err != nil {
+			return err
+		}
+		if err := response.SetStatusCode(status); err != nil {
+			return err
+		}
 		_, writeErr := response.Write(body)
 		return writeErr
 	})

@@ -33,14 +33,37 @@ type roundTripFunc = func(*http.Request) (*http.Response, error)
 type Trace struct{}
 
 // +at:aop:Around="execution(http.RoundTripper.RoundTrip)"
-func (*Trace) Around(point aop.TypedJoinPoint[roundTripFunc], request *http.Request) (*http.Response, error) {
-	response, err := point.Next()(request)
+func (*Trace) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+	request, err := aop.ValueAs[*http.Request](invocation.Arguments()[0].Value())
+	if err != nil {
+		return aop.InvocationResult{
+			Err: err,
+		}
+	}
+	if request == nil {
+		return aop.InvocationResult{
+			Err: fmt.Errorf("request is nil"),
+		}
+	}
+	result := invocation.ProceedWith(invocation.Context(), invocation.Arguments())
+	if result.Err != nil {
+		return result
+	}
+	response, err := aop.ValueAs[*http.Response](result.Values[0])
+	if err != nil {
+		return aop.InvocationResult{
+			Err: err,
+		}
+	}
 	response.Header = http.Header{
 		"Trace": {
 			"advised",
 		},
 	}
-	return response, err
+	return aop.InvocationResult{
+		Values: []aop.Value{aop.ValueOf(response)},
+		Err:    result.Err,
+	}
 }
 
 func main() {

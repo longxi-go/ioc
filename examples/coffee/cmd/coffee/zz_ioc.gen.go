@@ -56,9 +56,10 @@ func init() {
 		ID:      "github.com/longxi-go/ioc/examples/coffee/cmd/coffee",
 		Proxies: []bean.ProxyOverride{},
 		DefinitionIDs: []string{
-			"github.com/longxi-go/ioc/examples/coffee/internal/aspect.Authorization",
 			"github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication",
+			"github.com/longxi-go/ioc/examples/coffee/internal/aspect.PermissionAuthorization",
 			"github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog",
+			"github.com/longxi-go/ioc/examples/coffee/internal/aspect.TransitionAuthorization",
 			"github.com/longxi-go/ioc/examples/coffee/internal/configuration.NewSettings",
 			"github.com/longxi-go/ioc/examples/coffee/internal/controller.API",
 			"github.com/longxi-go/ioc/examples/coffee/internal/controller.Pages",
@@ -96,11 +97,14 @@ func init() {
 				case *[]*iocc1972df22f.Authentication:
 					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/aspect.Authentication"
 					return bean.AssignAll(ctx, factory, out, selector)
-				case *[]*iocc1972df22f.Authorization:
-					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/aspect.Authorization"
+				case *[]*iocc1972df22f.PermissionAuthorization:
+					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/aspect.PermissionAuthorization"
 					return bean.AssignAll(ctx, factory, out, selector)
 				case *[]*iocc1972df22f.RequestLog:
 					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog"
+					return bean.AssignAll(ctx, factory, out, selector)
+				case *[]*iocc1972df22f.TransitionAuthorization:
+					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/aspect.TransitionAuthorization"
 					return bean.AssignAll(ctx, factory, out, selector)
 				case *[]*iocf68d6f9523.Settings:
 					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/configuration.Settings"
@@ -158,11 +162,14 @@ func init() {
 				case **iocc1972df22f.Authentication:
 					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/aspect.Authentication"
 					return bean.Assign(ctx, factory, out, selector)
-				case **iocc1972df22f.Authorization:
-					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/aspect.Authorization"
+				case **iocc1972df22f.PermissionAuthorization:
+					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/aspect.PermissionAuthorization"
 					return bean.Assign(ctx, factory, out, selector)
 				case **iocc1972df22f.RequestLog:
 					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog"
+					return bean.Assign(ctx, factory, out, selector)
+				case **iocc1972df22f.TransitionAuthorization:
+					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/aspect.TransitionAuthorization"
 					return bean.Assign(ctx, factory, out, selector)
 				case **iocf68d6f9523.Settings:
 					selector.Contract = "*github.com/longxi-go/ioc/examples/coffee/internal/configuration.Settings"

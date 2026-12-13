@@ -1,0 +1,47 @@
+package main
+
+import (
+	"testing"
+
+	"example.org/value-adapter/value"
+)
+
+func TestGeneratedConversionPreservesStaticSourceType(t *testing.T) {
+	tests := []struct {
+		name   string
+		source func() value.Value
+	}{
+		{
+			name:   "direct ValueOf",
+			source: directReadCloserNil,
+		},
+		{
+			name:   "helper ValueOf",
+			source: helperReadCloserNil,
+		},
+		{
+			name:   "exported Value variable",
+			source: globalReadCloserNil,
+		},
+		{
+			name:   "exported Value-producing function variable",
+			source: variableHelperReadCloserNil,
+		},
+		{
+			name:   "generic helper ValueOf",
+			source: genericHelperReadCloserNil,
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			reader, ok := generatedReadCloserToReader(test.source())
+			if !ok || reader != nil {
+				t.Fatalf("conversion: reader=%v, ok=%t", reader, ok)
+			}
+		})
+	}
+
+	if _, ok := generatedReadCloserToReader(helperReaderWithDynamicCloser()); ok {
+		t.Fatal("io.Reader source was accepted as io.ReadCloser by its dynamic method set")
+	}
+}

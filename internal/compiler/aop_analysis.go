@@ -35,6 +35,7 @@ const (
 	aopScopedAdviceContextFormat = "AOP method %s selected by scoped advice %s requires a leading context.Context for owner admission"
 	aopScopedContextFormat       = "AOP method %s on scope %s requires a leading context.Context for owner admission"
 	aopAspectMethodSetFormat     = "aspect factory %s returns %s without advice method %s"
+	aopErrorResultRequiredFormat = "proxied method %s must declare a trailing standard error result"
 )
 
 func compileAOPGeneration(ctx context.Context, g *generation) error {
@@ -229,6 +230,9 @@ func selectMethodAdvices(method *proxyMethod, advices []*adviceModel) error {
 		if !advice.Selector.Match(view) {
 			continue
 		}
+		if !method.Native && !trailingError(method.Method.Type().(*types.Signature)) {
+			return at(advice.Aspect.Package.AOP.pkg, advice.Method.Pos(), fmt.Errorf(aopErrorResultRequiredFormat, method.Method.FullName()))
+		}
 		if !compatibleBinding(advice, method) {
 			// A Pointcut match is a declared binding, not an opportunity to
 			// silently skip Advice whose typed signature is incompatible.
@@ -241,9 +245,6 @@ func selectMethodAdvices(method *proxyMethod, advices []*adviceModel) error {
 
 func compatibleBinding(advice *adviceModel, method *proxyMethod) bool {
 	if advice.Observe {
-		return true
-	}
-	if method.Native && commonAdvice(advice.Method.Type().(*types.Signature)) {
 		return true
 	}
 	return compatibleAdvice(advice.Method, method.Method)

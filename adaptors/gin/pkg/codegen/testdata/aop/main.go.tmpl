@@ -24,7 +24,7 @@ type Orders interface {
 type Memory struct{}
 
 func (*Memory) Get(ctx context.Context, id string) (string, error) {
-	return web.Lookup(ctx).Unwrap().Request().Header.Get("Authorization") + ":" + id, nil
+	return web.Lookup(ctx).Unwrap().Request().Header().Get("Authorization") + ":" + id, nil
 }
 
 // +at:http:Controller
@@ -54,25 +54,41 @@ type authenticationKey struct{}
 // +at:aop:Aspect:group=authentication
 type Authentication struct{}
 
-// +at:aop:Around="@annotation(self.Secured)"
-func (*Authentication) Authenticate(ctx context.Context, point aop.ProceedingJoinPoint) error {
+// Invoke authenticates the native HTTP entry before it can call the business target.
+// +at:aop:Around:value="@annotation(self.Secured)"
+func (*Authentication) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+	ctx := invocation.Context()
 	exchange := web.Lookup(ctx)
-	if !exchange.IsSome() || exchange.Unwrap().Request().Header.Get("Authorization") != "user" {
-		return unauthenticated
+	if !exchange.IsSome() || exchange.Unwrap().Request().Header().Get("Authorization") != "user" {
+		return aop.InvocationResult{
+			Err: unauthenticated,
+		}
 	}
-	return point.Proceed(context.WithValue(ctx, authenticationKey{}, "authenticated"))
+	return invocation.ProceedWith(context.WithValue(ctx, authenticationKey{}, "authenticated"), invocation.Arguments())
 }
 
-// +at:aop:Around="execution(Orders.Get)"
-func (*Authentication) TraceService(ctx context.Context, point aop.ProceedingJoinPoint) error {
+// ServiceTrace verifies that the request-owned Exchange and authentication state
+// survive the generated Controller-to-Service proxy boundary.
+// +at:ioc:Component
+// +at:aop:Aspect:group=authentication
+type ServiceTrace struct{}
+
+// Invoke observes only the Orders.Get service method and advances it once.
+// +at:aop:Around:value="execution(Orders.Get)"
+func (*ServiceTrace) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+	ctx := invocation.Context()
 	if !web.Lookup(ctx).IsSome() {
-		return errors.New("missing service Exchange")
+		return aop.InvocationResult{
+			Err: errors.New("missing service Exchange"),
+		}
 	}
 	if ctx.Value(authenticationKey{}) != "authenticated" {
-		return errors.New("Controller Advice context did not reach Service Advice")
+		return aop.InvocationResult{
+			Err: errors.New("Controller interceptor context did not reach Service interceptor"),
+		}
 	}
 	serviceAdviceCalls++
-	return point.Proceed(ctx)
+	return invocation.Proceed()
 }
 
 func main() {}

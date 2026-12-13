@@ -16,43 +16,61 @@
 package main
 
 import (
-	"context"
 	"strings"
 
 	"github.com/longxi-go/gosr/pkg/aop"
 )
 
-// OrderAspect owns stable bindings. Per-call policy is carried by Context, and
-// shared counters are concurrency-safe, application-owned example diagnostics.
+// AuthorizationAspect demonstrates a short-circuiting MethodInterceptor.
+// The denial scenario returns an error without entering the remaining chain.
 // +at:ioc:Component
 // +at:aop:Aspect:group=orders
-type OrderAspect struct {
-	// +at:ioc:Inject
-	counts *InvocationCounts
-}
+type AuthorizationAspect struct{}
 
-// audited names a reusable metadata match; it never invokes business code.
-// +at:aop:Pointcut="@annotation(self.Audited)"
-func (*OrderAspect) audited() {}
-
-// Authorize demonstrates a policy short circuit. An error return without Proceed
-// rejects before normalization, observation or target execution. This sample's
-// scenario policy is deterministic; Coffee demonstrates actual user permissions.
-// +at:aop:Around:value="audited()",order=-200
-func (*OrderAspect) Authorize(ctx context.Context, point aop.ProceedingJoinPoint) error {
-	if selectedScenario(ctx) == deniedScenario {
-		return errDenied
+// Invoke rejects before normalization, observation or target execution when the
+// scenario requests a denial. Other calls continue through the same invocation.
+// +at:aop:Around:value="@annotation(self.Audited)",order=-200
+func (*AuthorizationAspect) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+	if selectedScenario(invocation.Context()) == deniedScenario {
+		return aop.InvocationResult{
+			Err: errDenied,
+		}
 	}
-	return point.Proceed(ctx)
+
+	return invocation.Proceed()
 }
 
-// Normalize replaces only the downstream value parameter. It preserves ctx's
-// invocation identity and ownership, while the caller's original id is unchanged.
-// +at:aop:Around:value="audited()",order=-100
-func (*OrderAspect) Normalize(ctx context.Context, point aop.TypedJoinPoint[GetFunc], id string) (string, int, error) {
+// NormalizationAspect replaces a business argument while retaining its compiler
+// supplied parameter metadata and the current invocation context.
+// +at:ioc:Component
+// +at:aop:Aspect:group=orders
+type NormalizationAspect struct{}
+
+// Invoke trims the order ID and supplies the example's default for blank input.
+// The target receives the replacement; the caller's original string is unchanged.
+// +at:aop:Around:value="@annotation(self.Audited)",order=-100
+func (*NormalizationAspect) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+	arguments := invocation.Arguments()
+	if len(arguments) != orderIDArgumentCount {
+		return aop.InvocationResult{
+			Err: &aop.Error{
+				Code:   aop.InvalidArgument,
+				Method: invocation.Signature().Identity(),
+			},
+		}
+	}
+
+	id, err := aop.ValueAs[string](arguments[0].Value())
+	if err != nil {
+		return aop.InvocationResult{
+			Err: err,
+		}
+	}
 	id = strings.TrimSpace(id)
 	if id == "" {
 		id = defaultOrderID
 	}
-	return point.Next()(ctx, id)
+	arguments[0] = arguments[0].WithValue(aop.ValueOf(id))
+
+	return invocation.ProceedWith(invocation.Context(), arguments)
 }

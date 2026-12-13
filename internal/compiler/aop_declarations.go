@@ -26,7 +26,7 @@ import (
 )
 
 const (
-	invalidAdviceSignatureMessage      = "advice signature requires a compatible typed JoinPoint or context.Context and ProceedingJoinPoint returning error"
+	invalidAdviceSignatureMessage      = "interceptor method must implement Invoke(MethodInvocation) InvocationResult"
 	invalidObservationSignatureMessage = "observation signature requires func(Observation) ObservationExitFunc"
 
 	// Observe accepts one entry snapshot and returns one optional exit callback.
@@ -99,21 +99,7 @@ func validateAspectDeclarations(model *packageModel) error {
 
 func validAdviceDeclaration(method *types.Func) bool {
 	signature := method.Type().(*types.Signature)
-	if signature.TypeParams().Len() != 0 {
-		return false
-	}
-	if commonAdvice(signature) {
-		return true
-	}
-	point, ok := typedAdvicePoint(signature)
-	if !ok {
-		return false
-	}
-	next, ok := point.TypeArgs().At(0).Underlying().(*types.Signature)
-	if !ok {
-		return false
-	}
-	return compatibleAdvice(method, types.NewFunc(method.Pos(), method.Pkg(), method.Name(), next))
+	return method.Name() == methodInterceptorMethod && methodInterceptorSignature(signature)
 }
 
 func validObserverDeclaration(method *types.Func) bool {

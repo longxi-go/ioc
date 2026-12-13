@@ -21,11 +21,12 @@ import (
 )
 
 const (
-	defaultOrderID = "42"
-	totalAttempts  = 3
-	orderPrefix    = "order:"
-	orderIDBase    = 10
-	orderIDBits    = 64
+	defaultOrderID       = "42"
+	totalAttempts        = 3
+	orderPrefix          = "order:"
+	orderIDBase          = 10
+	orderIDBits          = 64
+	orderIDArgumentCount = 1
 )
 
 var (
@@ -68,6 +69,3 @@ func (m *Memory) Get(ctx context.Context, id string) (string, int, error) {
 	}
 	return value, attempt, nil
 }
-
-// GetFunc preserves every parameter and result across generated typed bridges.
-type GetFunc = func(context.Context, string) (string, int, error)

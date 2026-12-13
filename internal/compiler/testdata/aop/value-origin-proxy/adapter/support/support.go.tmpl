@@ -1,0 +1,10 @@
+package support
+
+import (
+	"example.org/value-origin-adapter/global"
+	"github.com/longxi-go/gosr/pkg/aop"
+)
+
+func ReadCloser() aop.Value {
+	return global.ReadCloserValue
+}

@@ -22,7 +22,7 @@ import (
 )
 
 func TestObserveAllowsMissingOrEmptyMetadata(t *testing.T) {
-	aspect := &OrderAspect{
+	aspect := &OrderObserver{
 		counts: &InvocationCounts{},
 	}
 	if exit := aspect.Observe(aop.Observation{}); exit != nil {
@@ -66,7 +66,7 @@ func TestObserveCountsReturnedErrorsButNotAbortedOrPanickedCalls(t *testing.T) {
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
-			aspect := &OrderAspect{
+			aspect := &OrderObserver{
 				counts: &InvocationCounts{},
 			}
 			exit := aspect.Observe(observation)

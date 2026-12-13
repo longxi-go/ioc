@@ -16,8 +16,6 @@
 package aspect
 
 import (
-	"context"
-
 	"github.com/longxi-go/gosr/pkg/aop"
 	"github.com/longxi-go/gosr/pkg/web"
 	"github.com/longxi-go/ioc/examples/coffee/internal/access"
@@ -39,22 +37,27 @@ func NewAuthentication(verifier security.Verifier) *Authentication {
 	}
 }
 
-// Authenticate may short-circuit a protected HTTP entry without writing a response.
+// Invoke may short-circuit a protected HTTP entry without writing a response.
 // The adapter applies its ErrorHandler only after the generated chain unwinds.
 // +at:aop:Around:value="@annotation(policy.Authenticated)",order=-200
-func (a *Authentication) Authenticate(ctx context.Context, point aop.ProceedingJoinPoint) error {
+func (a *Authentication) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+	ctx := invocation.Context()
 	exchange := web.Lookup(ctx)
 	if !exchange.IsSome() {
 		access.Fail(ctx, access.Unauthenticated)
-		return security.ErrUnauthenticated
+		return aop.InvocationResult{
+			Err: security.ErrUnauthenticated,
+		}
 	}
 	principal, err := security.AuthenticateRequest(ctx, exchange.Unwrap().Request(), a.verifier)
 	if err != nil {
 		access.Fail(ctx, access.Unauthenticated)
-		return err
+		return aop.InvocationResult{
+			Err: err,
+		}
 	}
 	access.Actor(ctx, principal.ActorID())
 	// Derivation preserves the framework invocation identity and request owner;
 	// generated native entry bridges forward this effective Context to Service.
-	return point.Proceed(security.WithPrincipal(ctx, principal))
+	return invocation.ProceedWith(security.WithPrincipal(ctx, principal), invocation.Arguments())
 }

@@ -22,7 +22,6 @@ import (
 
 const (
 	aopBackgroundExpression    = "context.Background()"
-	aopEffectiveArgument       = "effective"
 	aopRuntimePackage          = runtimeModule + "/pkg/aop"
 	aopRuntimeAlias            = "iocaop"
 	aopContractsAlias          = "gosraop"
@@ -31,10 +30,11 @@ const (
 	aopResultFormat            = "result%d"
 	aopFieldFormat             = "method%d"
 	aopParameterMetadataFormat = "{Index: %d, Name: %q, Type: %s, Variadic: %t}"
-	aopArgumentMetadataFormat  = "{Parameter: parameters[%d], Value: arg%d}"
+	aopArgumentMetadataFormat  = "gosraop.NewArgument(parameters[%d], gosraop.ValueOf(arg%d))"
+	aopTargetArgumentFormat    = "targetArg%d"
 )
 
-func (e *emitter) aopFunction(method *types.Func, index int) aopFunctionView {
+func (e *emitter) aopFunction(method *types.Func, index int, origins []types.Type) aopFunctionView {
 	signature := method.Type().(*types.Signature)
 	view := aopFunctionView{
 		Name:         method.Name(),
@@ -42,6 +42,7 @@ func (e *emitter) aopFunction(method *types.Func, index int) aopFunctionView {
 		InputContext: aopBackgroundExpression,
 	}
 	e.aopParameters(signature, &view)
+	e.aopArgumentSources(signature, origins, &view)
 	e.aopResults(signature, &view)
 	view.Parameters = strings.Join(view.ParameterList, goArgumentSeparator)
 	view.Arguments = strings.Join(view.ArgumentList, goArgumentSeparator)
@@ -52,8 +53,46 @@ func (e *emitter) aopFunction(method *types.Func, index int) aopFunctionView {
 	return view
 }
 
+func (e *emitter) aopArgumentSources(signature *types.Signature, origins []types.Type, view *aopFunctionView) {
+	businessIndex := 0
+	for index := 0; index < signature.Params().Len(); index++ {
+		parameter := signature.Params().At(index)
+		if index == 0 && isContext(parameter.Type()) {
+			continue
+		}
+		argument := &view.BusinessArguments[businessIndex]
+		businessIndex++
+		appendSource := func(source types.Type) {
+			if !types.AssignableTo(source, parameter.Type()) {
+				return
+			}
+			description, err := describeType(source)
+			if err != nil || !accessibleFrom(e.local, description) {
+				return
+			}
+			typeName := e.typ(source)
+			for _, existing := range argument.Sources {
+				if existing.Type == typeName {
+					return
+				}
+			}
+			argument.Sources = append(argument.Sources, aopSourceView{
+				Type:     typeName,
+				Variable: fmt.Sprintf("sourceArg%d_%d", argument.Index, len(argument.Sources)),
+			})
+		}
+		// The original declaration type is always an origin for caller input.
+		// Other typed ValueOf origins support statically assignable interceptor
+		// replacements while excluding dynamic-type guesses such as Reader→Closer.
+		appendSource(parameter.Type())
+		for _, origin := range origins {
+			appendSource(origin)
+		}
+	}
+}
+
 func (e *emitter) aopParameters(signature *types.Signature, view *aopFunctionView) {
-	var effective, entry []string
+	var target []string
 	for i := 0; i < signature.Params().Len(); i++ {
 		parameter := signature.Params().At(i)
 		name := fmt.Sprintf(aopParameterFormat, i)
@@ -75,18 +114,36 @@ func (e *emitter) aopParameters(signature *types.Signature, view *aopFunctionVie
 			// and must retain the values explicitly supplied by the caller/Advice.
 			view.HasContext = true
 			view.InputContext = name
-			effective = append(effective, aopEffectiveArgument)
-			entry = append(entry, aopExecutionArgument)
+			target = append(target, aopExecutionArgument)
 		} else {
-			effective = append(effective, argument)
-			entry = append(entry, argument)
+			targetName := fmt.Sprintf(aopTargetArgumentFormat, len(view.BusinessArguments))
+			target = append(target, targetArgumentName(targetName, variadic))
 		}
+		if i == 0 && isContext(parameter.Type()) {
+			continue
+		}
+		argumentIndex := len(view.ArgumentsMetadata)
+		targetName := fmt.Sprintf(aopTargetArgumentFormat, argumentIndex)
 		view.ParameterMetadata = append(view.ParameterMetadata, fmt.Sprintf(aopParameterMetadataFormat,
-			i, parameter.Name(), aopDescriptor(parameter.Type()), variadic))
-		view.ArgumentsMetadata = append(view.ArgumentsMetadata, fmt.Sprintf(aopArgumentMetadataFormat, i, i))
+			argumentIndex, parameter.Name(), aopDescriptor(parameter.Type()), variadic))
+		view.ArgumentsMetadata = append(view.ArgumentsMetadata, fmt.Sprintf(aopArgumentMetadataFormat, argumentIndex, i))
+		view.BusinessArguments = append(view.BusinessArguments, aopArgumentView{
+			Index:       argumentIndex,
+			SourceIndex: i,
+			Name:        name,
+			TargetName:  targetName,
+			Type:        e.typ(parameter.Type()),
+			Call:        targetArgumentName(targetName, variadic),
+		})
 	}
-	view.EffectiveArguments = strings.Join(effective, goArgumentSeparator)
-	view.EntryArguments = strings.Join(entry, goArgumentSeparator)
+	view.TargetArguments = strings.Join(target, goArgumentSeparator)
+}
+
+func targetArgumentName(name string, variadic bool) string {
+	if variadic {
+		return name + goVariadic
+	}
+	return name
 }
 
 func (e *emitter) aopResults(signature *types.Signature, view *aopFunctionView) {
@@ -101,6 +158,12 @@ func (e *emitter) aopResults(signature *types.Signature, view *aopFunctionView) 
 			Name: name,
 			Type: typeName,
 		})
+		if i != signature.Results().Len()-1 || !standardError(result.Type()) {
+			view.ResultValues = append(view.ResultValues, aopResultView{
+				Name: name,
+				Type: typeName,
+			})
+		}
 		view.ResultMetadata = append(view.ResultMetadata, aopDescriptor(result.Type()))
 		if i == signature.Results().Len()-1 && standardError(result.Type()) {
 			// Only the final standard error is the framework failure channel.

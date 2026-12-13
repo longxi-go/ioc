@@ -1,0 +1,20 @@
+package support
+
+import (
+	"io"
+
+	"example.org/value-adapter/global"
+	"example.org/value-adapter/value"
+)
+
+func Capture(source io.ReadCloser) value.Value {
+	return value.ValueOf(source)
+}
+
+func CaptureReader(source io.Reader) value.Value {
+	return value.ValueOf(source)
+}
+
+func GlobalValue() value.Value {
+	return global.ReadCloserValue
+}

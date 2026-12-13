@@ -5,15 +5,15 @@ sequenceDiagram
     participant Caller
     participant Proxy as Generated proxy
     participant Host as Container owner
-    participant Advice
+    participant Interceptor as MethodInterceptor
     participant Target
     Caller->>Proxy: Orders.Get(ctx, id)
     Proxy->>Host: Admit actual target owner
-    Proxy->>Advice: Around(ctx, point, id)
-    Advice->>Proxy: point.Next()(ctx, replacementID)
+    Proxy->>Interceptor: Invoke(MethodInvocation)
+    Interceptor->>Proxy: ProceedWith(ctx, replacement arguments)
     Proxy->>Target: Get(effectiveContext, replacementID)
-    Target-->>Advice: complete return tuple
-    Advice-->>Proxy: mapped or original tuple
+    Target-->>Interceptor: InvocationResult
+    Interceptor-->>Proxy: mapped or original InvocationResult
     Proxy->>Host: Release after node cleanup
     Proxy-->>Caller: complete return tuple
 ```
@@ -53,25 +53,26 @@ type Audit struct{}
 // +at:aop:Pointcut="execution(Orders.Get)"
 func (*Audit) reads() {}
 
-type GetFunc = func(context.Context, string) (Order, error)
-
 // +at:aop:Around:value="reads()",order=100
-func (*Audit) AroundGet(ctx context.Context, point aop.TypedJoinPoint[GetFunc], id string) (Order, error) {
-    return point.Next()(ctx, id)
+func (*Audit) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+	return invocation.Proceed()
 }
 ```
 
-The named Next function has exactly the method's parameters, result types and
-variadicness. Around inserts its JoinPoint after a leading standard Context, or
-first when no leading Context exists. `Name() string`, for example, uses
-`AroundName(point aop.TypedJoinPoint[NameFunc]) string`. An incompatible selected
-method is a generation error; selection never silently filters by Advice shape.
+Every Around binding uses the same `MethodInterceptor.Invoke` signature,
+independent of the intercepted method's Go signature. Generated bridges pack
+declared arguments and non-error results into `aop.Value` slots and emit ordinary
+typed Go assignments at the target boundary. An interceptor that changes an
+argument reads it with `aop.ValueAs[T]`, replaces the slot with
+`argument.WithValue(aop.ValueOf(value))`, and calls `ProceedWith` with the
+effective Context and argument snapshot. The caller's original value arguments
+are not modified.
 
-Common Around methods use `(context.Context, aop.ProceedingJoinPoint) error` and
-`point.Proceed(ctx)`. Ordinary business methods require leading Context and
-trailing error for this form. Rejecting without proceeding returns the error and
-zero business slots. Returning nil without proceeding cannot fabricate a
-multi-result success and produces `aop:invalid_result`.
+`InvocationResult.Values` contains the full non-error result tuple. `Err` is the
+method's required final `error` result. Returning a non-nil `Err` with no Values
+short-circuits the remaining chain and supplies zero values for the other
+results. A successful short circuit must provide every declared non-error result.
+An incompatible result shape is rejected as `aop:invalid_result`.
 
 ## Observation
 
@@ -127,10 +128,11 @@ Interface and implementation annotations form the effective metadata. Equivalent
 occurrences fold with retained source positions; conflicting values fail
 generation. Repeatability does not imply union across declarations.
 
-`point.Signature().Lookup[audit.Audited]()` retrieves a concrete annotation value.
-`point.Args()` returns shallow snapshots with static type descriptors. Change
-arguments by passing replacements to typed Next; there is no global mutable
-argument list. Pointer, map and slice mutations retain Go's normal visibility.
+`invocation.Signature().Lookup[audit.Audited]()` retrieves a concrete annotation
+value. `invocation.Arguments()` returns shallow snapshots with static type
+descriptors. Replace an argument by updating its `Argument` value and pass the
+snapshot to `ProceedWith`; there is no global mutable argument list. Pointer,
+map and slice mutations retain Go's normal visibility.
 
 ## Proxy publication and lifecycle {#proxy-publication-and-lifecycle}
 
@@ -175,10 +177,13 @@ prevent publication. They do not intercept individual calls.
 
 ## Failure and replay {#failure-and-replay}
 
-Ordinary Next is single-use and expires when the Advice exits. Concurrent,
-repeated, foreign-Context or late use panics with `aop:protocol_misuse`. Derived
-Context values are allowed, but required cancellation, deadline and owner
-constraints remain active, including when `context.WithoutCancel` is supplied.
+Ordinary Proceed is single-use and expires when the interceptor exits. Concurrent,
+repeated, foreign-Context or late use returns a typed `aop:protocol_misuse` error
+through `InvocationResult.Err`; framework protocol violations do not use panic.
+Panics from target methods and Advice retain their normal Go propagation
+semantics. Derived Context values are allowed, but required cancellation,
+deadline and owner constraints remain active, including when
+`context.WithoutCancel` is supplied.
 
 Business partial results and errors remain intact unless an Advice maps them.
 Panic identity is preserved while framework resources are released. Observation
@@ -188,8 +193,9 @@ callbacks are isolated; remaining cleanup still runs. The default diagnostic sin
 uses slog; `context.WithAOPReporter` on managed context options replaces it without
 entering Advice or business events.
 
-Replay requires `ReplayJoinPoint[F]` and a leading Context/trailing error method.
-Use `point.Replay()(ctx, args...)` for fresh downstream nodes. `pkg/aop.Retry`
+Replay requires the optional `aop.ReplayMethodInvocation` capability and a leading
+Context/trailing error method. Call `Replay(ctx, arguments)` for fresh downstream
+nodes. `pkg/aop.RetryInvocation`
 requires a positive total attempt limit and an explicit error predicate. It retries
 eligible non-nil errors only; it neither recovers panic nor retries Aborted.
 Nested retry budgets are independent. Backoff is cancellable and rechecks owner
@@ -199,14 +205,21 @@ failure prevents further replay along active ancestors, even after error mapping
 
 ## HTTP entry {#http-entry}
 
-The Gin adapter binds a native Exchange for each entry. Advice on a Controller
-or a downstream Service can use `web.Lookup(ctx)`; values added by Controller
-Advice reach the native request Context and downstream business calls.
+The Gin adapter maps the effective `*http.Request` and Gin response writer to
+Gosr's `web.Request` and `web.Response` interfaces. Advice on a Controller or a
+downstream Service can use `web.Lookup(ctx)`; the binding follows the request
+Context and expires when the synchronous entry returns. Gosr does not expose Gin
+or `net/http` types to Advice.
 
 Native Gin methods keep `func(*gin.Context)`. The generated route bridge uses a
 separate Context/error entry, allowing common Around to reject before calling the
 Controller. Use a method annotation Pointcut for these native entries. The
-adapter aborts further handlers only after the chain unwinds and applies the
-configured `router.BoundaryOptions.Policy`. Its default is HTTP 500. A committed
-response is reported without another write. An ignored Service error is not
-automatically a handler rejection; Controller error handling remains explicit.
+adapter aborts later Gin handlers after a direct response is committed and the
+AOP chain unwinds. An Advice may stage a status and write or commit a direct
+response, then omit `Proceed`/`Next` when its declared result permits short
+circuiting. Staging a status alone does not commit the response. A propagated
+error before commitment is mapped through `router.BoundaryOptions.Policy`; the
+default is HTTP 500. A policy failure before commitment is reported and receives
+a generic 500 fallback. Errors after commitment are reported without rewriting
+the response. An ignored Service error is not automatically an entry rejection;
+Controller error handling remains explicit.

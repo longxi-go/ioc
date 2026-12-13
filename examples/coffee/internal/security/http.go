@@ -16,43 +16,43 @@ package security
 
 import (
 	"context"
-	"net/http"
+	"encoding/base64"
 	"strings"
+
+	"github.com/longxi-go/gosr/pkg/web"
 )
 
 const (
 	authorizationHeader    = "Authorization"
+	basicScheme            = "Basic"
 	combinedFieldSeparator = ","
+	credentialSeparator    = ":"
 )
 
 // AuthenticateRequest accepts exactly one Basic Authorization field. request is
 // borrowed synchronously and never retained; verifier owns credential checking.
 // Duplicate fields and comma-joined credentials are rejected rather than letting
 // intermediary-specific header selection choose a different authenticated user.
-func AuthenticateRequest(ctx context.Context, request *http.Request, verifier Verifier) (Principal, error) {
+func AuthenticateRequest(ctx context.Context, request web.Request, verifier Verifier) (Principal, error) {
 	if request == nil || verifier == nil {
 		return Principal{}, ErrUnauthenticated
 	}
-	var headers []string
-	for name, values := range request.Header {
-		// Incoming net/http fields are canonicalized; EqualFold also keeps explicit
-		// noncanonical fields in constructed requests from bypassing ambiguity checks.
-		if strings.EqualFold(name, authorizationHeader) {
-			headers = append(headers, values...)
-		}
-	}
+	headers := request.Header().Values(authorizationHeader)
 	if len(headers) != 1 || strings.Contains(headers[0], combinedFieldSeparator) {
 		return Principal{}, ErrUnauthenticated
 	}
-	// BasicAuth handles case-insensitive schemes and base64 validation. Read from
-	// a minimal header view so no alternate key spelling changes field selection.
-	credentials := &http.Request{
-		Header: http.Header{
-			authorizationHeader: headers,
-		},
+	// Decode the Basic credential form without adapting the portable request
+	// contract back to net/http solely for its convenience method.
+	scheme, encoded, found := strings.Cut(headers[0], " ")
+	if !found || !strings.EqualFold(scheme, basicScheme) {
+		return Principal{}, ErrUnauthenticated
 	}
-	name, password, ok := credentials.BasicAuth()
-	if !ok {
+	decoded, err := base64.StdEncoding.DecodeString(encoded)
+	if err != nil {
+		return Principal{}, ErrUnauthenticated
+	}
+	name, password, found := strings.Cut(string(decoded), credentialSeparator)
+	if !found {
 		return Principal{}, ErrUnauthenticated
 	}
 	return verifier.Authenticate(ctx, name, password)

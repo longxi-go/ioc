@@ -1,7 +1,7 @@
 # ioc Gin 适配器
 
 为静态生成的 ioc Controller 提供 Gin 原生路由。本模块独立版本化，要求
-Go 1.27、Gin 1.12 和 ioc v0.5.1。根 ioc 模块不依赖 Gin。
+Go 1.27、Gin 1.12 和 ioc v0.7.0。根 ioc 模块不依赖 Gin。
 [English](README.md)。
 
 ```mermaid
@@ -19,8 +19,8 @@ flowchart LR
 安装生成器并添加运行时依赖：
 
 ```sh
-go install github.com/longxi-go/ioc/adaptors/gin/cmd/ginctl@v0.5.1
-go get github.com/longxi-go/ioc/adaptors/gin/pkg/router@v0.5.1
+go install github.com/longxi-go/ioc/adaptors/gin/cmd/ginctl@v0.7.0
+go get github.com/longxi-go/ioc/adaptors/gin/pkg/router@v0.7.0
 ginctl generate --entry ./cmd/app --roots ./internal/...
 ginctl check --entry ./cmd/app --roots ./internal/...
 ```
@@ -72,11 +72,16 @@ OnError: report})` 安装需要的作用域中间件，再在提供服务前调�
 避免替换处理器原有的 panic。超时限制等待作用域关闭的时间；等待超时后，
 容器仍继续其受跟踪的清理任务。
 
-注册路由还会为同步托管入口绑定可移植的 `web.Exchange`。
-`router.RegisterWithOptions` 在装配时固定错误策略和报告器。入口传播错误后，
-后续 Gin 处理器会被中止：响应尚未提交时，默认策略写入不含内部错误细节的 500；
-发生写入或 flush 后仅报告错误，保留已提交响应。仅通过 `c.Status` 设置的状态
-在提交前仍可被替换。策略返回的错误与原始原因一起报告；策略 panic 继续交给 Gin recovery。
+注册路由会为同步托管入口绑定可移植的 `web.Exchange`。适配器将有效的
+`*http.Request` 和 Gin 响应 writer 映射为 Gosr 的 Request、Response 契约。
+Request Header 只读；Response 状态码和 Header 在提交前均可修改。AOP Advice
+可以直接写入响应并省略续体；调用链展开后，边界会中止后续 Gin handler。
+`router.RegisterWithOptions` 在装配时固定错误策略和报告器。响应尚未提交时，
+传播的入口错误交由配置策略处理；默认策略写入不含内部细节的 500。若策略在提交前
+失败，适配器同时报告两个原因并写入通用 500 回退响应。写入或 flush 后发生的错误
+只报告，不替换已提交响应。仅通过 `c.Status` 设置的状态仍是暂存状态。策略 panic
+继续交给 Gin recovery。没有错误返回值的原生 handler 必须通过
+`router.HandleFailure` 显式传播托管入口失败；已丢弃的服务错误无法事后恢复。
 没有错误返回值的原生处理器必须通过 `router.HandleFailure` 显式传播托管入口失败；
 已丢弃的服务错误无法事后恢复。
 
@@ -91,4 +96,4 @@ OnError: report})` 安装需要的作用域中间件，再在提供服务前调�
 HTTP 响应。
 
 参见 [HTTP 使用指南](https://longxi-go.github.io/ioc/zh/http/) 和
-[v0.5.1 发布说明](docs/releases/v0.5.1.md)。
+[v0.7.0 发布说明](docs/releases/v0.7.0.md)。

@@ -33,7 +33,10 @@ func TestNestedCleanupFailureCannotBeHiddenByNewReplayHandle(t *testing.T) {
 			Context: ctx,
 			Host:    &admissionHost{},
 		}, func(ctx context.Context, inner *aop.Call) error {
-			node := inner.Node(ctx, nil)
+			node, err := inner.Node(ctx, nil)
+			if err != nil {
+				return err
+			}
 			return node.Execute(func(context.Context) error {
 				return nil
 			}, func() error {

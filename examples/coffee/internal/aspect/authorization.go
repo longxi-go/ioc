@@ -27,36 +27,63 @@ import (
 	"github.com/longxi-go/ioc/examples/coffee/internal/security"
 )
 
-// Authorization protects use cases independently of HTTP entry authentication.
+// PermissionAuthorization protects use cases through generated annotation data.
 // +at:ioc:Component
 // +at:aop:Aspect
-type Authorization struct{}
+type PermissionAuthorization struct{}
 
-// Authorize reads generated annotation attributes rather than inspecting values
-// with reflection. Missing metadata fails closed; this method never fabricates
-// a business success tuple after rejecting downstream execution.
+// Invoke reads the generated permission requirement and denies before the target
+// executes. Missing metadata fails closed rather than inventing a permission.
 // +at:aop:Around:value="@annotation(policy.RequiresPermission)",order=-100
-func (*Authorization) Authorize(ctx context.Context, point aop.ProceedingJoinPoint) error {
-	requirement := point.Signature().Lookup[policy.RequiresPermission]()
+func (*PermissionAuthorization) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+	requirement := invocation.Signature().Lookup[policy.RequiresPermission]()
 	if !requirement.IsSome() {
-		return reject(ctx, security.ErrForbidden)
+		return aop.InvocationResult{
+			Err: reject(invocation.Context(), security.ErrForbidden),
+		}
 	}
-	if err := security.Require(ctx, security.Permission(requirement.Unwrap().Value)); err != nil {
-		return reject(ctx, err)
+	if err := security.Require(invocation.Context(), security.Permission(requirement.Unwrap().Value)); err != nil {
+		return aop.InvocationResult{
+			Err: reject(invocation.Context(), err),
+		}
 	}
-	return point.Proceed(ctx)
+
+	return invocation.Proceed()
 }
 
-// Transition receives the exact model.Change value. Cancellation and permission
-// failures return before any repository write or committed-order event occurs.
+// TransitionAuthorization applies a business-state permission to one operation.
+// +at:ioc:Component
+// +at:aop:Aspect
+type TransitionAuthorization struct{}
+
+// Invoke checks the typed Change argument before the repository can mutate state.
+// Cancellation or denial leaves both storage and committed-order events untouched.
 // +at:aop:Around:value="execution(orders.Orders.Transition)",order=-100
-func (*Authorization) Transition(ctx context.Context, point aop.TypedJoinPoint[model.TransitionFunc], change model.Change) (model.Order, error) {
-	permission := transitionPermission(change.To)
-	if err := security.Require(ctx, permission); err != nil {
-		return model.Order{}, reject(ctx, err)
+func (*TransitionAuthorization) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+	arguments := invocation.Arguments()
+	if len(arguments) != transitionArgumentCount {
+		return aop.InvocationResult{
+			Err: &aop.Error{
+				Code: aop.InvalidArgument,
+			},
+		}
 	}
-	return point.Next()(ctx, change)
+	change, err := aop.ValueAs[model.Change](arguments[0].Value())
+	if err != nil {
+		return aop.InvocationResult{
+			Err: err,
+		}
+	}
+	if err := security.Require(invocation.Context(), transitionPermission(change.To)); err != nil {
+		return aop.InvocationResult{
+			Err: reject(invocation.Context(), err),
+		}
+	}
+
+	return invocation.ProceedWith(invocation.Context(), arguments)
 }
+
+const transitionArgumentCount = 1
 
 func transitionPermission(target model.Status) security.Permission {
 	switch target {

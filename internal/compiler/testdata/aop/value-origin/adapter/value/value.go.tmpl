@@ -1,0 +1,28 @@
+package value
+
+type Value struct {
+	data any
+}
+
+type typedValue[T any] struct {
+	value T
+}
+
+func ValueOf[T any](value T) Value {
+	return Value{
+		data: typedValue[T]{
+			value: value,
+		},
+	}
+}
+
+func AsExact[T any](value Value) (T, bool) {
+	boxed, ok := value.data.(typedValue[T])
+	if !ok {
+		var zero T
+
+		return zero, false
+	}
+
+	return boxed.value, true
+}

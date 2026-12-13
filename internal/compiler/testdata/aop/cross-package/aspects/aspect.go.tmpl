@@ -1,20 +1,24 @@
 package aspects
 
 import (
-	"context"
-
 	"example.org/app/contracts"
 	"github.com/longxi-go/gosr/pkg/aop"
 )
-
-type findNext func(context.Context, contracts.Input) (contracts.Order, error)
 
 // +at:ioc:Component
 // +at:aop:Aspect
 type audit struct{}
 
 // +at:aop:Around="execution(contracts.Reader.Find)"
-func (*audit) aroundFind(ctx context.Context, point aop.TypedJoinPoint[findNext], input contracts.Input) (contracts.Order, error) {
+func (*audit) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+	input, err := aop.ValueAs[contracts.Input](invocation.Arguments()[0].Value())
+	if err != nil {
+		return aop.InvocationResult{
+			Err: err,
+		}
+	}
 	input.ID = "audit:" + input.ID
-	return point.Next()(ctx, input)
+	return invocation.ProceedWith(invocation.Context(), []aop.Argument{
+		invocation.Arguments()[0].WithValue(aop.ValueOf(input)),
+	})
 }

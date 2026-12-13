@@ -40,6 +40,9 @@ func fixture(t *testing.T, source string) string {
 	if err := testmodule.Write(dir, "example.org/app", root); err != nil {
 		t.Fatal(err)
 	}
+	if err := testmodule.UseWorkspace(dir); err != nil {
+		t.Fatal(err)
+	}
 	write(t, filepath.Join(dir, "main.go"), source)
 	return dir
 }

@@ -63,7 +63,11 @@ func TestAspectResourcesFollowActualScopeOwnership(t *testing.T) {
 						t.Fatal("request advice was not reused")
 					}
 					first = resource.Value
-					return call.Node(ctx, nil).Execute(func(context.Context) error {
+					node, err := call.Node(ctx, nil)
+					if err != nil {
+						return err
+					}
+					return node.Execute(func(context.Context) error {
 						return nil
 					}, resource.Cleanup)
 				})

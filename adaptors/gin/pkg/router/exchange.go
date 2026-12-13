@@ -28,6 +28,9 @@ const (
 	missingEntryMessage  = "HTTP boundary requires an entry function"
 	httpFailureMessage   = "HTTP entry failed"
 	httpFailureAttribute = "error"
+	errorContentType     = "text/plain; charset=utf-8"
+	errorHeaderName      = "X-Content-Type-Options"
+	errorHeaderValue     = "nosniff"
 )
 
 // HandleFailure is the generated native entry's explicit failure exit. Register
@@ -87,9 +90,12 @@ func Boundary(options BoundaryOptions, entry EntryFunc) (gin.HandlerFunc, error)
 		}
 		// 2. Bind the effective native request/writer for this synchronous entry.
 		// Release invalidates retained context capabilities even during panic.
-		ctx, release, err := web.Bind(c.Request.Context(), nativeExchange{
-			context: c,
-		})
+		exchange, err := newExchange(c)
+		if err != nil {
+			finishEntry(c, options, err)
+			return
+		}
+		ctx, release, err := web.Bind(c.Request.Context(), exchange)
 		if err != nil {
 			finishEntry(c, options, err)
 			return
@@ -104,6 +110,11 @@ func Boundary(options BoundaryOptions, entry EntryFunc) (gin.HandlerFunc, error)
 
 func finishEntry(c *gin.Context, options BoundaryOptions, err error) {
 	if err == nil {
+		if exchange, exchangeErr := exchangeFor(c); exchangeErr == nil && exchange.Response().Committed() {
+			// A direct response is the HTTP equivalent of an Around short-circuit.
+			// Stop later Gin handlers after the committed response has been written.
+			c.Abort()
+		}
 		return
 	}
 	// 1. Stop later native handlers even if this response is already committed.
@@ -115,19 +126,43 @@ func finishEntry(c *gin.Context, options BoundaryOptions, err error) {
 	}
 	// 2. Give policy the current native request/writer without reopening an
 	// expired managed exchange. A policy failure is secondary to the entry error.
-	exchange, bindErr := web.NewExchange(c.Request, c.Writer)
+	exchange, bindErr := exchangeFor(c)
 	if bindErr != nil {
 		reportHTTP(options.Report, errors.Join(err, bindErr))
 		return
 	}
 	if policyErr := options.Policy.HandleError(c.Request.Context(), exchange, err); policyErr != nil {
-		reportHTTP(options.Report, errors.Join(err, policyErr))
+		failure := errors.Join(err, policyErr)
+		reportHTTP(options.Report, failure)
+		if exchange.Response().Committed() {
+			return
+		}
+		// A failed policy that produced no response must not fall through to
+		// net/http's implicit 200. Use the generic policy as a final safe response.
+		if fallbackErr := defaultErrorPolicy(c.Request.Context(), exchange, err); fallbackErr != nil {
+			reportHTTP(options.Report, errors.Join(failure, fallbackErr))
+		}
+		return
 	}
+	if commitErr := exchange.Response().Commit(); commitErr != nil {
+		reportHTTP(options.Report, errors.Join(err, commitErr))
+	}
+	c.Abort()
 }
 
 func defaultErrorPolicy(_ context.Context, exchange web.Exchange, _ error) error {
-	http.Error(exchange.Response(), http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
-	return nil
+	response := exchange.Response()
+	if err := response.Header().Set("Content-Type", errorContentType); err != nil {
+		return err
+	}
+	if err := response.Header().Set(errorHeaderName, errorHeaderValue); err != nil {
+		return err
+	}
+	if err := response.SetStatusCode(http.StatusInternalServerError); err != nil {
+		return err
+	}
+	_, err := response.Write([]byte(http.StatusText(http.StatusInternalServerError) + "\n"))
+	return err
 }
 
 func defaultHTTPReport(err error) {
@@ -141,16 +176,9 @@ func reportHTTP(report ReportFunc, err error) {
 	report(err)
 }
 
-// Gin may replace Request as middleware derives Context; this view follows the
-// effective native request without copying the writer or its commitment state.
-type nativeExchange struct {
-	context *gin.Context
-}
-
-func (e nativeExchange) Request() *http.Request {
-	return e.context.Request
-}
-
-func (e nativeExchange) Response() http.ResponseWriter {
-	return e.context.Writer
+func exchangeFor(c *gin.Context) (web.Exchange, error) {
+	if exchange := web.Lookup(c.Request.Context()); exchange.IsSome() {
+		return exchange.Unwrap(), nil
+	}
+	return newExchange(c)
 }

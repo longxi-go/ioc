@@ -1,0 +1,30 @@
+package bridge
+
+import (
+	"io"
+
+	"example.org/value-adapter/support"
+	"example.org/value-adapter/value"
+)
+
+func Capture(source io.ReadCloser) value.Value {
+	return support.Capture(source)
+}
+
+func CaptureGeneric[T any](source T) value.Value {
+	return value.ValueOf(source)
+}
+
+func CaptureReader(source io.Reader) value.Value {
+	return support.CaptureReader(source)
+}
+
+func CaptureGlobal() value.Value {
+	return support.GlobalValue()
+}
+
+var CaptureVariable = func() value.Value {
+	var source io.ReadCloser
+
+	return value.ValueOf(source)
+}

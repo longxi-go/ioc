@@ -16,11 +16,13 @@ package security
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"net/http"
-	"net/http/httptest"
 	"testing"
 
+	"github.com/longxi-go/gosr/pkg/web"
+	"github.com/longxi-go/gosr/pkg/web/webtest"
 	"github.com/longxi-go/ioc/examples/coffee/internal/configuration"
 )
 
@@ -34,9 +36,11 @@ func TestAuthenticateRequestRejectsAmbiguousAndMalformedCredentials(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
-	valid := httptest.NewRequest(http.MethodGet, "/", nil)
-	valid.SetBasicAuth(user.Name, testPassword)
-	header := valid.Header.Get("Authorization")
+	valid := newRequest(t)
+	header := basicAuthorization(user.Name, testPassword)
+	if err := valid.SetHeader("Authorization", header); err != nil {
+		t.Fatal(err)
+	}
 	cases := []struct {
 		name   string
 		values []string
@@ -72,8 +76,18 @@ func TestAuthenticateRequestRejectsAmbiguousAndMalformedCredentials(t *testing.T
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			request := httptest.NewRequest(http.MethodGet, "/", nil)
-			request.Header["Authorization"] = tc.values
+			request := newRequest(t)
+			for index, value := range tc.values {
+				var err error
+				if index == 0 {
+					err = request.SetHeader("Authorization", value)
+				} else {
+					err = request.AddHeader("Authorization", value)
+				}
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
 			if _, err := AuthenticateRequest(context.Background(), request, verifier); !errors.Is(err, ErrUnauthenticated) {
 				t.Fatal(err)
 			}
@@ -89,24 +103,36 @@ func TestAuthenticateRequestRejectsAmbiguousAndMalformedCredentials(t *testing.T
 	if err != nil || p.ActorID() != user.Name {
 		t.Fatalf("%v %v", p, err)
 	}
-	valid.Header.Set("Authorization", "basic "+header[len("Basic "):])
+	if err := valid.SetHeader("Authorization", "basic "+header[len("Basic "):]); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := AuthenticateRequest(context.Background(), valid, verifier); err != nil {
 		t.Fatal(err)
 	}
-	valid.Header = http.Header{
-		"authorization": []string{header},
+	if err := valid.Header().Delete("Authorization"); !errors.Is(err, web.ErrReadOnlyHeader) {
+		t.Fatal("request header unexpectedly allowed deletion", err)
 	}
-	if _, err := AuthenticateRequest(context.Background(), valid, verifier); err != nil {
-		t.Fatal("single noncanonical field was rejected", err)
+	valid = newRequest(t)
+	if err := valid.SetHeader("Authorization", header); err != nil {
+		t.Fatal(err)
 	}
-	valid.Header["Authorization"] = []string{header}
-	if _, err := AuthenticateRequest(context.Background(), valid, verifier); !errors.Is(err, ErrUnauthenticated) {
-		t.Fatal("differently cased duplicate fields were accepted", err)
-	}
-	valid.Header.Del("Authorization")
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	if _, err := AuthenticateRequest(ctx, valid, verifier); !errors.Is(err, context.Canceled) {
 		t.Fatal("authentication lost cancellation", err)
 	}
+}
+
+func newRequest(t *testing.T) webtest.MockRequest {
+	t.Helper()
+	request, err := webtest.NewRequest(http.MethodGet, "/", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return request
+}
+
+func basicAuthorization(username, password string) string {
+	credentials := base64.StdEncoding.EncodeToString([]byte(username + ":" + password))
+	return "Basic " + credentials
 }

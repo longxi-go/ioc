@@ -38,14 +38,14 @@ func (e *emitter) aopProxyMethods(model *packageModel, methods []*proxyMethod, p
 	var declarations []string
 	for i, method := range methods {
 		function := aopMethodView{
-			aopFunctionView: e.aopFunction(method.Method, i),
+			aopFunctionView: e.aopFunction(method.Method, i, model.AOPValueOrigins),
 			Native:          method.Native,
 			NativeEntry:     nativeEntryPrefix + method.Method.Name(),
-			NeedsTuple:      method.Method.Type().(*types.Signature).Results().Len() > commonAdviceResultCount,
 		}
 		if method.Native {
-			function.nativeEntry()
+			function.nativeEntry(e)
 		}
+		function.HasChain = method.Native || len(method.Advices) > 0
 		if prefix != "" && len(method.Annotations) > 0 {
 			// 2. Materialize effective annotations only in the owning package.
 			// The shared compiler supplies typed readers and import reservations;
@@ -66,17 +66,10 @@ func (e *emitter) aopProxyMethods(model *packageModel, methods []*proxyMethod, p
 		for _, iface := range method.Interfaces {
 			function.InterfaceMetadata = append(function.InterfaceMetadata, aopDescriptor(iface))
 		}
-		// 3. Describe every selected binding and the continuation forms required
-		// by this method. These flags select generated code paths, not runtime
-		// Pointcut evaluation; incompatible signatures have already been rejected.
+		// 3. Describe every selected binding for the generated common chain.
+		// Pointcut matching and interceptor signature checks are already complete.
 		for _, advice := range method.Advices {
 			binding := e.aopBinding(function, advice)
-			switch binding.Kind {
-			case aopTypedBinding:
-				function.HasTyped = true
-			case aopReplayBinding:
-				function.HasReplay = true
-			}
 			function.Bindings = append(function.Bindings, binding)
 		}
 		functions = append(functions, function)
@@ -86,12 +79,13 @@ func (e *emitter) aopProxyMethods(model *packageModel, methods []*proxyMethod, p
 
 // Native handlers keep their declared signature. Only the generated boundary
 // receives the additional Context and error channel used by common Around.
-func (v *aopMethodView) nativeEntry() {
+func (v *aopMethodView) nativeEntry(e *emitter) {
 	v.InputContext = aopNativeContext
 	v.Results = aopNativeFailure + goTypeSpace + errorTypeName
-	v.ResultNames = aopNativeFailure
+	v.ResultNames = ""
 	v.ErrorResult = aopNativeFailure
 	v.HasError = true
+	v.ResultMetadata = []string{aopDescriptor(types.Universe.Lookup(errorTypeName).Type())}
 	v.ResultSlots = []aopResultView{
 		{
 			Name: aopNativeFailure,

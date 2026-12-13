@@ -240,27 +240,29 @@ type Orders interface {
 的代理可能导入 `aspect`，切面若再为契约导入 `service` 就会形成 import cycle。
 两者因此都依赖独立的模型契约。
 
-| Advice | 切点 | Order | 继续执行 |
+| 拦截器 | 切点 | Order | 调用行为 |
 | --- | --- | --- | --- |
-| `RequestLog.Log` | `@annotation(policy.RequestLogged)` | -300 | common `Proceed(ctx)` |
-| `Authentication.Authenticate` | `@annotation(policy.Authenticated)` | -200 | common `Proceed(derivedContext)` |
-| `Authorization.Authorize` | `@annotation(policy.RequiresPermission)` | -100 | common `Proceed(ctx)` |
-| `Authorization.Transition` | `execution(orders.Orders.Transition)` | -100 | typed `Next()(ctx, change)` |
+| `RequestLog.Invoke` | `@annotation(policy.RequestLogged)` | -300 | 使用 `Proceed()` 继续 |
+| `Authentication.Invoke` | `@annotation(policy.Authenticated)` | -200 | 使用 `ProceedWith` 添加已验证的 Principal |
+| `PermissionAuthorization.Invoke` | `@annotation(policy.RequiresPermission)` | -100 | 拒绝或使用 `Proceed()` 继续 |
+| `TransitionAuthorization.Invoke` | `execution(orders.Orders.Transition)` | -100 | 从 `Arguments()` 读取 `model.Change`，再使用 `ProceedWith` |
 
 `authorization.go` 的 `orders` 注解别名指向 `internal/model`。Order 较小的 Advice
-先进入，因此 HTTP 操作归属包围鉴权，用例授权包围目标。`Authorize` 通过
-`point.Signature().Lookup[policy.RequiresPermission]()` 读取类型化属性，不使用反射。
+先进入，因此 HTTP 操作归属包围鉴权，用例授权包围目标。`PermissionAuthorization.Invoke`
+通过 `invocation.Signature().Lookup[policy.RequiresPermission]()` 读取类型化属性，不使用反射。
 
-`Transition` 使用类型化 AOP 绑定，因为 `model.Change.To` 决定 prepare、ready、
-collect 或 cancel 权限；它不会解释无结构参数包。`RequestLogged` 记录生成的
-逻辑方法名。`Authenticated` 获取当前 Gosr `Exchange`、验证 Basic 凭证并在
+`TransitionAuthorization` 使用 `aop.ValueAs[model.Change]` 读取参数。它根据该类型
+值选择 prepare、ready、collect 或 cancel 权限，再把参数快照传给 `ProceedWith`；
+代码生成器不为每个方法生成独立续体，也不使用无结构参数表。`RequestLogged` 记录
+生成的逻辑方法名。`Authenticated` 获取当前 Gosr `Exchange`、验证 Basic 凭证并在
 继续前附加 Principal。`RequiresPermission` 读取生成的注解元数据；缺少要求或
-Principal 时默认拒绝。授权切面在 Service 目标之前运行，因此拒绝不会写入
+Principal 时默认拒绝。授权拦截器在 Service 目标之前运行，因此拒绝不会写入
 SQLite，也不会发布 `OrderChanged`。
 
 HTTP 专属切面使用原生入口桥接：生成的 Gin 适配器把 Gin Handler 映射到 Gosr
 Exchange/Request 契约，并在 Around 链展开后应用错误策略。HTTP 请求所有权仍在
-Gin/应用边界。鉴权调用 `point.Proceed(security.WithPrincipal(ctx, principal))`，
+Gin/应用边界。鉴权调用
+`invocation.ProceedWith(security.WithPrincipal(ctx, principal), invocation.Arguments())`，
 桥接把生效的 Context 传入 Controller 所使用的原生 Request。
 `ginrouter.RegisterWithOptions` 把 `controller.NewErrorPolicy(renderer)` 注册为
 边界策略；Around 链展开后，若响应尚未提交，它会把传播的错误写成 401/403。

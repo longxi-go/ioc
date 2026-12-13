@@ -27,7 +27,10 @@ func ExampleRun() {
 		Context: context.Background(),
 		Host:    host,
 	}, func(ctx context.Context, call *aop.Call) error {
-		node := call.Node(ctx, nil)
+		node, err := call.Node(ctx, nil)
+		if err != nil {
+			return err
+		}
 		defer node.Close()
 		return node.Step(ctx, func(context.Context) error {
 			return nil

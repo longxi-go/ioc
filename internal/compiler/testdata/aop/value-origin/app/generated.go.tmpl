@@ -1,0 +1,18 @@
+package main
+
+import (
+	"io"
+
+	"example.org/value-adapter/value"
+)
+
+func generatedReadCloserToReader(source value.Value) (io.Reader, bool) {
+	readCloser, ok := value.AsExact[io.ReadCloser](source)
+	if !ok {
+		return nil, false
+	}
+
+	var reader io.Reader = readCloser
+
+	return reader, true
+}

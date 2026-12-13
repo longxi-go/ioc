@@ -93,7 +93,7 @@ func TestCommonAroundWaitsForAdmittedProceedBeforeCopyingTuple(t *testing.T) {
 	command := exec.Command("go", "run", "-race", ".")
 	command.Dir = dir
 	output, err := command.CombinedOutput()
-	if err != nil || strings.TrimSpace(string(output)) != "partial:42 false" {
+	if err != nil || strings.TrimSpace(string(output)) != "partial:42 true" {
 		t.Fatalf("admitted concurrent completion: %v\n%s", err, output)
 	}
 }
@@ -245,7 +245,7 @@ func TestAOPValidatesUnmatchedAdviceAndUnregisteredDeclarations(t *testing.T) {
 		},
 		{
 			"invalid-advice",
-			"advice signature",
+			"interceptor method",
 		},
 	} {
 		t.Run(test.scenario, func(t *testing.T) {
@@ -278,6 +278,86 @@ func TestGeneratedAOPRetainsTypedVariadicTupleAndOwner(t *testing.T) {
 		Check: true,
 	}); err != nil {
 		t.Fatal("freshly generated AOP output is stale", err)
+	}
+}
+
+func TestGeneratedMethodInterceptorHandlesDifferentBusinessSignatures(t *testing.T) {
+	dir := fixture(t, fixtureSource(t, "aop/method-interceptor/main.go.tmpl"))
+	if _, err := Run(context.Background(), Options{
+		Dir: dir,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	generated := string(mustRead(t, filepath.Join(dir, generatedFileName)))
+	if strings.Contains(generated, "ProceedingJoinPoint") || !strings.Contains(generated, "AssembleMethod") {
+		t.Fatalf("generated proxy does not use the common interceptor contract:\n%s", generated)
+	}
+	command := exec.Command("go", "run", ".")
+	command.Dir = dir
+	output, err := command.CombinedOutput()
+	want := "audit:42+ <nil>\n8 <nil>\n<nil>"
+	if err != nil || strings.TrimSpace(string(output)) != want {
+		t.Fatalf("common MethodInterceptor dispatch: %v\nwant: %s\ngot: %s", err, want, output)
+	}
+}
+
+func TestGeneratedProxyConvertsImportedTypedValueOrigin(t *testing.T) {
+	dir := fixture(t, fixtureSource(t, "aop/value-origin-proxy/main.go.tmpl"))
+	adapter := filepath.Join(dir, "adapter")
+	write(t, filepath.Join(adapter, "go.mod"), fixtureSource(t, "aop/value-origin-proxy/adapter/go.mod"))
+	write(t, filepath.Join(adapter, "bridge", "bridge.go"), fixtureSource(t, "aop/value-origin-proxy/adapter/bridge/bridge.go.tmpl"))
+	write(t, filepath.Join(adapter, "support", "support.go"), fixtureSource(t, "aop/value-origin-proxy/adapter/support/support.go.tmpl"))
+	write(t, filepath.Join(adapter, "global", "global.go"), fixtureSource(t, "aop/value-origin-proxy/adapter/global/global.go.tmpl"))
+	modulePath := filepath.Join(dir, "go.mod")
+	moduleFile := string(mustRead(t, modulePath))
+	moduleFile += "\nrequire example.org/value-origin-adapter v0.0.0\n"
+	moduleFile += "replace example.org/value-origin-adapter => " + adapter + "\n"
+	write(t, modulePath, moduleFile)
+
+	loaded, err := loadAOPSourcePackages(context.Background(), packageLoad{
+		Dir:      dir,
+		Patterns: []string{"./..."},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	bridge := packageByPath(t, loaded, "example.org/value-origin-adapter/bridge")
+	if len(bridge.Syntax) == 0 {
+		t.Fatal("imported Value helper package source was not selected")
+	}
+	for _, path := range []string{
+		"example.org/value-origin-adapter/support",
+		"example.org/value-origin-adapter/global",
+	} {
+		if len(packageByPath(t, loaded, path).Syntax) == 0 {
+			t.Fatalf("nested Value source package %s was not selected", path)
+		}
+	}
+	origins, err := aopValueOrigins(loaded)
+	if err != nil {
+		t.Fatal(err)
+	}
+	application := packageByPath(t, loaded, "example.org/app")
+	readCloser := application.Imports["io"].Types.Scope().Lookup("ReadCloser").Type()
+	if !containsOrigin(origins, readCloser) {
+		t.Fatalf("imported ValueOf origin not tracked: %v", origins)
+	}
+
+	if _, err := Run(context.Background(), Options{
+		Dir: dir,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	generated := string(mustRead(t, filepath.Join(dir, generatedFileName)))
+	if !strings.Contains(generated, "gosraop.ValueAs[") ||
+		!strings.Contains(generated, "ReadCloser](businessArguments[0].Value())") {
+		t.Fatalf("generated bridge omitted the imported ValueOf source type:\n%s", generated)
+	}
+	command := exec.Command("go", "run", ".")
+	command.Dir = dir
+	output, err := command.CombinedOutput()
+	if err != nil || strings.TrimSpace(string(output)) != "true <nil>" {
+		t.Fatalf("imported typed nil assignment: %v\n%s", err, output)
 	}
 }
 

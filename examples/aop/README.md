@@ -58,7 +58,7 @@ credential verification and service permissions.
 | Source | Responsibility |
 | --- | --- |
 | [metadata.go][aop-example-metadata] | Defines the `Audited` Schema and its `value` attribute |
-| [orders.go][aop-example-orders] | Declares the exposed `Orders` interface, its method annotation, `Memory` target and `GetFunc` alias |
+| [orders.go][aop-example-orders] | Declares the exposed `Orders` interface, its method annotation and `Memory` target |
 | [aspects.go][aop-example-aspects] | Registers the Aspect, declares the Pointcut, authorizes calls and normalizes typed input |
 | [replay.go][aop-example-replay] | Implements explicit Replay and the transient-error classifier |
 | [observation.go][aop-example-observation] | Reads effective metadata and returns an optional exit callback |
@@ -94,22 +94,20 @@ Run `atctl` first to generate the custom Schema's identity and readers, then
 with their sources. The root Makefile includes generation and freshness checks.
 Run the sample tests with `go test -race ./examples/aop`.
 
-| Binding | Order | Continuation and behavior |
+| Binding | Order | Invocation behavior |
 | --- | --- | --- |
-| `Authorize` | -200 | Common Around; rejects without `point.Proceed(ctx)` in the denied scenario |
-| `Normalize` | -100 | Typed Around; trims the ID and supplies `42` when empty, then calls `point.Next()(ctx, id)` once |
-| `Retry` | 0 | Typed Replay; ordinary calls enter downstream once, while the retry scenario applies a three-total-attempt policy |
+| `Authorize` | -200 | `MethodInterceptor`; returns `errDenied` without `Proceed` in the denied scenario |
+| `Normalize` | -100 | Reads the ID with `ValueAs[string]`, replaces the argument slot and calls `ProceedWith` once |
+| `Retry` | 0 | Uses `ReplayMethodInvocation` only in the retry scenario; the policy allows three total attempts |
 | `Observe` | 100 | Observation; reads `Audited` and counts exits whose state is `aop.Returned` |
 
-The named `GetFunc` preserves all business parameters and results:
-
-```go
-type GetFunc = func(context.Context, string) (string, int, error)
-```
-
-Normalize passes replacement values downstream rather than updating a shared
-argument list. Context identity, cancellation and ownership remain governed by
-the [AOP contract][aop-example-reference].
+All Around methods implement the same `aop.MethodInterceptor` contract regardless
+of the intercepted method signature. The generated proxy retains the declared
+business signature and packs its arguments and non-error results into typed
+`aop.Value` slots for the interceptor boundary. Normalize passes the updated
+argument snapshot downstream rather than changing a shared argument list.
+Context identity, cancellation and ownership remain governed by the
+[AOP contract][aop-example-reference].
 
 ## Retry and result propagation
 

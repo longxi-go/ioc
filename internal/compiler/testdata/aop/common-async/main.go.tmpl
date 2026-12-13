@@ -34,13 +34,12 @@ func (*Memory) Get(_ context.Context, id string) (string, error) {
 type Authentication struct{}
 
 // +at:aop:Around="execution(Orders.Get)"
-func (*Authentication) around(ctx context.Context, p aop.ProceedingJoinPoint) error {
+func (*Authentication) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
 	go func() {
-		_ = p.Proceed(ctx)
+		<-entered
+		close(release)
 	}()
-	<-entered
-	defer close(release)
-	return nil
+	return invocation.Proceed()
 }
 
 func main() {

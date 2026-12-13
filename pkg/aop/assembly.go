@@ -25,7 +25,10 @@ import (
 	engine "github.com/longxi-go/ioc/internal/aop"
 )
 
-const invalidBindingMessage = "AOP binding requires unique identity, Aspect definition and registry"
+const (
+	invalidBindingMessage     = "AOP binding requires unique identity, Aspect definition and registry"
+	invalidInterceptorMessage = "resolved AOP Bean does not provide a compatible MethodInterceptor"
+)
 
 // Entry retains a frozen ordering key and either a compatible direct instance
 // or a resolver. It does not cache request/prototype advice in the proxy.
@@ -40,7 +43,9 @@ type Entry struct {
 // Chain is immutable after assembly. Each invocation owns separate continuation
 // state; copying its entries cannot alter the published order.
 type Chain struct {
-	entries []Entry
+	entries   []Entry
+	registry  Registry
+	signature contract.Signature
 }
 
 // Assemble samples ordering once. Explicit numeric order selects the ordinary
@@ -94,7 +99,9 @@ func AssembleMethod(ctx context.Context, registry Registry, signature contract.S
 		return Chain{}, err
 	}
 	return Chain{
-		entries: entries,
+		entries:   entries,
+		registry:  registry,
+		signature: signature,
 	}, nil
 }
 
@@ -174,4 +181,21 @@ func (e Entry) Resolve(ctx context.Context) (Resource, error) {
 		}
 	}
 	return e.registry.Resolve(ctx, e.binding.Bean)
+}
+
+// Interceptor adapts the resource selected for this invocation. A missing
+// adapter requires the Bean itself to implement the public MethodInterceptor.
+func (e Entry) Interceptor(value any) (contract.MethodInterceptor, error) {
+	if e.binding.Adapt != nil {
+		return e.binding.Adapt(value)
+	}
+	interceptor, ok := value.(contract.MethodInterceptor)
+	if !ok {
+		return nil, &contract.Error{
+			Code:    contract.AssemblyFailed,
+			Binding: e.binding.ID,
+			Message: invalidInterceptorMessage,
+		}
+	}
+	return interceptor, nil
 }

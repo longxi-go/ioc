@@ -21,8 +21,6 @@ func (*Memory) Get(_ context.Context, id string, tags ...string) (string, int, e
 	return id + "/" + strings.Join(tags, "/"), len(tags), nil
 }
 
-type GetFunc = func(context.Context, string, ...string) (string, int, error)
-
 // +at:ioc:Component
 // +at:aop:Aspect:group=audit
 type Audit struct{}
@@ -31,12 +29,45 @@ type Audit struct{}
 func (*Audit) reads() {}
 
 // +at:aop:Around:value="reads()",order=0
-func (*Audit) AroundGet(ctx context.Context, point aop.TypedJoinPoint[GetFunc], id string, tags ...string) (string, int, error) {
-	if point.Signature().Name() != "Get" || len(point.Args()) != 3 {
-		panic("incorrect static signature")
+func (*Audit) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+	arguments := invocation.Arguments()
+	if invocation.Signature().Name() != "Get" || len(arguments) != 2 {
+		return aop.InvocationResult{
+			Err: fmt.Errorf("incorrect static signature"),
+		}
 	}
-	value, count, err := point.Next()(ctx, id+"+default", append(tags, "audit")...)
-	return "audit:" + value, count, err
+	id, err := aop.ValueAs[string](arguments[0].Value())
+	if err != nil {
+		return aop.InvocationResult{
+			Err: err,
+		}
+	}
+	tags, err := aop.ValueAs[[]string](arguments[1].Value())
+	if err != nil {
+		return aop.InvocationResult{
+			Err: err,
+		}
+	}
+	result := invocation.ProceedWith(invocation.Context(), []aop.Argument{
+		arguments[0].WithValue(aop.ValueOf(id + "+default")),
+		arguments[1].WithValue(aop.ValueOf(append(tags, "audit"))),
+	})
+	if result.Err != nil {
+		return result
+	}
+	value, err := aop.ValueAs[string](result.Values[0])
+	if err != nil {
+		return aop.InvocationResult{
+			Err: err,
+		}
+	}
+	return aop.InvocationResult{
+		Values: []aop.Value{
+			aop.ValueOf("audit:" + value),
+			result.Values[1],
+		},
+		Err: result.Err,
+	}
 }
 
 func main() {

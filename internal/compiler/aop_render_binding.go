@@ -14,103 +14,57 @@
 
 package compiler
 
-import (
-	"go/types"
-	"slices"
-	"strings"
+import gs "github.com/longxi-go/gosr/pkg/ioc"
 
-	gs "github.com/longxi-go/gosr/pkg/ioc"
-)
-
-// A binding has exactly one invocation form. Keeping it as a closed domain
-// prevents contradictory Observe/Common/Replay flags in the render model.
 type aopBindingKind uint8
 
 const (
-	aopTypedBinding aopBindingKind = iota
-	aopReplayBinding
-	aopCommonBinding
-	aopObservationBinding
+	aopObservationArgument = "observation"
+	aopObserverAdapter     = "AdaptObserver"
+	aopExecutionArgument   = "execution"
 )
 
 const (
-	aopExecutionArgument   = "execution"
-	aopPointArgument       = "point"
-	aopObservationArgument = "observation"
+	aopInterceptorBinding aopBindingKind = iota
+	aopObservationBinding
 )
 
-func (e *emitter) aopBinding(function aopMethodView, advice *adviceModel) aopBindingView {
-	signature := advice.Method.Type().(*types.Signature)
-	kind := aopTypedBinding
-	switch {
-	case advice.Observe:
+func (e *emitter) aopBinding(_ aopMethodView, advice *adviceModel) aopBindingView {
+	kind := aopInterceptorBinding
+	adapter := ""
+	if advice.Observe {
 		kind = aopObservationBinding
-	case commonAdvice(signature):
-		kind = aopCommonBinding
-	case replayAdvice(signature):
-		kind = aopReplayBinding
+		adapter = aopRuntimeAlias + goSelector + aopObserverAdapter
 	}
-	prefix := e.use(advice.Aspect.Package.Path, typeAlias(advice.Aspect.Package.Path))
-	binding := aopBindingView{
-		Kind:        kind,
-		ID:          advice.Bean.Definition.ID + definitionMemberSeparator + advice.Method.Name(),
-		Bean:        advice.Bean.Definition.ID,
-		Group:       advice.Aspect.Group,
-		Bridge:      prefix + adviceBridgeName(advice.Method),
-		Singleton:   advice.Bean.Definition.Scope == gs.Singleton,
-		Arguments:   aopBindingArguments(function, kind),
-		ResultNames: function.ResultNames,
+	return aopBindingView{
+		Kind:      kind,
+		ID:        advice.Bean.Definition.ID + definitionMemberSeparator + advice.Method.Name(),
+		Bean:      advice.Bean.Definition.ID,
+		Group:     advice.Aspect.Group,
+		Singleton: advice.Bean.Definition.Scope == gs.Singleton,
+		Adapter:   adapter,
+		HasOrder:  advice.Order != nil,
+		Order:     orderValue(advice.Order),
 	}
-	switch kind {
-	case aopObservationBinding:
-		binding.ResultNames = ""
-	case aopCommonBinding:
-		binding.ResultNames = function.ErrorResult
-	default:
-		if function.Native {
-			binding.ResultNames = ""
-		}
-	}
-	if advice.Order != nil {
-		binding.HasOrder = true
-		binding.Order = *advice.Order
-	}
-	return binding
 }
 
-// Build slot sequences before formatting Go. String prefix removal cannot
-// express parameter placement reliably when the signature shape changes.
-func aopBindingArguments(function aopMethodView, kind aopBindingKind) string {
-	switch kind {
-	case aopObservationBinding:
-		return aopObservationArgument
-	case aopCommonBinding:
-		return strings.Join([]string{aopExecutionArgument, aopPointArgument}, goArgumentSeparator)
+func orderValue(value *int) int {
+	if value == nil {
+		return 0
 	}
-	arguments := slices.Clone(function.ArgumentList)
-	pointIndex := 0
-	if function.HasContext {
-		arguments[0] = aopExecutionArgument
-		pointIndex = 1
-	}
-	arguments = slices.Insert(arguments, pointIndex, aopPointArgument)
-	return strings.Join(arguments, goArgumentSeparator)
+	return *value
 }
 
 func (v aopBindingView) Observe() bool {
 	return v.Kind == aopObservationBinding
 }
 
-func (v aopBindingView) Common() bool {
-	return v.Kind == aopCommonBinding
-}
-
-func (v aopBindingView) Replay() bool {
-	return v.Kind == aopReplayBinding
+func observationTypeName() string {
+	return aopContractsAlias + goSelector + observationType
 }
 
 func (v aopBindingView) ObservationParameter() string {
-	return aopObservationArgument + goTypeSpace + aopContractsAlias + goSelector + observationType
+	return aopObservationArgument + goTypeSpace + observationTypeName()
 }
 
 func (v aopBindingView) ObservationResult() string {

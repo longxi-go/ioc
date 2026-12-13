@@ -1,0 +1,106 @@
+package main
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/longxi-go/gosr/pkg/aop"
+	"github.com/longxi-go/ioc"
+)
+
+type Orders interface {
+	Get(context.Context, string) (string, error)
+	Count(context.Context, string, int) (int, error)
+	Ping(context.Context) error
+}
+
+// +at:ioc:Component
+// +at:ioc:Expose=Orders
+type Memory struct{}
+
+func (*Memory) Get(_ context.Context, id string) (string, error) {
+	return id, nil
+}
+
+func (*Memory) Count(_ context.Context, group string, limit int) (int, error) {
+	return len(group) + limit, nil
+}
+
+func (*Memory) Ping(context.Context) error {
+	return nil
+}
+
+// +at:ioc:Component
+// +at:aop:Aspect:group=audit
+type Audit struct{}
+
+// +at:aop:Pointcut="execution(Orders.*)"
+func (*Audit) orders() {}
+
+// +at:aop:Around:value="orders()"
+func (*Audit) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+	arguments := invocation.Arguments()
+	switch invocation.Signature().Name() {
+	case "Get":
+		id, err := aop.ValueAs[string](arguments[0].Value())
+		if err != nil {
+			return aop.InvocationResult{
+				Err: err,
+			}
+		}
+		result := invocation.ProceedWith(invocation.Context(), []aop.Argument{
+			arguments[0].WithValue(aop.ValueOf(id + "+")),
+		})
+		if result.Err != nil {
+			return result
+		}
+		value, err := aop.ValueAs[string](result.Values[0])
+		if err != nil {
+			return aop.InvocationResult{
+				Err: err,
+			}
+		}
+		return aop.InvocationResult{
+			Values: []aop.Value{aop.ValueOf("audit:" + value)},
+		}
+	case "Count":
+		limit, err := aop.ValueAs[int](arguments[1].Value())
+		if err != nil {
+			return aop.InvocationResult{
+				Err: err,
+			}
+		}
+		result := invocation.ProceedWith(invocation.Context(), []aop.Argument{
+			arguments[0],
+			arguments[1].WithValue(aop.ValueOf(limit + 1)),
+		})
+		return result
+	case "Ping":
+		return invocation.Proceed()
+	default:
+		return aop.InvocationResult{
+			Err: fmt.Errorf("unexpected method %q", invocation.Signature().Name()),
+		}
+	}
+}
+
+func main() {
+	ctx := context.Background()
+	application, err := ioc.NewApplicationContext(ctx)
+	if err != nil {
+		panic(err)
+	}
+	if err := application.Start(ctx); err != nil {
+		panic(err)
+	}
+	orders, err := application.GetBean[Orders](ctx)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(orders.Get(ctx, "42"))
+	fmt.Println(orders.Count(ctx, "daily", 2))
+	fmt.Println(orders.Ping(ctx))
+	if err := application.Close(ctx); err != nil {
+		panic(err)
+	}
+}

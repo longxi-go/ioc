@@ -51,11 +51,11 @@ type Invocation struct {
 // New binds one invocation identity to options.Context, which must be non-nil.
 // options.Signature is immutable method metadata; options.Reporter handles
 // secondary unwind failures without becoming part of the business chain.
-func New(options Options) *Invocation {
+func New(options Options) (*Invocation, error) {
 	if options.Context == nil {
-		panic(&aop.Error{
+		return nil, &aop.Error{
 			Code: aop.ProtocolMisuse,
-		})
+		}
 	}
 	token := new(identity)
 	parent, _ := options.Context.Value(ancestryKey{}).(*Invocation)
@@ -86,24 +86,36 @@ func New(options Options) *Invocation {
 		})
 	}
 	i.bound = context.WithValue(i.bound, ancestryKey{}, i)
-	return i
+	return i, nil
 }
 
-// Execute does not rewrite a completed business result on a late cancellation.
-// work receives the identity-bound Context. cleanups contains only resources
-// explicitly owned by this invocation, and is unwound in reverse order.
-func (i *Invocation) Execute(work aop.ProceedFunc, cleanups []aop.CleanupFunc) (err error) {
+// ExecuteResult does not rewrite a completed business result on a late
+// cancellation. work receives the identity-bound Context. cleanups contains
+// only resources explicitly owned by this invocation, and unwinds in reverse.
+func (i *Invocation) ExecuteResult(
+	work func(context.Context) aop.InvocationResult,
+	cleanups []aop.CleanupFunc,
+) aop.InvocationResult {
 	defer func() {
 		if i.releaseParent != nil {
 			i.releaseParent()
 		}
 		i.stop(errInvocationEnded)
 	}()
-	return i.unwind(func() error {
+	return i.unwindResult(func() aop.InvocationResult {
+		if work == nil {
+			return aop.InvocationResult{
+				Err: &aop.Error{
+					Code: aop.ProtocolMisuse,
+				},
+			}
+		}
 		if cause := cancellation(i.input); cause != nil {
-			return &aop.Error{
-				Code:  aop.AdmissionRejected,
-				Cause: cause,
+			return aop.InvocationResult{
+				Err: &aop.Error{
+					Code:  aop.AdmissionRejected,
+					Cause: cause,
+				},
 			}
 		}
 		return work(i.bound)
@@ -112,11 +124,26 @@ func (i *Invocation) Execute(work aop.ProceedFunc, cleanups []aop.CleanupFunc) (
 	})
 }
 
-type operationFunc = func() error
+// Execute adapts infrastructure-only lifecycle callbacks that expose an error
+// channel but no business result tuple. Method advice must use ExecuteResult.
+func (i *Invocation) Execute(work func(context.Context) error, cleanups []aop.CleanupFunc) error {
+	result := i.ExecuteResult(func(ctx context.Context) aop.InvocationResult {
+		return aop.InvocationResult{
+			Err: work(ctx),
+		}
+	}, cleanups)
+	return result.Err
+}
+
+type operationFunc = func() aop.InvocationResult
 
 type completionFunc = func()
 
-func (i *Invocation) unwind(work operationFunc, cleanups []aop.CleanupFunc, close completionFunc) (err error) {
+func (i *Invocation) unwindResult(
+	work operationFunc,
+	cleanups []aop.CleanupFunc,
+	close completionFunc,
+) (result aop.InvocationResult) {
 	// 1. Track actual return independently of panic recovery. recover alone cannot
 	// distinguish a normal return from runtime.Goexit.
 	// Keep that distinction so cleanup never fabricates a returned result.
@@ -149,25 +176,25 @@ func (i *Invocation) unwind(work operationFunc, cleanups []aop.CleanupFunc, clos
 		}
 		if len(failures) != 0 {
 			// 3b. A normal return has a usable framework error channel. Preserve
-			// its business cause and all cleanup failures together. With no
-			// cleanup failures, leave the original error identity unchanged.
-			if err != nil {
-				failures = append([]error{err}, failures...)
+			// its business cause, result slots and all cleanup failures together.
+			if result.Err != nil {
+				failures = append([]error{result.Err}, failures...)
 			}
-			err = errors.Join(failures...)
+			result.Err = errors.Join(failures...)
 		}
 	}()
-	err = work()
+	result = work()
 	returned = true
-	return err
+	return result
 }
 
-func (i *Invocation) validate(ctx context.Context) {
-	if ctx == nil || ctx.Value(contextKey{}) != i.token || i.closed.Load() {
-		panic(&aop.Error{
+func (i *Invocation) validate(ctx context.Context) error {
+	if i == nil || ctx == nil || ctx.Value(contextKey{}) != i.token || i.closed.Load() {
+		return &aop.Error{
 			Code: aop.ProtocolMisuse,
-		})
+		}
 	}
+	return nil
 }
 
 func (i *Invocation) report(diagnostic aop.Diagnostic) {
@@ -179,4 +206,12 @@ func (i *Invocation) report(diagnostic aop.Diagnostic) {
 		_ = recover()
 	}()
 	i.reporter(diagnostic)
+}
+
+// StopReplay marks this invocation and its active ancestors after a framework
+// resource cleanup failure. It does not cancel already-running business work.
+func (i *Invocation) StopReplay(cause error) {
+	if cause != nil {
+		i.stopReplay(cause)
+	}
 }

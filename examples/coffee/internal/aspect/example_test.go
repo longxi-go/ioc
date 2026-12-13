@@ -20,7 +20,7 @@ import (
 	"github.com/longxi-go/ioc/examples/coffee/internal/model"
 )
 
-func ExampleAuthorization() {
+func ExampleTransitionAuthorization() {
 	fmt.Println(transitionPermission(model.Preparing), transitionPermission(model.Cancelled))
 	// Output: orders:prepare orders:cancel
 }

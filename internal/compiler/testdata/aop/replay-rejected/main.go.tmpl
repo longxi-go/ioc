@@ -5,9 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/longxi-go/gosr/pkg/aop"
 	"github.com/longxi-go/ioc"
+	runtimeaop "github.com/longxi-go/ioc/pkg/aop"
 )
 
 type Orders interface {
@@ -31,8 +33,6 @@ func (m *Memory) Get(_ context.Context, id string, tags ...string) (string, int,
 	return value, m.calls, nil
 }
 
-type GetFunc = func(context.Context, string, ...string) (string, int, error)
-
 // +at:ioc:Component
 // +at:aop:Aspect:group=audit
 type Audit struct{}
@@ -41,18 +41,32 @@ type Audit struct{}
 func (*Audit) reads() {}
 
 // +at:aop:Around:value="reads()",order=0
-func (*Audit) AroundGet(ctx context.Context, point aop.ReplayJoinPoint[GetFunc], id string, tags ...string) (string, int, error) {
-	value, count, first := point.Replay()(ctx, id, tags...)
-	if value != "42/x" || count != 1 || first != retryable {
-		panic("first tuple lost")
+func (*Audit) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+	replay, ok := invocation.(aop.ReplayMethodInvocation)
+	if !ok {
+		return aop.InvocationResult{
+			Err: errors.New("replay capability is unavailable"),
+		}
 	}
-	canceled, cancel := context.WithCancel(ctx)
-	cancel()
-	value, count, err := point.Replay()(canceled, id, tags...)
-	if value != "42/x" || count != 1 || !errors.Is(err, retryable) || !errors.Is(err, context.Canceled) {
-		panic("rejected attempt replaced the last tuple")
+	ctx, cancel := context.WithCancel(invocation.Context())
+	result := runtimeaop.RetryInvocation(ctx, runtimeaop.RetryOptions{
+		MaxAttempts: 3,
+		Retryable: func(err error) bool {
+			return err == retryable
+		},
+		Backoff: func(int, error) time.Duration {
+			cancel()
+			return 0
+		},
+	}, replay, invocation.Arguments())
+	value, valueErr := aop.ValueAs[string](result.Values[0])
+	count, countErr := aop.ValueAs[int](result.Values[1])
+	if valueErr != nil || countErr != nil || value != "42/x" || count != 1 || !errors.Is(result.Err, retryable) || !errors.Is(result.Err, context.Canceled) {
+		panic("rejected replay replaced the last complete tuple")
 	}
-	return value, count, nil
+	return aop.InvocationResult{
+		Values: result.Values,
+	}
 }
 
 func main() {

@@ -274,36 +274,42 @@ instance. Only the interface is the published use-case boundary. Its contract an
 may import `aspect`, so an Aspect importing `service` for its contract would form
 an import cycle. Both depend on the independent model contract instead.
 
-| Advice | Pointcut | Order | Continuation |
+| Interceptor | Pointcut | Order | Invocation behavior |
 | --- | --- | --- | --- |
-| `RequestLog.Log` | `@annotation(policy.RequestLogged)` | -300 | common `Proceed(ctx)` |
-| `Authentication.Authenticate` | `@annotation(policy.Authenticated)` | -200 | common `Proceed(derivedContext)` |
-| `Authorization.Authorize` | `@annotation(policy.RequiresPermission)` | -100 | common `Proceed(ctx)` |
-| `Authorization.Transition` | `execution(orders.Orders.Transition)` | -100 | typed `Next()(ctx, change)` |
+| `RequestLog.Invoke` | `@annotation(policy.RequestLogged)` | -300 | Continue with `Proceed()` |
+| `Authentication.Invoke` | `@annotation(policy.Authenticated)` | -200 | Add the verified Principal with `ProceedWith` |
+| `PermissionAuthorization.Invoke` | `@annotation(policy.RequiresPermission)` | -100 | Reject or continue with `Proceed()` |
+| `TransitionAuthorization.Invoke` | `execution(orders.Orders.Transition)` | -100 | Read `model.Change` from `Arguments()` and continue with `ProceedWith` |
 
 The `orders` annotation alias in `authorization.go` resolves to `internal/model`.
 Lower order enters first: HTTP attribution surrounds authentication; use-case
-authorization surrounds its target. `Authorize` reads the typed attribute with
-`point.Signature().Lookup[policy.RequiresPermission]()`, avoiding reflection.
+authorization surrounds its target. `PermissionAuthorization.Invoke` reads the
+typed attribute with `invocation.Signature().Lookup[policy.RequiresPermission]()`,
+without reflection.
 
-`Transition` uses a typed AOP binding because the requested `model.Change.To`
-selects `prepare`, `ready`, `collect` or `cancel`; it does not interpret an
-unstructured argument map. `RequestLogged` records the generated logical method
-name. `Authenticated` obtains the current Gosr `Exchange`, verifies Basic
-credentials, and attaches a Principal before proceeding. `RequiresPermission`
-reads generated annotation metadata and fails closed when no requirement or no
-Principal exists. The authorization aspect runs before the Service target, so a
-rejected request does not write SQLite or publish `OrderChanged`.
+`TransitionAuthorization` reads `model.Change` with `aop.ValueAs[model.Change]`.
+It uses that typed value to select `prepare`, `ready`, `collect` or `cancel`, then
+passes the argument snapshot to `ProceedWith`; no per-method continuation or
+unstructured argument map is generated. `RequestLogged` records the generated
+logical method name. `Authenticated` obtains the current Gosr `Exchange`, verifies
+Basic credentials, and attaches a Principal before proceeding.
+`RequiresPermission` reads generated annotation metadata and fails closed when no
+requirement or no Principal exists. The authorization interceptors run before
+the Service target, so a rejected request does not write SQLite or publish
+`OrderChanged`.
 
 Use the native-entry bridge for HTTP-only advice: the generated Gin adapter maps
-Gin handlers to Gosr exchange/request contracts and applies the error policy after
-the Around chain unwinds. HTTP request ownership remains at the Gin/application
-boundary. Authentication calls
-`point.Proceed(security.WithPrincipal(ctx, principal))`; the bridge forwards that
-effective context into the native request used by the Controller.
+the effective `*http.Request` and Gin writer to Gosr's Request/Response contracts,
+then binds the Exchange for the synchronous entry. HTTP request ownership remains
+at the Gin/application boundary. Authentication calls
+`invocation.ProceedWith(security.WithPrincipal(ctx, principal), invocation.Arguments())`;
+the bridge forwards that effective Context into the native request used by the
+Controller.
 `ginrouter.RegisterWithOptions` installs `controller.NewErrorPolicy(renderer)` as
 the boundary policy. It writes propagated 401/403 after the Around chain unwinds,
-provided no response was already committed. The aspects depend on Gosr
+provided no response was already committed. A policy failure before commitment
+is reported and receives a generic 500 response; a failure after commitment is
+reported without a second write. The aspects depend on Gosr
 `web.Exchange`, security and model contracts, without importing Gin.
 
 Opaque interface-returning infrastructure factories explicitly declare

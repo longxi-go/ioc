@@ -66,7 +66,10 @@ func TestObservationAndCleanupCannotReplaceDownstreamPanic(t *testing.T) {
 			},
 		},
 	}, func(ctx context.Context, call *aop.Call) error {
-		node := call.Node(ctx, nil)
+		node, err := call.Node(ctx, nil)
+		if err != nil {
+			return err
+		}
 		defer node.Close()
 		return node.Observe(observer, func(context.Context) error {
 			panic(primary)

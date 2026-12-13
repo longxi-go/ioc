@@ -33,7 +33,9 @@ func TestGeneratedNativeAOPAndServiceExchange(t *testing.T) {
 			if err != unauthenticated {
 				t.Errorf("unexpected failure: %v", err)
 			}
-			exchange.Response().WriteHeader(http.StatusUnauthorized)
+			if err := exchange.Response().SetStatusCode(http.StatusUnauthorized); err != nil {
+				return err
+			}
 			return nil
 		}),
 	}, IOCGinRoutes()...)

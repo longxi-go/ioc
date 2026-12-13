@@ -1,7 +1,7 @@
 # ioc Gin adapter
 
 Native Gin routing for statically generated ioc controllers. This independently
-versioned module requires Go 1.27, Gin 1.12 and ioc v0.5.1. Root ioc remains
+versioned module requires Go 1.27, Gin 1.12 and ioc v0.7.0. Root ioc remains
 independent of Gin. [简体中文](README.zh_CN.md).
 
 ```mermaid
@@ -19,8 +19,8 @@ flowchart LR
 Install the generator and add the runtime dependency:
 
 ```sh
-go install github.com/longxi-go/ioc/adaptors/gin/cmd/ginctl@v0.5.1
-go get github.com/longxi-go/ioc/adaptors/gin/pkg/router@v0.5.1
+go install github.com/longxi-go/ioc/adaptors/gin/cmd/ginctl@v0.7.0
+go get github.com/longxi-go/ioc/adaptors/gin/pkg/router@v0.7.0
 ginctl generate --entry ./cmd/app --roots ./internal/...
 ginctl check --entry ./cmd/app --roots ./internal/...
 ```
@@ -79,15 +79,20 @@ middleware order, error presentation, server draining and IoC close. OnError mus
 return normally so it cannot replace a handler panic. The timeout bounds waiting
 for scope close; the container continues tracked cleanup after that wait expires.
 
-Registered routes also bind a portable `web.Exchange` for synchronous managed
-entry calls. `router.RegisterWithOptions` selects its error policy and reporter
-once. A propagated entry error aborts later Gin handlers: before response
-commitment the default policy writes a generic 500; after a write or flush it
-only reports the error and preserves the committed response. A status selected
-with `c.Status` is still replaceable until committed. Policy errors are reported
-with the original cause; policy panics continue to Gin recovery. Native handlers with
-no error return must propagate managed entry failures explicitly through
-`router.HandleFailure`; discarded service errors cannot be recovered afterward.
+Registered routes bind a portable `web.Exchange` for synchronous managed entry
+calls. The adapter maps the effective `*http.Request` and Gin response writer to
+Gosr's Request and Response contracts. Request headers are read-only; response
+status and headers remain provisional until commitment. AOP Advice can write a
+direct response and omit its continuation; after the chain unwinds, the boundary
+aborts later Gin handlers. `router.RegisterWithOptions` selects the error policy
+and reporter once. A propagated entry error before commitment uses the configured
+policy; the default writes a generic 500. If that policy fails before committing,
+the adapter reports both causes and writes a generic 500 fallback. After a write
+or flush, errors are reported without replacing the committed response. A status
+selected with `c.Status` is still provisional. Policy panics continue to Gin
+recovery. Native handlers with no error return must propagate managed entry
+failures explicitly through `router.HandleFailure`; discarded service errors
+cannot be recovered afterward.
 
 Runtime packages `pkg/router` and `pkg/scope` have no dependency on the compiler.
 For embedded tools, pass `codegen.Adapter{}` through root `codegen.Options.HTTP`
@@ -101,4 +106,4 @@ race detection and lint. Formatting uses the pinned golayout dependency. Tests
 compile consumer modules and exercise HTTP responses through generated routes.
 
 See the [HTTP guide](https://longxi-go.github.io/ioc/http/) and
-[v0.5.1 release notes](docs/releases/v0.5.1.md).
+[v0.7.0 release notes](docs/releases/v0.7.0.md).

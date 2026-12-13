@@ -28,7 +28,6 @@ import (
 	gosraop "github.com/longxi-go/gosr/pkg/aop"
 	gs "github.com/longxi-go/gosr/pkg/ioc"
 	router "github.com/longxi-go/ioc/adaptors/gin/pkg/router"
-	iocc1972df22f "github.com/longxi-go/ioc/examples/coffee/internal/aspect"
 	ioce4254e7977 "github.com/longxi-go/ioc/examples/coffee/internal/model"
 	ioc67975de1b9 "github.com/longxi-go/ioc/examples/coffee/internal/policy"
 	ioc820c27f345 "github.com/longxi-go/ioc/examples/coffee/internal/view"
@@ -2013,8 +2012,7 @@ type iocProxy2 struct {
 	method9Signature gosraop.Signature
 }
 
-// newiocProxy2 wraps the initialized raw value under its allocation-specific host.
-// ctx covers chain assembly; host owns Advice resolution and invocation admission.
+// newiocProxy2 binds the generated proxy to the initialized target allocation.
 func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, error) {
 	proxy := &iocProxy2{
 		target: value.(*API),
@@ -2031,11 +2029,11 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method0Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
 		Metadata: method0Metadata,
-
 		Identity: gosraop.MethodIdentity{
 			BeanID: "github.com/longxi-go/ioc/examples/coffee/internal/controller.API",
 			Name:   "menu",
 		},
+		HasContext: false,
 		Parameters: []gosraop.Parameter{
 			{
 				Index: 0,
@@ -2049,7 +2047,14 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 				Variadic: false,
 			},
 		},
-		Results:    []gosraop.TypeDescriptor{},
+		Results: []gosraop.TypeDescriptor{
+			iocAOPType(gosraop.TypeDefinition{
+				Kind:        gosraop.InterfaceKind,
+				Name:        "error",
+				PackagePath: "",
+				Display:     "error",
+			}),
+		},
 		Interfaces: []gosraop.TypeDescriptor{},
 	})
 	if err != nil {
@@ -2057,7 +2062,7 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method0, err = iocaop.AssembleMethod(ctx, host, proxy.method0Signature, []iocaop.Binding{
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog",
 			Group:     "",
 			Singleton: true,
@@ -2077,11 +2082,11 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method1Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
 		Metadata: method1Metadata,
-
 		Identity: gosraop.MethodIdentity{
 			BeanID: "github.com/longxi-go/ioc/examples/coffee/internal/controller.API",
 			Name:   "create",
 		},
+		HasContext: false,
 		Parameters: []gosraop.Parameter{
 			{
 				Index: 0,
@@ -2095,7 +2100,14 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 				Variadic: false,
 			},
 		},
-		Results:    []gosraop.TypeDescriptor{},
+		Results: []gosraop.TypeDescriptor{
+			iocAOPType(gosraop.TypeDefinition{
+				Kind:        gosraop.InterfaceKind,
+				Name:        "error",
+				PackagePath: "",
+				Display:     "error",
+			}),
+		},
 		Interfaces: []gosraop.TypeDescriptor{},
 	})
 	if err != nil {
@@ -2103,14 +2115,14 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method1, err = iocaop.AssembleMethod(ctx, host, proxy.method1Signature, []iocaop.Binding{
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication",
 			Group:     "",
 			Singleton: true,
 			Order:     new(-200),
 		},
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog",
 			Group:     "",
 			Singleton: true,
@@ -2130,11 +2142,11 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method2Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
 		Metadata: method2Metadata,
-
 		Identity: gosraop.MethodIdentity{
 			BeanID: "github.com/longxi-go/ioc/examples/coffee/internal/controller.API",
 			Name:   "list",
 		},
+		HasContext: false,
 		Parameters: []gosraop.Parameter{
 			{
 				Index: 0,
@@ -2148,7 +2160,14 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 				Variadic: false,
 			},
 		},
-		Results:    []gosraop.TypeDescriptor{},
+		Results: []gosraop.TypeDescriptor{
+			iocAOPType(gosraop.TypeDefinition{
+				Kind:        gosraop.InterfaceKind,
+				Name:        "error",
+				PackagePath: "",
+				Display:     "error",
+			}),
+		},
 		Interfaces: []gosraop.TypeDescriptor{},
 	})
 	if err != nil {
@@ -2156,14 +2175,14 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method2, err = iocaop.AssembleMethod(ctx, host, proxy.method2Signature, []iocaop.Binding{
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication",
 			Group:     "",
 			Singleton: true,
 			Order:     new(-200),
 		},
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog",
 			Group:     "",
 			Singleton: true,
@@ -2183,11 +2202,11 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method3Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
 		Metadata: method3Metadata,
-
 		Identity: gosraop.MethodIdentity{
 			BeanID: "github.com/longxi-go/ioc/examples/coffee/internal/controller.API",
 			Name:   "get",
 		},
+		HasContext: false,
 		Parameters: []gosraop.Parameter{
 			{
 				Index: 0,
@@ -2201,7 +2220,14 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 				Variadic: false,
 			},
 		},
-		Results:    []gosraop.TypeDescriptor{},
+		Results: []gosraop.TypeDescriptor{
+			iocAOPType(gosraop.TypeDefinition{
+				Kind:        gosraop.InterfaceKind,
+				Name:        "error",
+				PackagePath: "",
+				Display:     "error",
+			}),
+		},
 		Interfaces: []gosraop.TypeDescriptor{},
 	})
 	if err != nil {
@@ -2209,14 +2235,14 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method3, err = iocaop.AssembleMethod(ctx, host, proxy.method3Signature, []iocaop.Binding{
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication",
 			Group:     "",
 			Singleton: true,
 			Order:     new(-200),
 		},
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog",
 			Group:     "",
 			Singleton: true,
@@ -2236,11 +2262,11 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method4Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
 		Metadata: method4Metadata,
-
 		Identity: gosraop.MethodIdentity{
 			BeanID: "github.com/longxi-go/ioc/examples/coffee/internal/controller.API",
 			Name:   "update",
 		},
+		HasContext: false,
 		Parameters: []gosraop.Parameter{
 			{
 				Index: 0,
@@ -2254,7 +2280,14 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 				Variadic: false,
 			},
 		},
-		Results:    []gosraop.TypeDescriptor{},
+		Results: []gosraop.TypeDescriptor{
+			iocAOPType(gosraop.TypeDefinition{
+				Kind:        gosraop.InterfaceKind,
+				Name:        "error",
+				PackagePath: "",
+				Display:     "error",
+			}),
+		},
 		Interfaces: []gosraop.TypeDescriptor{},
 	})
 	if err != nil {
@@ -2262,14 +2295,14 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method4, err = iocaop.AssembleMethod(ctx, host, proxy.method4Signature, []iocaop.Binding{
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication",
 			Group:     "",
 			Singleton: true,
 			Order:     new(-200),
 		},
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog",
 			Group:     "",
 			Singleton: true,
@@ -2289,11 +2322,11 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method5Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
 		Metadata: method5Metadata,
-
 		Identity: gosraop.MethodIdentity{
 			BeanID: "github.com/longxi-go/ioc/examples/coffee/internal/controller.API",
 			Name:   "delete",
 		},
+		HasContext: false,
 		Parameters: []gosraop.Parameter{
 			{
 				Index: 0,
@@ -2307,7 +2340,14 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 				Variadic: false,
 			},
 		},
-		Results:    []gosraop.TypeDescriptor{},
+		Results: []gosraop.TypeDescriptor{
+			iocAOPType(gosraop.TypeDefinition{
+				Kind:        gosraop.InterfaceKind,
+				Name:        "error",
+				PackagePath: "",
+				Display:     "error",
+			}),
+		},
 		Interfaces: []gosraop.TypeDescriptor{},
 	})
 	if err != nil {
@@ -2315,14 +2355,14 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method5, err = iocaop.AssembleMethod(ctx, host, proxy.method5Signature, []iocaop.Binding{
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication",
 			Group:     "",
 			Singleton: true,
 			Order:     new(-200),
 		},
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog",
 			Group:     "",
 			Singleton: true,
@@ -2342,11 +2382,11 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method6Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
 		Metadata: method6Metadata,
-
 		Identity: gosraop.MethodIdentity{
 			BeanID: "github.com/longxi-go/ioc/examples/coffee/internal/controller.API",
 			Name:   "prepare",
 		},
+		HasContext: false,
 		Parameters: []gosraop.Parameter{
 			{
 				Index: 0,
@@ -2360,7 +2400,14 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 				Variadic: false,
 			},
 		},
-		Results:    []gosraop.TypeDescriptor{},
+		Results: []gosraop.TypeDescriptor{
+			iocAOPType(gosraop.TypeDefinition{
+				Kind:        gosraop.InterfaceKind,
+				Name:        "error",
+				PackagePath: "",
+				Display:     "error",
+			}),
+		},
 		Interfaces: []gosraop.TypeDescriptor{},
 	})
 	if err != nil {
@@ -2368,14 +2415,14 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method6, err = iocaop.AssembleMethod(ctx, host, proxy.method6Signature, []iocaop.Binding{
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication",
 			Group:     "",
 			Singleton: true,
 			Order:     new(-200),
 		},
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog",
 			Group:     "",
 			Singleton: true,
@@ -2395,11 +2442,11 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method7Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
 		Metadata: method7Metadata,
-
 		Identity: gosraop.MethodIdentity{
 			BeanID: "github.com/longxi-go/ioc/examples/coffee/internal/controller.API",
 			Name:   "ready",
 		},
+		HasContext: false,
 		Parameters: []gosraop.Parameter{
 			{
 				Index: 0,
@@ -2413,7 +2460,14 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 				Variadic: false,
 			},
 		},
-		Results:    []gosraop.TypeDescriptor{},
+		Results: []gosraop.TypeDescriptor{
+			iocAOPType(gosraop.TypeDefinition{
+				Kind:        gosraop.InterfaceKind,
+				Name:        "error",
+				PackagePath: "",
+				Display:     "error",
+			}),
+		},
 		Interfaces: []gosraop.TypeDescriptor{},
 	})
 	if err != nil {
@@ -2421,14 +2475,14 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method7, err = iocaop.AssembleMethod(ctx, host, proxy.method7Signature, []iocaop.Binding{
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication",
 			Group:     "",
 			Singleton: true,
 			Order:     new(-200),
 		},
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog",
 			Group:     "",
 			Singleton: true,
@@ -2448,11 +2502,11 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method8Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
 		Metadata: method8Metadata,
-
 		Identity: gosraop.MethodIdentity{
 			BeanID: "github.com/longxi-go/ioc/examples/coffee/internal/controller.API",
 			Name:   "collect",
 		},
+		HasContext: false,
 		Parameters: []gosraop.Parameter{
 			{
 				Index: 0,
@@ -2466,7 +2520,14 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 				Variadic: false,
 			},
 		},
-		Results:    []gosraop.TypeDescriptor{},
+		Results: []gosraop.TypeDescriptor{
+			iocAOPType(gosraop.TypeDefinition{
+				Kind:        gosraop.InterfaceKind,
+				Name:        "error",
+				PackagePath: "",
+				Display:     "error",
+			}),
+		},
 		Interfaces: []gosraop.TypeDescriptor{},
 	})
 	if err != nil {
@@ -2474,14 +2535,14 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method8, err = iocaop.AssembleMethod(ctx, host, proxy.method8Signature, []iocaop.Binding{
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication",
 			Group:     "",
 			Singleton: true,
 			Order:     new(-200),
 		},
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog",
 			Group:     "",
 			Singleton: true,
@@ -2501,11 +2562,11 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method9Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
 		Metadata: method9Metadata,
-
 		Identity: gosraop.MethodIdentity{
 			BeanID: "github.com/longxi-go/ioc/examples/coffee/internal/controller.API",
 			Name:   "cancel",
 		},
+		HasContext: false,
 		Parameters: []gosraop.Parameter{
 			{
 				Index: 0,
@@ -2519,7 +2580,14 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 				Variadic: false,
 			},
 		},
-		Results:    []gosraop.TypeDescriptor{},
+		Results: []gosraop.TypeDescriptor{
+			iocAOPType(gosraop.TypeDefinition{
+				Kind:        gosraop.InterfaceKind,
+				Name:        "error",
+				PackagePath: "",
+				Display:     "error",
+			}),
+		},
 		Interfaces: []gosraop.TypeDescriptor{},
 	})
 	if err != nil {
@@ -2527,14 +2595,14 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method9, err = iocaop.AssembleMethod(ctx, host, proxy.method9Signature, []iocaop.Binding{
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication",
 			Group:     "",
 			Singleton: true,
 			Order:     new(-200),
 		},
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog",
 			Group:     "",
 			Singleton: true,
@@ -2555,75 +2623,49 @@ func (proxy *iocProxy2) menu(arg0 *ioc13e11a3478.Context) {
 }
 
 func (proxy *iocProxy2) IocHTTPmenu(entryContext context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-	executeInvocation := func(execution context.Context, call *iocaop.Call) error {
-		entries := proxy.method0.Entries()
-		parameters := proxy.method0Signature.Parameters()
-		_ = parameters
-		var invoke func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error)
-		invoke = func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-			// Only the end of the entered chain calls the raw target. Explicit
-			// Replay may reach it again through a fresh downstream traversal.
-			if index == len(entries) {
-				originalRequest := arg0.Request
-				// Native handlers and their service calls must see the effective
-				// AOP Context; restore the adapter's request when this entry exits.
-				arg0.Request = originalRequest.WithContext(execution)
-				defer func() {
-					arg0.Request = originalRequest
-				}()
-				proxy.target.menu(arg0)
-				return nil
-			}
-			entry := entries[index]
-			resource, resolveErr := entry.Resolve(execution)
-			if resolveErr != nil {
-				entryFailure = resolveErr
-				return
-			}
-			node := call.Node(execution, []gosraop.Argument{
-				{
-					Parameter: parameters[0],
-					Value:     arg0,
-				},
-			})
+	parameters := proxy.method0Signature.Parameters()
 
-			executeAdvice := func(execution context.Context) error {
-				switch entry.ID() {
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAroundc5cbaaca73331d9e(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
+	invocationResult := proxy.method0.Invoke(entryContext, []gosraop.Argument{
+		gosraop.NewArgument(parameters[0], gosraop.ValueOf(arg0)),
+	}, func(execution context.Context, businessArguments []gosraop.Argument) gosraop.InvocationResult {
+		var decodeErr error
 
-				default:
-					panic(&gosraop.Error{
-						Code: gosraop.ProtocolMisuse,
-					})
-				}
-				return entryFailure
-			}
-			callErr := node.Execute(executeAdvice, resource.Cleanup)
-			entryFailure = callErr
-			return
+		originalRequest := arg0.Request
+		arg0.Request = originalRequest.WithContext(execution)
+		defer func() {
+			arg0.Request = originalRequest
+		}()
+		var targetArg0 *ioc13e11a3478.Context
+		argumentDecoded0 := false
+		var sourceArg0_0 *ioc13e11a3478.Context
+		sourceArg0_0, decodeErr = gosraop.ValueAs[*ioc13e11a3478.Context](businessArguments[0].Value())
+		if decodeErr == nil {
+			targetArg0 = sourceArg0_0
+			argumentDecoded0 = true
 		}
-		entryFailure = invoke(0, execution, arg0)
-		return entryFailure
+		if !argumentDecoded0 {
+			return gosraop.InvocationResult{
+				Err: decodeErr,
+			}
+		}
+		proxy.target.menu(targetArg0)
+		return gosraop.InvocationResult{
+			Values: []gosraop.Value{},
+			Err:    entryFailure,
+		}
+	})
+	if invocationResult.Err != nil && len(invocationResult.Values) == 0 {
+		entryFailure = invocationResult.Err
+		return
 	}
-	failure := iocaop.Run(iocaop.Options{
-		Context:   entryContext,
-		Host:      proxy.host,
-		Signature: proxy.method0Signature,
-	}, executeInvocation)
-	entryFailure = failure
+	if len(invocationResult.Values) != 0 {
+		entryFailure = &gosraop.Error{
+			Code:   gosraop.InvalidResult,
+			Method: proxy.method0Signature.Identity(),
+		}
+		return
+	}
+	entryFailure = invocationResult.Err
 	return
 }
 
@@ -2634,90 +2676,49 @@ func (proxy *iocProxy2) create(arg0 *ioc13e11a3478.Context) {
 }
 
 func (proxy *iocProxy2) IocHTTPcreate(entryContext context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-	executeInvocation := func(execution context.Context, call *iocaop.Call) error {
-		entries := proxy.method1.Entries()
-		parameters := proxy.method1Signature.Parameters()
-		_ = parameters
-		var invoke func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error)
-		invoke = func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-			// Only the end of the entered chain calls the raw target. Explicit
-			// Replay may reach it again through a fresh downstream traversal.
-			if index == len(entries) {
-				originalRequest := arg0.Request
-				// Native handlers and their service calls must see the effective
-				// AOP Context; restore the adapter's request when this entry exits.
-				arg0.Request = originalRequest.WithContext(execution)
-				defer func() {
-					arg0.Request = originalRequest
-				}()
-				proxy.target.create(arg0)
-				return nil
-			}
-			entry := entries[index]
-			resource, resolveErr := entry.Resolve(execution)
-			if resolveErr != nil {
-				entryFailure = resolveErr
-				return
-			}
-			node := call.Node(execution, []gosraop.Argument{
-				{
-					Parameter: parameters[0],
-					Value:     arg0,
-				},
-			})
+	parameters := proxy.method1Signature.Parameters()
 
-			executeAdvice := func(execution context.Context) error {
-				switch entry.ID() {
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAround5dbb84935d1c3ad3(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
+	invocationResult := proxy.method1.Invoke(entryContext, []gosraop.Argument{
+		gosraop.NewArgument(parameters[0], gosraop.ValueOf(arg0)),
+	}, func(execution context.Context, businessArguments []gosraop.Argument) gosraop.InvocationResult {
+		var decodeErr error
 
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAroundc5cbaaca73331d9e(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
-
-				default:
-					panic(&gosraop.Error{
-						Code: gosraop.ProtocolMisuse,
-					})
-				}
-				return entryFailure
-			}
-			callErr := node.Execute(executeAdvice, resource.Cleanup)
-			entryFailure = callErr
-			return
+		originalRequest := arg0.Request
+		arg0.Request = originalRequest.WithContext(execution)
+		defer func() {
+			arg0.Request = originalRequest
+		}()
+		var targetArg0 *ioc13e11a3478.Context
+		argumentDecoded0 := false
+		var sourceArg0_0 *ioc13e11a3478.Context
+		sourceArg0_0, decodeErr = gosraop.ValueAs[*ioc13e11a3478.Context](businessArguments[0].Value())
+		if decodeErr == nil {
+			targetArg0 = sourceArg0_0
+			argumentDecoded0 = true
 		}
-		entryFailure = invoke(0, execution, arg0)
-		return entryFailure
+		if !argumentDecoded0 {
+			return gosraop.InvocationResult{
+				Err: decodeErr,
+			}
+		}
+		proxy.target.create(targetArg0)
+		return gosraop.InvocationResult{
+			Values: []gosraop.Value{},
+			Err:    entryFailure,
+		}
+	})
+	if invocationResult.Err != nil && len(invocationResult.Values) == 0 {
+		entryFailure = invocationResult.Err
+		return
 	}
-	failure := iocaop.Run(iocaop.Options{
-		Context:   entryContext,
-		Host:      proxy.host,
-		Signature: proxy.method1Signature,
-	}, executeInvocation)
-	entryFailure = failure
+	if len(invocationResult.Values) != 0 {
+		entryFailure = &gosraop.Error{
+			Code:   gosraop.InvalidResult,
+			Method: proxy.method1Signature.Identity(),
+		}
+		return
+	}
+	entryFailure = invocationResult.Err
 	return
 }
 
@@ -2728,90 +2729,49 @@ func (proxy *iocProxy2) list(arg0 *ioc13e11a3478.Context) {
 }
 
 func (proxy *iocProxy2) IocHTTPlist(entryContext context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-	executeInvocation := func(execution context.Context, call *iocaop.Call) error {
-		entries := proxy.method2.Entries()
-		parameters := proxy.method2Signature.Parameters()
-		_ = parameters
-		var invoke func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error)
-		invoke = func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-			// Only the end of the entered chain calls the raw target. Explicit
-			// Replay may reach it again through a fresh downstream traversal.
-			if index == len(entries) {
-				originalRequest := arg0.Request
-				// Native handlers and their service calls must see the effective
-				// AOP Context; restore the adapter's request when this entry exits.
-				arg0.Request = originalRequest.WithContext(execution)
-				defer func() {
-					arg0.Request = originalRequest
-				}()
-				proxy.target.list(arg0)
-				return nil
-			}
-			entry := entries[index]
-			resource, resolveErr := entry.Resolve(execution)
-			if resolveErr != nil {
-				entryFailure = resolveErr
-				return
-			}
-			node := call.Node(execution, []gosraop.Argument{
-				{
-					Parameter: parameters[0],
-					Value:     arg0,
-				},
-			})
+	parameters := proxy.method2Signature.Parameters()
 
-			executeAdvice := func(execution context.Context) error {
-				switch entry.ID() {
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAround5dbb84935d1c3ad3(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
+	invocationResult := proxy.method2.Invoke(entryContext, []gosraop.Argument{
+		gosraop.NewArgument(parameters[0], gosraop.ValueOf(arg0)),
+	}, func(execution context.Context, businessArguments []gosraop.Argument) gosraop.InvocationResult {
+		var decodeErr error
 
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAroundc5cbaaca73331d9e(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
-
-				default:
-					panic(&gosraop.Error{
-						Code: gosraop.ProtocolMisuse,
-					})
-				}
-				return entryFailure
-			}
-			callErr := node.Execute(executeAdvice, resource.Cleanup)
-			entryFailure = callErr
-			return
+		originalRequest := arg0.Request
+		arg0.Request = originalRequest.WithContext(execution)
+		defer func() {
+			arg0.Request = originalRequest
+		}()
+		var targetArg0 *ioc13e11a3478.Context
+		argumentDecoded0 := false
+		var sourceArg0_0 *ioc13e11a3478.Context
+		sourceArg0_0, decodeErr = gosraop.ValueAs[*ioc13e11a3478.Context](businessArguments[0].Value())
+		if decodeErr == nil {
+			targetArg0 = sourceArg0_0
+			argumentDecoded0 = true
 		}
-		entryFailure = invoke(0, execution, arg0)
-		return entryFailure
+		if !argumentDecoded0 {
+			return gosraop.InvocationResult{
+				Err: decodeErr,
+			}
+		}
+		proxy.target.list(targetArg0)
+		return gosraop.InvocationResult{
+			Values: []gosraop.Value{},
+			Err:    entryFailure,
+		}
+	})
+	if invocationResult.Err != nil && len(invocationResult.Values) == 0 {
+		entryFailure = invocationResult.Err
+		return
 	}
-	failure := iocaop.Run(iocaop.Options{
-		Context:   entryContext,
-		Host:      proxy.host,
-		Signature: proxy.method2Signature,
-	}, executeInvocation)
-	entryFailure = failure
+	if len(invocationResult.Values) != 0 {
+		entryFailure = &gosraop.Error{
+			Code:   gosraop.InvalidResult,
+			Method: proxy.method2Signature.Identity(),
+		}
+		return
+	}
+	entryFailure = invocationResult.Err
 	return
 }
 
@@ -2822,90 +2782,49 @@ func (proxy *iocProxy2) get(arg0 *ioc13e11a3478.Context) {
 }
 
 func (proxy *iocProxy2) IocHTTPget(entryContext context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-	executeInvocation := func(execution context.Context, call *iocaop.Call) error {
-		entries := proxy.method3.Entries()
-		parameters := proxy.method3Signature.Parameters()
-		_ = parameters
-		var invoke func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error)
-		invoke = func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-			// Only the end of the entered chain calls the raw target. Explicit
-			// Replay may reach it again through a fresh downstream traversal.
-			if index == len(entries) {
-				originalRequest := arg0.Request
-				// Native handlers and their service calls must see the effective
-				// AOP Context; restore the adapter's request when this entry exits.
-				arg0.Request = originalRequest.WithContext(execution)
-				defer func() {
-					arg0.Request = originalRequest
-				}()
-				proxy.target.get(arg0)
-				return nil
-			}
-			entry := entries[index]
-			resource, resolveErr := entry.Resolve(execution)
-			if resolveErr != nil {
-				entryFailure = resolveErr
-				return
-			}
-			node := call.Node(execution, []gosraop.Argument{
-				{
-					Parameter: parameters[0],
-					Value:     arg0,
-				},
-			})
+	parameters := proxy.method3Signature.Parameters()
 
-			executeAdvice := func(execution context.Context) error {
-				switch entry.ID() {
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAround5dbb84935d1c3ad3(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
+	invocationResult := proxy.method3.Invoke(entryContext, []gosraop.Argument{
+		gosraop.NewArgument(parameters[0], gosraop.ValueOf(arg0)),
+	}, func(execution context.Context, businessArguments []gosraop.Argument) gosraop.InvocationResult {
+		var decodeErr error
 
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAroundc5cbaaca73331d9e(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
-
-				default:
-					panic(&gosraop.Error{
-						Code: gosraop.ProtocolMisuse,
-					})
-				}
-				return entryFailure
-			}
-			callErr := node.Execute(executeAdvice, resource.Cleanup)
-			entryFailure = callErr
-			return
+		originalRequest := arg0.Request
+		arg0.Request = originalRequest.WithContext(execution)
+		defer func() {
+			arg0.Request = originalRequest
+		}()
+		var targetArg0 *ioc13e11a3478.Context
+		argumentDecoded0 := false
+		var sourceArg0_0 *ioc13e11a3478.Context
+		sourceArg0_0, decodeErr = gosraop.ValueAs[*ioc13e11a3478.Context](businessArguments[0].Value())
+		if decodeErr == nil {
+			targetArg0 = sourceArg0_0
+			argumentDecoded0 = true
 		}
-		entryFailure = invoke(0, execution, arg0)
-		return entryFailure
+		if !argumentDecoded0 {
+			return gosraop.InvocationResult{
+				Err: decodeErr,
+			}
+		}
+		proxy.target.get(targetArg0)
+		return gosraop.InvocationResult{
+			Values: []gosraop.Value{},
+			Err:    entryFailure,
+		}
+	})
+	if invocationResult.Err != nil && len(invocationResult.Values) == 0 {
+		entryFailure = invocationResult.Err
+		return
 	}
-	failure := iocaop.Run(iocaop.Options{
-		Context:   entryContext,
-		Host:      proxy.host,
-		Signature: proxy.method3Signature,
-	}, executeInvocation)
-	entryFailure = failure
+	if len(invocationResult.Values) != 0 {
+		entryFailure = &gosraop.Error{
+			Code:   gosraop.InvalidResult,
+			Method: proxy.method3Signature.Identity(),
+		}
+		return
+	}
+	entryFailure = invocationResult.Err
 	return
 }
 
@@ -2916,90 +2835,49 @@ func (proxy *iocProxy2) update(arg0 *ioc13e11a3478.Context) {
 }
 
 func (proxy *iocProxy2) IocHTTPupdate(entryContext context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-	executeInvocation := func(execution context.Context, call *iocaop.Call) error {
-		entries := proxy.method4.Entries()
-		parameters := proxy.method4Signature.Parameters()
-		_ = parameters
-		var invoke func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error)
-		invoke = func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-			// Only the end of the entered chain calls the raw target. Explicit
-			// Replay may reach it again through a fresh downstream traversal.
-			if index == len(entries) {
-				originalRequest := arg0.Request
-				// Native handlers and their service calls must see the effective
-				// AOP Context; restore the adapter's request when this entry exits.
-				arg0.Request = originalRequest.WithContext(execution)
-				defer func() {
-					arg0.Request = originalRequest
-				}()
-				proxy.target.update(arg0)
-				return nil
-			}
-			entry := entries[index]
-			resource, resolveErr := entry.Resolve(execution)
-			if resolveErr != nil {
-				entryFailure = resolveErr
-				return
-			}
-			node := call.Node(execution, []gosraop.Argument{
-				{
-					Parameter: parameters[0],
-					Value:     arg0,
-				},
-			})
+	parameters := proxy.method4Signature.Parameters()
 
-			executeAdvice := func(execution context.Context) error {
-				switch entry.ID() {
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAround5dbb84935d1c3ad3(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
+	invocationResult := proxy.method4.Invoke(entryContext, []gosraop.Argument{
+		gosraop.NewArgument(parameters[0], gosraop.ValueOf(arg0)),
+	}, func(execution context.Context, businessArguments []gosraop.Argument) gosraop.InvocationResult {
+		var decodeErr error
 
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAroundc5cbaaca73331d9e(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
-
-				default:
-					panic(&gosraop.Error{
-						Code: gosraop.ProtocolMisuse,
-					})
-				}
-				return entryFailure
-			}
-			callErr := node.Execute(executeAdvice, resource.Cleanup)
-			entryFailure = callErr
-			return
+		originalRequest := arg0.Request
+		arg0.Request = originalRequest.WithContext(execution)
+		defer func() {
+			arg0.Request = originalRequest
+		}()
+		var targetArg0 *ioc13e11a3478.Context
+		argumentDecoded0 := false
+		var sourceArg0_0 *ioc13e11a3478.Context
+		sourceArg0_0, decodeErr = gosraop.ValueAs[*ioc13e11a3478.Context](businessArguments[0].Value())
+		if decodeErr == nil {
+			targetArg0 = sourceArg0_0
+			argumentDecoded0 = true
 		}
-		entryFailure = invoke(0, execution, arg0)
-		return entryFailure
+		if !argumentDecoded0 {
+			return gosraop.InvocationResult{
+				Err: decodeErr,
+			}
+		}
+		proxy.target.update(targetArg0)
+		return gosraop.InvocationResult{
+			Values: []gosraop.Value{},
+			Err:    entryFailure,
+		}
+	})
+	if invocationResult.Err != nil && len(invocationResult.Values) == 0 {
+		entryFailure = invocationResult.Err
+		return
 	}
-	failure := iocaop.Run(iocaop.Options{
-		Context:   entryContext,
-		Host:      proxy.host,
-		Signature: proxy.method4Signature,
-	}, executeInvocation)
-	entryFailure = failure
+	if len(invocationResult.Values) != 0 {
+		entryFailure = &gosraop.Error{
+			Code:   gosraop.InvalidResult,
+			Method: proxy.method4Signature.Identity(),
+		}
+		return
+	}
+	entryFailure = invocationResult.Err
 	return
 }
 
@@ -3010,90 +2888,49 @@ func (proxy *iocProxy2) delete(arg0 *ioc13e11a3478.Context) {
 }
 
 func (proxy *iocProxy2) IocHTTPdelete(entryContext context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-	executeInvocation := func(execution context.Context, call *iocaop.Call) error {
-		entries := proxy.method5.Entries()
-		parameters := proxy.method5Signature.Parameters()
-		_ = parameters
-		var invoke func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error)
-		invoke = func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-			// Only the end of the entered chain calls the raw target. Explicit
-			// Replay may reach it again through a fresh downstream traversal.
-			if index == len(entries) {
-				originalRequest := arg0.Request
-				// Native handlers and their service calls must see the effective
-				// AOP Context; restore the adapter's request when this entry exits.
-				arg0.Request = originalRequest.WithContext(execution)
-				defer func() {
-					arg0.Request = originalRequest
-				}()
-				proxy.target.delete(arg0)
-				return nil
-			}
-			entry := entries[index]
-			resource, resolveErr := entry.Resolve(execution)
-			if resolveErr != nil {
-				entryFailure = resolveErr
-				return
-			}
-			node := call.Node(execution, []gosraop.Argument{
-				{
-					Parameter: parameters[0],
-					Value:     arg0,
-				},
-			})
+	parameters := proxy.method5Signature.Parameters()
 
-			executeAdvice := func(execution context.Context) error {
-				switch entry.ID() {
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAround5dbb84935d1c3ad3(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
+	invocationResult := proxy.method5.Invoke(entryContext, []gosraop.Argument{
+		gosraop.NewArgument(parameters[0], gosraop.ValueOf(arg0)),
+	}, func(execution context.Context, businessArguments []gosraop.Argument) gosraop.InvocationResult {
+		var decodeErr error
 
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAroundc5cbaaca73331d9e(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
-
-				default:
-					panic(&gosraop.Error{
-						Code: gosraop.ProtocolMisuse,
-					})
-				}
-				return entryFailure
-			}
-			callErr := node.Execute(executeAdvice, resource.Cleanup)
-			entryFailure = callErr
-			return
+		originalRequest := arg0.Request
+		arg0.Request = originalRequest.WithContext(execution)
+		defer func() {
+			arg0.Request = originalRequest
+		}()
+		var targetArg0 *ioc13e11a3478.Context
+		argumentDecoded0 := false
+		var sourceArg0_0 *ioc13e11a3478.Context
+		sourceArg0_0, decodeErr = gosraop.ValueAs[*ioc13e11a3478.Context](businessArguments[0].Value())
+		if decodeErr == nil {
+			targetArg0 = sourceArg0_0
+			argumentDecoded0 = true
 		}
-		entryFailure = invoke(0, execution, arg0)
-		return entryFailure
+		if !argumentDecoded0 {
+			return gosraop.InvocationResult{
+				Err: decodeErr,
+			}
+		}
+		proxy.target.delete(targetArg0)
+		return gosraop.InvocationResult{
+			Values: []gosraop.Value{},
+			Err:    entryFailure,
+		}
+	})
+	if invocationResult.Err != nil && len(invocationResult.Values) == 0 {
+		entryFailure = invocationResult.Err
+		return
 	}
-	failure := iocaop.Run(iocaop.Options{
-		Context:   entryContext,
-		Host:      proxy.host,
-		Signature: proxy.method5Signature,
-	}, executeInvocation)
-	entryFailure = failure
+	if len(invocationResult.Values) != 0 {
+		entryFailure = &gosraop.Error{
+			Code:   gosraop.InvalidResult,
+			Method: proxy.method5Signature.Identity(),
+		}
+		return
+	}
+	entryFailure = invocationResult.Err
 	return
 }
 
@@ -3104,90 +2941,49 @@ func (proxy *iocProxy2) prepare(arg0 *ioc13e11a3478.Context) {
 }
 
 func (proxy *iocProxy2) IocHTTPprepare(entryContext context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-	executeInvocation := func(execution context.Context, call *iocaop.Call) error {
-		entries := proxy.method6.Entries()
-		parameters := proxy.method6Signature.Parameters()
-		_ = parameters
-		var invoke func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error)
-		invoke = func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-			// Only the end of the entered chain calls the raw target. Explicit
-			// Replay may reach it again through a fresh downstream traversal.
-			if index == len(entries) {
-				originalRequest := arg0.Request
-				// Native handlers and their service calls must see the effective
-				// AOP Context; restore the adapter's request when this entry exits.
-				arg0.Request = originalRequest.WithContext(execution)
-				defer func() {
-					arg0.Request = originalRequest
-				}()
-				proxy.target.prepare(arg0)
-				return nil
-			}
-			entry := entries[index]
-			resource, resolveErr := entry.Resolve(execution)
-			if resolveErr != nil {
-				entryFailure = resolveErr
-				return
-			}
-			node := call.Node(execution, []gosraop.Argument{
-				{
-					Parameter: parameters[0],
-					Value:     arg0,
-				},
-			})
+	parameters := proxy.method6Signature.Parameters()
 
-			executeAdvice := func(execution context.Context) error {
-				switch entry.ID() {
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAround5dbb84935d1c3ad3(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
+	invocationResult := proxy.method6.Invoke(entryContext, []gosraop.Argument{
+		gosraop.NewArgument(parameters[0], gosraop.ValueOf(arg0)),
+	}, func(execution context.Context, businessArguments []gosraop.Argument) gosraop.InvocationResult {
+		var decodeErr error
 
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAroundc5cbaaca73331d9e(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
-
-				default:
-					panic(&gosraop.Error{
-						Code: gosraop.ProtocolMisuse,
-					})
-				}
-				return entryFailure
-			}
-			callErr := node.Execute(executeAdvice, resource.Cleanup)
-			entryFailure = callErr
-			return
+		originalRequest := arg0.Request
+		arg0.Request = originalRequest.WithContext(execution)
+		defer func() {
+			arg0.Request = originalRequest
+		}()
+		var targetArg0 *ioc13e11a3478.Context
+		argumentDecoded0 := false
+		var sourceArg0_0 *ioc13e11a3478.Context
+		sourceArg0_0, decodeErr = gosraop.ValueAs[*ioc13e11a3478.Context](businessArguments[0].Value())
+		if decodeErr == nil {
+			targetArg0 = sourceArg0_0
+			argumentDecoded0 = true
 		}
-		entryFailure = invoke(0, execution, arg0)
-		return entryFailure
+		if !argumentDecoded0 {
+			return gosraop.InvocationResult{
+				Err: decodeErr,
+			}
+		}
+		proxy.target.prepare(targetArg0)
+		return gosraop.InvocationResult{
+			Values: []gosraop.Value{},
+			Err:    entryFailure,
+		}
+	})
+	if invocationResult.Err != nil && len(invocationResult.Values) == 0 {
+		entryFailure = invocationResult.Err
+		return
 	}
-	failure := iocaop.Run(iocaop.Options{
-		Context:   entryContext,
-		Host:      proxy.host,
-		Signature: proxy.method6Signature,
-	}, executeInvocation)
-	entryFailure = failure
+	if len(invocationResult.Values) != 0 {
+		entryFailure = &gosraop.Error{
+			Code:   gosraop.InvalidResult,
+			Method: proxy.method6Signature.Identity(),
+		}
+		return
+	}
+	entryFailure = invocationResult.Err
 	return
 }
 
@@ -3198,90 +2994,49 @@ func (proxy *iocProxy2) ready(arg0 *ioc13e11a3478.Context) {
 }
 
 func (proxy *iocProxy2) IocHTTPready(entryContext context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-	executeInvocation := func(execution context.Context, call *iocaop.Call) error {
-		entries := proxy.method7.Entries()
-		parameters := proxy.method7Signature.Parameters()
-		_ = parameters
-		var invoke func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error)
-		invoke = func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-			// Only the end of the entered chain calls the raw target. Explicit
-			// Replay may reach it again through a fresh downstream traversal.
-			if index == len(entries) {
-				originalRequest := arg0.Request
-				// Native handlers and their service calls must see the effective
-				// AOP Context; restore the adapter's request when this entry exits.
-				arg0.Request = originalRequest.WithContext(execution)
-				defer func() {
-					arg0.Request = originalRequest
-				}()
-				proxy.target.ready(arg0)
-				return nil
-			}
-			entry := entries[index]
-			resource, resolveErr := entry.Resolve(execution)
-			if resolveErr != nil {
-				entryFailure = resolveErr
-				return
-			}
-			node := call.Node(execution, []gosraop.Argument{
-				{
-					Parameter: parameters[0],
-					Value:     arg0,
-				},
-			})
+	parameters := proxy.method7Signature.Parameters()
 
-			executeAdvice := func(execution context.Context) error {
-				switch entry.ID() {
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAround5dbb84935d1c3ad3(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
+	invocationResult := proxy.method7.Invoke(entryContext, []gosraop.Argument{
+		gosraop.NewArgument(parameters[0], gosraop.ValueOf(arg0)),
+	}, func(execution context.Context, businessArguments []gosraop.Argument) gosraop.InvocationResult {
+		var decodeErr error
 
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAroundc5cbaaca73331d9e(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
-
-				default:
-					panic(&gosraop.Error{
-						Code: gosraop.ProtocolMisuse,
-					})
-				}
-				return entryFailure
-			}
-			callErr := node.Execute(executeAdvice, resource.Cleanup)
-			entryFailure = callErr
-			return
+		originalRequest := arg0.Request
+		arg0.Request = originalRequest.WithContext(execution)
+		defer func() {
+			arg0.Request = originalRequest
+		}()
+		var targetArg0 *ioc13e11a3478.Context
+		argumentDecoded0 := false
+		var sourceArg0_0 *ioc13e11a3478.Context
+		sourceArg0_0, decodeErr = gosraop.ValueAs[*ioc13e11a3478.Context](businessArguments[0].Value())
+		if decodeErr == nil {
+			targetArg0 = sourceArg0_0
+			argumentDecoded0 = true
 		}
-		entryFailure = invoke(0, execution, arg0)
-		return entryFailure
+		if !argumentDecoded0 {
+			return gosraop.InvocationResult{
+				Err: decodeErr,
+			}
+		}
+		proxy.target.ready(targetArg0)
+		return gosraop.InvocationResult{
+			Values: []gosraop.Value{},
+			Err:    entryFailure,
+		}
+	})
+	if invocationResult.Err != nil && len(invocationResult.Values) == 0 {
+		entryFailure = invocationResult.Err
+		return
 	}
-	failure := iocaop.Run(iocaop.Options{
-		Context:   entryContext,
-		Host:      proxy.host,
-		Signature: proxy.method7Signature,
-	}, executeInvocation)
-	entryFailure = failure
+	if len(invocationResult.Values) != 0 {
+		entryFailure = &gosraop.Error{
+			Code:   gosraop.InvalidResult,
+			Method: proxy.method7Signature.Identity(),
+		}
+		return
+	}
+	entryFailure = invocationResult.Err
 	return
 }
 
@@ -3292,90 +3047,49 @@ func (proxy *iocProxy2) collect(arg0 *ioc13e11a3478.Context) {
 }
 
 func (proxy *iocProxy2) IocHTTPcollect(entryContext context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-	executeInvocation := func(execution context.Context, call *iocaop.Call) error {
-		entries := proxy.method8.Entries()
-		parameters := proxy.method8Signature.Parameters()
-		_ = parameters
-		var invoke func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error)
-		invoke = func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-			// Only the end of the entered chain calls the raw target. Explicit
-			// Replay may reach it again through a fresh downstream traversal.
-			if index == len(entries) {
-				originalRequest := arg0.Request
-				// Native handlers and their service calls must see the effective
-				// AOP Context; restore the adapter's request when this entry exits.
-				arg0.Request = originalRequest.WithContext(execution)
-				defer func() {
-					arg0.Request = originalRequest
-				}()
-				proxy.target.collect(arg0)
-				return nil
-			}
-			entry := entries[index]
-			resource, resolveErr := entry.Resolve(execution)
-			if resolveErr != nil {
-				entryFailure = resolveErr
-				return
-			}
-			node := call.Node(execution, []gosraop.Argument{
-				{
-					Parameter: parameters[0],
-					Value:     arg0,
-				},
-			})
+	parameters := proxy.method8Signature.Parameters()
 
-			executeAdvice := func(execution context.Context) error {
-				switch entry.ID() {
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAround5dbb84935d1c3ad3(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
+	invocationResult := proxy.method8.Invoke(entryContext, []gosraop.Argument{
+		gosraop.NewArgument(parameters[0], gosraop.ValueOf(arg0)),
+	}, func(execution context.Context, businessArguments []gosraop.Argument) gosraop.InvocationResult {
+		var decodeErr error
 
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAroundc5cbaaca73331d9e(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
-
-				default:
-					panic(&gosraop.Error{
-						Code: gosraop.ProtocolMisuse,
-					})
-				}
-				return entryFailure
-			}
-			callErr := node.Execute(executeAdvice, resource.Cleanup)
-			entryFailure = callErr
-			return
+		originalRequest := arg0.Request
+		arg0.Request = originalRequest.WithContext(execution)
+		defer func() {
+			arg0.Request = originalRequest
+		}()
+		var targetArg0 *ioc13e11a3478.Context
+		argumentDecoded0 := false
+		var sourceArg0_0 *ioc13e11a3478.Context
+		sourceArg0_0, decodeErr = gosraop.ValueAs[*ioc13e11a3478.Context](businessArguments[0].Value())
+		if decodeErr == nil {
+			targetArg0 = sourceArg0_0
+			argumentDecoded0 = true
 		}
-		entryFailure = invoke(0, execution, arg0)
-		return entryFailure
+		if !argumentDecoded0 {
+			return gosraop.InvocationResult{
+				Err: decodeErr,
+			}
+		}
+		proxy.target.collect(targetArg0)
+		return gosraop.InvocationResult{
+			Values: []gosraop.Value{},
+			Err:    entryFailure,
+		}
+	})
+	if invocationResult.Err != nil && len(invocationResult.Values) == 0 {
+		entryFailure = invocationResult.Err
+		return
 	}
-	failure := iocaop.Run(iocaop.Options{
-		Context:   entryContext,
-		Host:      proxy.host,
-		Signature: proxy.method8Signature,
-	}, executeInvocation)
-	entryFailure = failure
+	if len(invocationResult.Values) != 0 {
+		entryFailure = &gosraop.Error{
+			Code:   gosraop.InvalidResult,
+			Method: proxy.method8Signature.Identity(),
+		}
+		return
+	}
+	entryFailure = invocationResult.Err
 	return
 }
 
@@ -3386,90 +3100,49 @@ func (proxy *iocProxy2) cancel(arg0 *ioc13e11a3478.Context) {
 }
 
 func (proxy *iocProxy2) IocHTTPcancel(entryContext context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-	executeInvocation := func(execution context.Context, call *iocaop.Call) error {
-		entries := proxy.method9.Entries()
-		parameters := proxy.method9Signature.Parameters()
-		_ = parameters
-		var invoke func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error)
-		invoke = func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-			// Only the end of the entered chain calls the raw target. Explicit
-			// Replay may reach it again through a fresh downstream traversal.
-			if index == len(entries) {
-				originalRequest := arg0.Request
-				// Native handlers and their service calls must see the effective
-				// AOP Context; restore the adapter's request when this entry exits.
-				arg0.Request = originalRequest.WithContext(execution)
-				defer func() {
-					arg0.Request = originalRequest
-				}()
-				proxy.target.cancel(arg0)
-				return nil
-			}
-			entry := entries[index]
-			resource, resolveErr := entry.Resolve(execution)
-			if resolveErr != nil {
-				entryFailure = resolveErr
-				return
-			}
-			node := call.Node(execution, []gosraop.Argument{
-				{
-					Parameter: parameters[0],
-					Value:     arg0,
-				},
-			})
+	parameters := proxy.method9Signature.Parameters()
 
-			executeAdvice := func(execution context.Context) error {
-				switch entry.ID() {
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAround5dbb84935d1c3ad3(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
+	invocationResult := proxy.method9.Invoke(entryContext, []gosraop.Argument{
+		gosraop.NewArgument(parameters[0], gosraop.ValueOf(arg0)),
+	}, func(execution context.Context, businessArguments []gosraop.Argument) gosraop.InvocationResult {
+		var decodeErr error
 
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAroundc5cbaaca73331d9e(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
-
-				default:
-					panic(&gosraop.Error{
-						Code: gosraop.ProtocolMisuse,
-					})
-				}
-				return entryFailure
-			}
-			callErr := node.Execute(executeAdvice, resource.Cleanup)
-			entryFailure = callErr
-			return
+		originalRequest := arg0.Request
+		arg0.Request = originalRequest.WithContext(execution)
+		defer func() {
+			arg0.Request = originalRequest
+		}()
+		var targetArg0 *ioc13e11a3478.Context
+		argumentDecoded0 := false
+		var sourceArg0_0 *ioc13e11a3478.Context
+		sourceArg0_0, decodeErr = gosraop.ValueAs[*ioc13e11a3478.Context](businessArguments[0].Value())
+		if decodeErr == nil {
+			targetArg0 = sourceArg0_0
+			argumentDecoded0 = true
 		}
-		entryFailure = invoke(0, execution, arg0)
-		return entryFailure
+		if !argumentDecoded0 {
+			return gosraop.InvocationResult{
+				Err: decodeErr,
+			}
+		}
+		proxy.target.cancel(targetArg0)
+		return gosraop.InvocationResult{
+			Values: []gosraop.Value{},
+			Err:    entryFailure,
+		}
+	})
+	if invocationResult.Err != nil && len(invocationResult.Values) == 0 {
+		entryFailure = invocationResult.Err
+		return
 	}
-	failure := iocaop.Run(iocaop.Options{
-		Context:   entryContext,
-		Host:      proxy.host,
-		Signature: proxy.method9Signature,
-	}, executeInvocation)
-	entryFailure = failure
+	if len(invocationResult.Values) != 0 {
+		entryFailure = &gosraop.Error{
+			Code:   gosraop.InvalidResult,
+			Method: proxy.method9Signature.Identity(),
+		}
+		return
+	}
+	entryFailure = invocationResult.Err
 	return
 }
 
@@ -4642,8 +4315,7 @@ type iocProxy3 struct {
 	method10Signature gosraop.Signature
 }
 
-// newiocProxy3 wraps the initialized raw value under its allocation-specific host.
-// ctx covers chain assembly; host owns Advice resolution and invocation admission.
+// newiocProxy3 binds the generated proxy to the initialized target allocation.
 func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, error) {
 	proxy := &iocProxy3{
 		target: value.(*Pages),
@@ -4660,11 +4332,11 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method0Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
 		Metadata: method0Metadata,
-
 		Identity: gosraop.MethodIdentity{
 			BeanID: "github.com/longxi-go/ioc/examples/coffee/internal/controller.Pages",
 			Name:   "styles",
 		},
+		HasContext: false,
 		Parameters: []gosraop.Parameter{
 			{
 				Index: 0,
@@ -4678,7 +4350,14 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 				Variadic: false,
 			},
 		},
-		Results:    []gosraop.TypeDescriptor{},
+		Results: []gosraop.TypeDescriptor{
+			iocAOPType(gosraop.TypeDefinition{
+				Kind:        gosraop.InterfaceKind,
+				Name:        "error",
+				PackagePath: "",
+				Display:     "error",
+			}),
+		},
 		Interfaces: []gosraop.TypeDescriptor{},
 	})
 	if err != nil {
@@ -4686,7 +4365,7 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method0, err = iocaop.AssembleMethod(ctx, host, proxy.method0Signature, []iocaop.Binding{
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog",
 			Group:     "",
 			Singleton: true,
@@ -4706,11 +4385,11 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method1Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
 		Metadata: method1Metadata,
-
 		Identity: gosraop.MethodIdentity{
 			BeanID: "github.com/longxi-go/ioc/examples/coffee/internal/controller.Pages",
 			Name:   "newOrder",
 		},
+		HasContext: false,
 		Parameters: []gosraop.Parameter{
 			{
 				Index: 0,
@@ -4724,7 +4403,14 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 				Variadic: false,
 			},
 		},
-		Results:    []gosraop.TypeDescriptor{},
+		Results: []gosraop.TypeDescriptor{
+			iocAOPType(gosraop.TypeDefinition{
+				Kind:        gosraop.InterfaceKind,
+				Name:        "error",
+				PackagePath: "",
+				Display:     "error",
+			}),
+		},
 		Interfaces: []gosraop.TypeDescriptor{},
 	})
 	if err != nil {
@@ -4732,14 +4418,14 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method1, err = iocaop.AssembleMethod(ctx, host, proxy.method1Signature, []iocaop.Binding{
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication",
 			Group:     "",
 			Singleton: true,
 			Order:     new(-200),
 		},
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog",
 			Group:     "",
 			Singleton: true,
@@ -4759,11 +4445,11 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method2Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
 		Metadata: method2Metadata,
-
 		Identity: gosraop.MethodIdentity{
 			BeanID: "github.com/longxi-go/ioc/examples/coffee/internal/controller.Pages",
 			Name:   "list",
 		},
+		HasContext: false,
 		Parameters: []gosraop.Parameter{
 			{
 				Index: 0,
@@ -4777,7 +4463,14 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 				Variadic: false,
 			},
 		},
-		Results:    []gosraop.TypeDescriptor{},
+		Results: []gosraop.TypeDescriptor{
+			iocAOPType(gosraop.TypeDefinition{
+				Kind:        gosraop.InterfaceKind,
+				Name:        "error",
+				PackagePath: "",
+				Display:     "error",
+			}),
+		},
 		Interfaces: []gosraop.TypeDescriptor{},
 	})
 	if err != nil {
@@ -4785,14 +4478,14 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method2, err = iocaop.AssembleMethod(ctx, host, proxy.method2Signature, []iocaop.Binding{
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication",
 			Group:     "",
 			Singleton: true,
 			Order:     new(-200),
 		},
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog",
 			Group:     "",
 			Singleton: true,
@@ -4812,11 +4505,11 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method3Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
 		Metadata: method3Metadata,
-
 		Identity: gosraop.MethodIdentity{
 			BeanID: "github.com/longxi-go/ioc/examples/coffee/internal/controller.Pages",
 			Name:   "get",
 		},
+		HasContext: false,
 		Parameters: []gosraop.Parameter{
 			{
 				Index: 0,
@@ -4830,7 +4523,14 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 				Variadic: false,
 			},
 		},
-		Results:    []gosraop.TypeDescriptor{},
+		Results: []gosraop.TypeDescriptor{
+			iocAOPType(gosraop.TypeDefinition{
+				Kind:        gosraop.InterfaceKind,
+				Name:        "error",
+				PackagePath: "",
+				Display:     "error",
+			}),
+		},
 		Interfaces: []gosraop.TypeDescriptor{},
 	})
 	if err != nil {
@@ -4838,14 +4538,14 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method3, err = iocaop.AssembleMethod(ctx, host, proxy.method3Signature, []iocaop.Binding{
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication",
 			Group:     "",
 			Singleton: true,
 			Order:     new(-200),
 		},
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog",
 			Group:     "",
 			Singleton: true,
@@ -4865,11 +4565,11 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method4Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
 		Metadata: method4Metadata,
-
 		Identity: gosraop.MethodIdentity{
 			BeanID: "github.com/longxi-go/ioc/examples/coffee/internal/controller.Pages",
 			Name:   "create",
 		},
+		HasContext: false,
 		Parameters: []gosraop.Parameter{
 			{
 				Index: 0,
@@ -4883,7 +4583,14 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 				Variadic: false,
 			},
 		},
-		Results:    []gosraop.TypeDescriptor{},
+		Results: []gosraop.TypeDescriptor{
+			iocAOPType(gosraop.TypeDefinition{
+				Kind:        gosraop.InterfaceKind,
+				Name:        "error",
+				PackagePath: "",
+				Display:     "error",
+			}),
+		},
 		Interfaces: []gosraop.TypeDescriptor{},
 	})
 	if err != nil {
@@ -4891,14 +4598,14 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method4, err = iocaop.AssembleMethod(ctx, host, proxy.method4Signature, []iocaop.Binding{
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication",
 			Group:     "",
 			Singleton: true,
 			Order:     new(-200),
 		},
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog",
 			Group:     "",
 			Singleton: true,
@@ -4918,11 +4625,11 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method5Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
 		Metadata: method5Metadata,
-
 		Identity: gosraop.MethodIdentity{
 			BeanID: "github.com/longxi-go/ioc/examples/coffee/internal/controller.Pages",
 			Name:   "update",
 		},
+		HasContext: false,
 		Parameters: []gosraop.Parameter{
 			{
 				Index: 0,
@@ -4936,7 +4643,14 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 				Variadic: false,
 			},
 		},
-		Results:    []gosraop.TypeDescriptor{},
+		Results: []gosraop.TypeDescriptor{
+			iocAOPType(gosraop.TypeDefinition{
+				Kind:        gosraop.InterfaceKind,
+				Name:        "error",
+				PackagePath: "",
+				Display:     "error",
+			}),
+		},
 		Interfaces: []gosraop.TypeDescriptor{},
 	})
 	if err != nil {
@@ -4944,14 +4658,14 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method5, err = iocaop.AssembleMethod(ctx, host, proxy.method5Signature, []iocaop.Binding{
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication",
 			Group:     "",
 			Singleton: true,
 			Order:     new(-200),
 		},
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog",
 			Group:     "",
 			Singleton: true,
@@ -4971,11 +4685,11 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method6Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
 		Metadata: method6Metadata,
-
 		Identity: gosraop.MethodIdentity{
 			BeanID: "github.com/longxi-go/ioc/examples/coffee/internal/controller.Pages",
 			Name:   "delete",
 		},
+		HasContext: false,
 		Parameters: []gosraop.Parameter{
 			{
 				Index: 0,
@@ -4989,7 +4703,14 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 				Variadic: false,
 			},
 		},
-		Results:    []gosraop.TypeDescriptor{},
+		Results: []gosraop.TypeDescriptor{
+			iocAOPType(gosraop.TypeDefinition{
+				Kind:        gosraop.InterfaceKind,
+				Name:        "error",
+				PackagePath: "",
+				Display:     "error",
+			}),
+		},
 		Interfaces: []gosraop.TypeDescriptor{},
 	})
 	if err != nil {
@@ -4997,14 +4718,14 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method6, err = iocaop.AssembleMethod(ctx, host, proxy.method6Signature, []iocaop.Binding{
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication",
 			Group:     "",
 			Singleton: true,
 			Order:     new(-200),
 		},
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog",
 			Group:     "",
 			Singleton: true,
@@ -5024,11 +4745,11 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method7Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
 		Metadata: method7Metadata,
-
 		Identity: gosraop.MethodIdentity{
 			BeanID: "github.com/longxi-go/ioc/examples/coffee/internal/controller.Pages",
 			Name:   "prepare",
 		},
+		HasContext: false,
 		Parameters: []gosraop.Parameter{
 			{
 				Index: 0,
@@ -5042,7 +4763,14 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 				Variadic: false,
 			},
 		},
-		Results:    []gosraop.TypeDescriptor{},
+		Results: []gosraop.TypeDescriptor{
+			iocAOPType(gosraop.TypeDefinition{
+				Kind:        gosraop.InterfaceKind,
+				Name:        "error",
+				PackagePath: "",
+				Display:     "error",
+			}),
+		},
 		Interfaces: []gosraop.TypeDescriptor{},
 	})
 	if err != nil {
@@ -5050,14 +4778,14 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method7, err = iocaop.AssembleMethod(ctx, host, proxy.method7Signature, []iocaop.Binding{
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication",
 			Group:     "",
 			Singleton: true,
 			Order:     new(-200),
 		},
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog",
 			Group:     "",
 			Singleton: true,
@@ -5077,11 +4805,11 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method8Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
 		Metadata: method8Metadata,
-
 		Identity: gosraop.MethodIdentity{
 			BeanID: "github.com/longxi-go/ioc/examples/coffee/internal/controller.Pages",
 			Name:   "ready",
 		},
+		HasContext: false,
 		Parameters: []gosraop.Parameter{
 			{
 				Index: 0,
@@ -5095,7 +4823,14 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 				Variadic: false,
 			},
 		},
-		Results:    []gosraop.TypeDescriptor{},
+		Results: []gosraop.TypeDescriptor{
+			iocAOPType(gosraop.TypeDefinition{
+				Kind:        gosraop.InterfaceKind,
+				Name:        "error",
+				PackagePath: "",
+				Display:     "error",
+			}),
+		},
 		Interfaces: []gosraop.TypeDescriptor{},
 	})
 	if err != nil {
@@ -5103,14 +4838,14 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method8, err = iocaop.AssembleMethod(ctx, host, proxy.method8Signature, []iocaop.Binding{
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication",
 			Group:     "",
 			Singleton: true,
 			Order:     new(-200),
 		},
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog",
 			Group:     "",
 			Singleton: true,
@@ -5130,11 +4865,11 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method9Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
 		Metadata: method9Metadata,
-
 		Identity: gosraop.MethodIdentity{
 			BeanID: "github.com/longxi-go/ioc/examples/coffee/internal/controller.Pages",
 			Name:   "collect",
 		},
+		HasContext: false,
 		Parameters: []gosraop.Parameter{
 			{
 				Index: 0,
@@ -5148,7 +4883,14 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 				Variadic: false,
 			},
 		},
-		Results:    []gosraop.TypeDescriptor{},
+		Results: []gosraop.TypeDescriptor{
+			iocAOPType(gosraop.TypeDefinition{
+				Kind:        gosraop.InterfaceKind,
+				Name:        "error",
+				PackagePath: "",
+				Display:     "error",
+			}),
+		},
 		Interfaces: []gosraop.TypeDescriptor{},
 	})
 	if err != nil {
@@ -5156,14 +4898,14 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method9, err = iocaop.AssembleMethod(ctx, host, proxy.method9Signature, []iocaop.Binding{
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication",
 			Group:     "",
 			Singleton: true,
 			Order:     new(-200),
 		},
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog",
 			Group:     "",
 			Singleton: true,
@@ -5183,11 +4925,11 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method10Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
 		Metadata: method10Metadata,
-
 		Identity: gosraop.MethodIdentity{
 			BeanID: "github.com/longxi-go/ioc/examples/coffee/internal/controller.Pages",
 			Name:   "cancel",
 		},
+		HasContext: false,
 		Parameters: []gosraop.Parameter{
 			{
 				Index: 0,
@@ -5201,7 +4943,14 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 				Variadic: false,
 			},
 		},
-		Results:    []gosraop.TypeDescriptor{},
+		Results: []gosraop.TypeDescriptor{
+			iocAOPType(gosraop.TypeDefinition{
+				Kind:        gosraop.InterfaceKind,
+				Name:        "error",
+				PackagePath: "",
+				Display:     "error",
+			}),
+		},
 		Interfaces: []gosraop.TypeDescriptor{},
 	})
 	if err != nil {
@@ -5209,14 +4958,14 @@ func newiocProxy3(ctx context.Context, value any, host iocaop.Registry) (any, er
 	}
 	proxy.method10, err = iocaop.AssembleMethod(ctx, host, proxy.method10Signature, []iocaop.Binding{
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication",
 			Group:     "",
 			Singleton: true,
 			Order:     new(-200),
 		},
 		{
-			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log",
+			ID:        "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Invoke",
 			Bean:      "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog",
 			Group:     "",
 			Singleton: true,
@@ -5237,75 +4986,49 @@ func (proxy *iocProxy3) styles(arg0 *ioc13e11a3478.Context) {
 }
 
 func (proxy *iocProxy3) IocHTTPstyles(entryContext context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-	executeInvocation := func(execution context.Context, call *iocaop.Call) error {
-		entries := proxy.method0.Entries()
-		parameters := proxy.method0Signature.Parameters()
-		_ = parameters
-		var invoke func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error)
-		invoke = func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-			// Only the end of the entered chain calls the raw target. Explicit
-			// Replay may reach it again through a fresh downstream traversal.
-			if index == len(entries) {
-				originalRequest := arg0.Request
-				// Native handlers and their service calls must see the effective
-				// AOP Context; restore the adapter's request when this entry exits.
-				arg0.Request = originalRequest.WithContext(execution)
-				defer func() {
-					arg0.Request = originalRequest
-				}()
-				proxy.target.styles(arg0)
-				return nil
-			}
-			entry := entries[index]
-			resource, resolveErr := entry.Resolve(execution)
-			if resolveErr != nil {
-				entryFailure = resolveErr
-				return
-			}
-			node := call.Node(execution, []gosraop.Argument{
-				{
-					Parameter: parameters[0],
-					Value:     arg0,
-				},
-			})
+	parameters := proxy.method0Signature.Parameters()
 
-			executeAdvice := func(execution context.Context) error {
-				switch entry.ID() {
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAroundc5cbaaca73331d9e(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
+	invocationResult := proxy.method0.Invoke(entryContext, []gosraop.Argument{
+		gosraop.NewArgument(parameters[0], gosraop.ValueOf(arg0)),
+	}, func(execution context.Context, businessArguments []gosraop.Argument) gosraop.InvocationResult {
+		var decodeErr error
 
-				default:
-					panic(&gosraop.Error{
-						Code: gosraop.ProtocolMisuse,
-					})
-				}
-				return entryFailure
-			}
-			callErr := node.Execute(executeAdvice, resource.Cleanup)
-			entryFailure = callErr
-			return
+		originalRequest := arg0.Request
+		arg0.Request = originalRequest.WithContext(execution)
+		defer func() {
+			arg0.Request = originalRequest
+		}()
+		var targetArg0 *ioc13e11a3478.Context
+		argumentDecoded0 := false
+		var sourceArg0_0 *ioc13e11a3478.Context
+		sourceArg0_0, decodeErr = gosraop.ValueAs[*ioc13e11a3478.Context](businessArguments[0].Value())
+		if decodeErr == nil {
+			targetArg0 = sourceArg0_0
+			argumentDecoded0 = true
 		}
-		entryFailure = invoke(0, execution, arg0)
-		return entryFailure
+		if !argumentDecoded0 {
+			return gosraop.InvocationResult{
+				Err: decodeErr,
+			}
+		}
+		proxy.target.styles(targetArg0)
+		return gosraop.InvocationResult{
+			Values: []gosraop.Value{},
+			Err:    entryFailure,
+		}
+	})
+	if invocationResult.Err != nil && len(invocationResult.Values) == 0 {
+		entryFailure = invocationResult.Err
+		return
 	}
-	failure := iocaop.Run(iocaop.Options{
-		Context:   entryContext,
-		Host:      proxy.host,
-		Signature: proxy.method0Signature,
-	}, executeInvocation)
-	entryFailure = failure
+	if len(invocationResult.Values) != 0 {
+		entryFailure = &gosraop.Error{
+			Code:   gosraop.InvalidResult,
+			Method: proxy.method0Signature.Identity(),
+		}
+		return
+	}
+	entryFailure = invocationResult.Err
 	return
 }
 
@@ -5316,90 +5039,49 @@ func (proxy *iocProxy3) newOrder(arg0 *ioc13e11a3478.Context) {
 }
 
 func (proxy *iocProxy3) IocHTTPnewOrder(entryContext context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-	executeInvocation := func(execution context.Context, call *iocaop.Call) error {
-		entries := proxy.method1.Entries()
-		parameters := proxy.method1Signature.Parameters()
-		_ = parameters
-		var invoke func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error)
-		invoke = func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-			// Only the end of the entered chain calls the raw target. Explicit
-			// Replay may reach it again through a fresh downstream traversal.
-			if index == len(entries) {
-				originalRequest := arg0.Request
-				// Native handlers and their service calls must see the effective
-				// AOP Context; restore the adapter's request when this entry exits.
-				arg0.Request = originalRequest.WithContext(execution)
-				defer func() {
-					arg0.Request = originalRequest
-				}()
-				proxy.target.newOrder(arg0)
-				return nil
-			}
-			entry := entries[index]
-			resource, resolveErr := entry.Resolve(execution)
-			if resolveErr != nil {
-				entryFailure = resolveErr
-				return
-			}
-			node := call.Node(execution, []gosraop.Argument{
-				{
-					Parameter: parameters[0],
-					Value:     arg0,
-				},
-			})
+	parameters := proxy.method1Signature.Parameters()
 
-			executeAdvice := func(execution context.Context) error {
-				switch entry.ID() {
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAround5dbb84935d1c3ad3(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
+	invocationResult := proxy.method1.Invoke(entryContext, []gosraop.Argument{
+		gosraop.NewArgument(parameters[0], gosraop.ValueOf(arg0)),
+	}, func(execution context.Context, businessArguments []gosraop.Argument) gosraop.InvocationResult {
+		var decodeErr error
 
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAroundc5cbaaca73331d9e(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
-
-				default:
-					panic(&gosraop.Error{
-						Code: gosraop.ProtocolMisuse,
-					})
-				}
-				return entryFailure
-			}
-			callErr := node.Execute(executeAdvice, resource.Cleanup)
-			entryFailure = callErr
-			return
+		originalRequest := arg0.Request
+		arg0.Request = originalRequest.WithContext(execution)
+		defer func() {
+			arg0.Request = originalRequest
+		}()
+		var targetArg0 *ioc13e11a3478.Context
+		argumentDecoded0 := false
+		var sourceArg0_0 *ioc13e11a3478.Context
+		sourceArg0_0, decodeErr = gosraop.ValueAs[*ioc13e11a3478.Context](businessArguments[0].Value())
+		if decodeErr == nil {
+			targetArg0 = sourceArg0_0
+			argumentDecoded0 = true
 		}
-		entryFailure = invoke(0, execution, arg0)
-		return entryFailure
+		if !argumentDecoded0 {
+			return gosraop.InvocationResult{
+				Err: decodeErr,
+			}
+		}
+		proxy.target.newOrder(targetArg0)
+		return gosraop.InvocationResult{
+			Values: []gosraop.Value{},
+			Err:    entryFailure,
+		}
+	})
+	if invocationResult.Err != nil && len(invocationResult.Values) == 0 {
+		entryFailure = invocationResult.Err
+		return
 	}
-	failure := iocaop.Run(iocaop.Options{
-		Context:   entryContext,
-		Host:      proxy.host,
-		Signature: proxy.method1Signature,
-	}, executeInvocation)
-	entryFailure = failure
+	if len(invocationResult.Values) != 0 {
+		entryFailure = &gosraop.Error{
+			Code:   gosraop.InvalidResult,
+			Method: proxy.method1Signature.Identity(),
+		}
+		return
+	}
+	entryFailure = invocationResult.Err
 	return
 }
 
@@ -5410,90 +5092,49 @@ func (proxy *iocProxy3) list(arg0 *ioc13e11a3478.Context) {
 }
 
 func (proxy *iocProxy3) IocHTTPlist(entryContext context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-	executeInvocation := func(execution context.Context, call *iocaop.Call) error {
-		entries := proxy.method2.Entries()
-		parameters := proxy.method2Signature.Parameters()
-		_ = parameters
-		var invoke func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error)
-		invoke = func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-			// Only the end of the entered chain calls the raw target. Explicit
-			// Replay may reach it again through a fresh downstream traversal.
-			if index == len(entries) {
-				originalRequest := arg0.Request
-				// Native handlers and their service calls must see the effective
-				// AOP Context; restore the adapter's request when this entry exits.
-				arg0.Request = originalRequest.WithContext(execution)
-				defer func() {
-					arg0.Request = originalRequest
-				}()
-				proxy.target.list(arg0)
-				return nil
-			}
-			entry := entries[index]
-			resource, resolveErr := entry.Resolve(execution)
-			if resolveErr != nil {
-				entryFailure = resolveErr
-				return
-			}
-			node := call.Node(execution, []gosraop.Argument{
-				{
-					Parameter: parameters[0],
-					Value:     arg0,
-				},
-			})
+	parameters := proxy.method2Signature.Parameters()
 
-			executeAdvice := func(execution context.Context) error {
-				switch entry.ID() {
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAround5dbb84935d1c3ad3(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
+	invocationResult := proxy.method2.Invoke(entryContext, []gosraop.Argument{
+		gosraop.NewArgument(parameters[0], gosraop.ValueOf(arg0)),
+	}, func(execution context.Context, businessArguments []gosraop.Argument) gosraop.InvocationResult {
+		var decodeErr error
 
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAroundc5cbaaca73331d9e(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
-
-				default:
-					panic(&gosraop.Error{
-						Code: gosraop.ProtocolMisuse,
-					})
-				}
-				return entryFailure
-			}
-			callErr := node.Execute(executeAdvice, resource.Cleanup)
-			entryFailure = callErr
-			return
+		originalRequest := arg0.Request
+		arg0.Request = originalRequest.WithContext(execution)
+		defer func() {
+			arg0.Request = originalRequest
+		}()
+		var targetArg0 *ioc13e11a3478.Context
+		argumentDecoded0 := false
+		var sourceArg0_0 *ioc13e11a3478.Context
+		sourceArg0_0, decodeErr = gosraop.ValueAs[*ioc13e11a3478.Context](businessArguments[0].Value())
+		if decodeErr == nil {
+			targetArg0 = sourceArg0_0
+			argumentDecoded0 = true
 		}
-		entryFailure = invoke(0, execution, arg0)
-		return entryFailure
+		if !argumentDecoded0 {
+			return gosraop.InvocationResult{
+				Err: decodeErr,
+			}
+		}
+		proxy.target.list(targetArg0)
+		return gosraop.InvocationResult{
+			Values: []gosraop.Value{},
+			Err:    entryFailure,
+		}
+	})
+	if invocationResult.Err != nil && len(invocationResult.Values) == 0 {
+		entryFailure = invocationResult.Err
+		return
 	}
-	failure := iocaop.Run(iocaop.Options{
-		Context:   entryContext,
-		Host:      proxy.host,
-		Signature: proxy.method2Signature,
-	}, executeInvocation)
-	entryFailure = failure
+	if len(invocationResult.Values) != 0 {
+		entryFailure = &gosraop.Error{
+			Code:   gosraop.InvalidResult,
+			Method: proxy.method2Signature.Identity(),
+		}
+		return
+	}
+	entryFailure = invocationResult.Err
 	return
 }
 
@@ -5504,90 +5145,49 @@ func (proxy *iocProxy3) get(arg0 *ioc13e11a3478.Context) {
 }
 
 func (proxy *iocProxy3) IocHTTPget(entryContext context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-	executeInvocation := func(execution context.Context, call *iocaop.Call) error {
-		entries := proxy.method3.Entries()
-		parameters := proxy.method3Signature.Parameters()
-		_ = parameters
-		var invoke func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error)
-		invoke = func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-			// Only the end of the entered chain calls the raw target. Explicit
-			// Replay may reach it again through a fresh downstream traversal.
-			if index == len(entries) {
-				originalRequest := arg0.Request
-				// Native handlers and their service calls must see the effective
-				// AOP Context; restore the adapter's request when this entry exits.
-				arg0.Request = originalRequest.WithContext(execution)
-				defer func() {
-					arg0.Request = originalRequest
-				}()
-				proxy.target.get(arg0)
-				return nil
-			}
-			entry := entries[index]
-			resource, resolveErr := entry.Resolve(execution)
-			if resolveErr != nil {
-				entryFailure = resolveErr
-				return
-			}
-			node := call.Node(execution, []gosraop.Argument{
-				{
-					Parameter: parameters[0],
-					Value:     arg0,
-				},
-			})
+	parameters := proxy.method3Signature.Parameters()
 
-			executeAdvice := func(execution context.Context) error {
-				switch entry.ID() {
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAround5dbb84935d1c3ad3(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
+	invocationResult := proxy.method3.Invoke(entryContext, []gosraop.Argument{
+		gosraop.NewArgument(parameters[0], gosraop.ValueOf(arg0)),
+	}, func(execution context.Context, businessArguments []gosraop.Argument) gosraop.InvocationResult {
+		var decodeErr error
 
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAroundc5cbaaca73331d9e(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
-
-				default:
-					panic(&gosraop.Error{
-						Code: gosraop.ProtocolMisuse,
-					})
-				}
-				return entryFailure
-			}
-			callErr := node.Execute(executeAdvice, resource.Cleanup)
-			entryFailure = callErr
-			return
+		originalRequest := arg0.Request
+		arg0.Request = originalRequest.WithContext(execution)
+		defer func() {
+			arg0.Request = originalRequest
+		}()
+		var targetArg0 *ioc13e11a3478.Context
+		argumentDecoded0 := false
+		var sourceArg0_0 *ioc13e11a3478.Context
+		sourceArg0_0, decodeErr = gosraop.ValueAs[*ioc13e11a3478.Context](businessArguments[0].Value())
+		if decodeErr == nil {
+			targetArg0 = sourceArg0_0
+			argumentDecoded0 = true
 		}
-		entryFailure = invoke(0, execution, arg0)
-		return entryFailure
+		if !argumentDecoded0 {
+			return gosraop.InvocationResult{
+				Err: decodeErr,
+			}
+		}
+		proxy.target.get(targetArg0)
+		return gosraop.InvocationResult{
+			Values: []gosraop.Value{},
+			Err:    entryFailure,
+		}
+	})
+	if invocationResult.Err != nil && len(invocationResult.Values) == 0 {
+		entryFailure = invocationResult.Err
+		return
 	}
-	failure := iocaop.Run(iocaop.Options{
-		Context:   entryContext,
-		Host:      proxy.host,
-		Signature: proxy.method3Signature,
-	}, executeInvocation)
-	entryFailure = failure
+	if len(invocationResult.Values) != 0 {
+		entryFailure = &gosraop.Error{
+			Code:   gosraop.InvalidResult,
+			Method: proxy.method3Signature.Identity(),
+		}
+		return
+	}
+	entryFailure = invocationResult.Err
 	return
 }
 
@@ -5598,90 +5198,49 @@ func (proxy *iocProxy3) create(arg0 *ioc13e11a3478.Context) {
 }
 
 func (proxy *iocProxy3) IocHTTPcreate(entryContext context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-	executeInvocation := func(execution context.Context, call *iocaop.Call) error {
-		entries := proxy.method4.Entries()
-		parameters := proxy.method4Signature.Parameters()
-		_ = parameters
-		var invoke func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error)
-		invoke = func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-			// Only the end of the entered chain calls the raw target. Explicit
-			// Replay may reach it again through a fresh downstream traversal.
-			if index == len(entries) {
-				originalRequest := arg0.Request
-				// Native handlers and their service calls must see the effective
-				// AOP Context; restore the adapter's request when this entry exits.
-				arg0.Request = originalRequest.WithContext(execution)
-				defer func() {
-					arg0.Request = originalRequest
-				}()
-				proxy.target.create(arg0)
-				return nil
-			}
-			entry := entries[index]
-			resource, resolveErr := entry.Resolve(execution)
-			if resolveErr != nil {
-				entryFailure = resolveErr
-				return
-			}
-			node := call.Node(execution, []gosraop.Argument{
-				{
-					Parameter: parameters[0],
-					Value:     arg0,
-				},
-			})
+	parameters := proxy.method4Signature.Parameters()
 
-			executeAdvice := func(execution context.Context) error {
-				switch entry.ID() {
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAround5dbb84935d1c3ad3(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
+	invocationResult := proxy.method4.Invoke(entryContext, []gosraop.Argument{
+		gosraop.NewArgument(parameters[0], gosraop.ValueOf(arg0)),
+	}, func(execution context.Context, businessArguments []gosraop.Argument) gosraop.InvocationResult {
+		var decodeErr error
 
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAroundc5cbaaca73331d9e(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
-
-				default:
-					panic(&gosraop.Error{
-						Code: gosraop.ProtocolMisuse,
-					})
-				}
-				return entryFailure
-			}
-			callErr := node.Execute(executeAdvice, resource.Cleanup)
-			entryFailure = callErr
-			return
+		originalRequest := arg0.Request
+		arg0.Request = originalRequest.WithContext(execution)
+		defer func() {
+			arg0.Request = originalRequest
+		}()
+		var targetArg0 *ioc13e11a3478.Context
+		argumentDecoded0 := false
+		var sourceArg0_0 *ioc13e11a3478.Context
+		sourceArg0_0, decodeErr = gosraop.ValueAs[*ioc13e11a3478.Context](businessArguments[0].Value())
+		if decodeErr == nil {
+			targetArg0 = sourceArg0_0
+			argumentDecoded0 = true
 		}
-		entryFailure = invoke(0, execution, arg0)
-		return entryFailure
+		if !argumentDecoded0 {
+			return gosraop.InvocationResult{
+				Err: decodeErr,
+			}
+		}
+		proxy.target.create(targetArg0)
+		return gosraop.InvocationResult{
+			Values: []gosraop.Value{},
+			Err:    entryFailure,
+		}
+	})
+	if invocationResult.Err != nil && len(invocationResult.Values) == 0 {
+		entryFailure = invocationResult.Err
+		return
 	}
-	failure := iocaop.Run(iocaop.Options{
-		Context:   entryContext,
-		Host:      proxy.host,
-		Signature: proxy.method4Signature,
-	}, executeInvocation)
-	entryFailure = failure
+	if len(invocationResult.Values) != 0 {
+		entryFailure = &gosraop.Error{
+			Code:   gosraop.InvalidResult,
+			Method: proxy.method4Signature.Identity(),
+		}
+		return
+	}
+	entryFailure = invocationResult.Err
 	return
 }
 
@@ -5692,90 +5251,49 @@ func (proxy *iocProxy3) update(arg0 *ioc13e11a3478.Context) {
 }
 
 func (proxy *iocProxy3) IocHTTPupdate(entryContext context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-	executeInvocation := func(execution context.Context, call *iocaop.Call) error {
-		entries := proxy.method5.Entries()
-		parameters := proxy.method5Signature.Parameters()
-		_ = parameters
-		var invoke func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error)
-		invoke = func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-			// Only the end of the entered chain calls the raw target. Explicit
-			// Replay may reach it again through a fresh downstream traversal.
-			if index == len(entries) {
-				originalRequest := arg0.Request
-				// Native handlers and their service calls must see the effective
-				// AOP Context; restore the adapter's request when this entry exits.
-				arg0.Request = originalRequest.WithContext(execution)
-				defer func() {
-					arg0.Request = originalRequest
-				}()
-				proxy.target.update(arg0)
-				return nil
-			}
-			entry := entries[index]
-			resource, resolveErr := entry.Resolve(execution)
-			if resolveErr != nil {
-				entryFailure = resolveErr
-				return
-			}
-			node := call.Node(execution, []gosraop.Argument{
-				{
-					Parameter: parameters[0],
-					Value:     arg0,
-				},
-			})
+	parameters := proxy.method5Signature.Parameters()
 
-			executeAdvice := func(execution context.Context) error {
-				switch entry.ID() {
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAround5dbb84935d1c3ad3(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
+	invocationResult := proxy.method5.Invoke(entryContext, []gosraop.Argument{
+		gosraop.NewArgument(parameters[0], gosraop.ValueOf(arg0)),
+	}, func(execution context.Context, businessArguments []gosraop.Argument) gosraop.InvocationResult {
+		var decodeErr error
 
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAroundc5cbaaca73331d9e(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
-
-				default:
-					panic(&gosraop.Error{
-						Code: gosraop.ProtocolMisuse,
-					})
-				}
-				return entryFailure
-			}
-			callErr := node.Execute(executeAdvice, resource.Cleanup)
-			entryFailure = callErr
-			return
+		originalRequest := arg0.Request
+		arg0.Request = originalRequest.WithContext(execution)
+		defer func() {
+			arg0.Request = originalRequest
+		}()
+		var targetArg0 *ioc13e11a3478.Context
+		argumentDecoded0 := false
+		var sourceArg0_0 *ioc13e11a3478.Context
+		sourceArg0_0, decodeErr = gosraop.ValueAs[*ioc13e11a3478.Context](businessArguments[0].Value())
+		if decodeErr == nil {
+			targetArg0 = sourceArg0_0
+			argumentDecoded0 = true
 		}
-		entryFailure = invoke(0, execution, arg0)
-		return entryFailure
+		if !argumentDecoded0 {
+			return gosraop.InvocationResult{
+				Err: decodeErr,
+			}
+		}
+		proxy.target.update(targetArg0)
+		return gosraop.InvocationResult{
+			Values: []gosraop.Value{},
+			Err:    entryFailure,
+		}
+	})
+	if invocationResult.Err != nil && len(invocationResult.Values) == 0 {
+		entryFailure = invocationResult.Err
+		return
 	}
-	failure := iocaop.Run(iocaop.Options{
-		Context:   entryContext,
-		Host:      proxy.host,
-		Signature: proxy.method5Signature,
-	}, executeInvocation)
-	entryFailure = failure
+	if len(invocationResult.Values) != 0 {
+		entryFailure = &gosraop.Error{
+			Code:   gosraop.InvalidResult,
+			Method: proxy.method5Signature.Identity(),
+		}
+		return
+	}
+	entryFailure = invocationResult.Err
 	return
 }
 
@@ -5786,90 +5304,49 @@ func (proxy *iocProxy3) delete(arg0 *ioc13e11a3478.Context) {
 }
 
 func (proxy *iocProxy3) IocHTTPdelete(entryContext context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-	executeInvocation := func(execution context.Context, call *iocaop.Call) error {
-		entries := proxy.method6.Entries()
-		parameters := proxy.method6Signature.Parameters()
-		_ = parameters
-		var invoke func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error)
-		invoke = func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-			// Only the end of the entered chain calls the raw target. Explicit
-			// Replay may reach it again through a fresh downstream traversal.
-			if index == len(entries) {
-				originalRequest := arg0.Request
-				// Native handlers and their service calls must see the effective
-				// AOP Context; restore the adapter's request when this entry exits.
-				arg0.Request = originalRequest.WithContext(execution)
-				defer func() {
-					arg0.Request = originalRequest
-				}()
-				proxy.target.delete(arg0)
-				return nil
-			}
-			entry := entries[index]
-			resource, resolveErr := entry.Resolve(execution)
-			if resolveErr != nil {
-				entryFailure = resolveErr
-				return
-			}
-			node := call.Node(execution, []gosraop.Argument{
-				{
-					Parameter: parameters[0],
-					Value:     arg0,
-				},
-			})
+	parameters := proxy.method6Signature.Parameters()
 
-			executeAdvice := func(execution context.Context) error {
-				switch entry.ID() {
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAround5dbb84935d1c3ad3(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
+	invocationResult := proxy.method6.Invoke(entryContext, []gosraop.Argument{
+		gosraop.NewArgument(parameters[0], gosraop.ValueOf(arg0)),
+	}, func(execution context.Context, businessArguments []gosraop.Argument) gosraop.InvocationResult {
+		var decodeErr error
 
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAroundc5cbaaca73331d9e(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
-
-				default:
-					panic(&gosraop.Error{
-						Code: gosraop.ProtocolMisuse,
-					})
-				}
-				return entryFailure
-			}
-			callErr := node.Execute(executeAdvice, resource.Cleanup)
-			entryFailure = callErr
-			return
+		originalRequest := arg0.Request
+		arg0.Request = originalRequest.WithContext(execution)
+		defer func() {
+			arg0.Request = originalRequest
+		}()
+		var targetArg0 *ioc13e11a3478.Context
+		argumentDecoded0 := false
+		var sourceArg0_0 *ioc13e11a3478.Context
+		sourceArg0_0, decodeErr = gosraop.ValueAs[*ioc13e11a3478.Context](businessArguments[0].Value())
+		if decodeErr == nil {
+			targetArg0 = sourceArg0_0
+			argumentDecoded0 = true
 		}
-		entryFailure = invoke(0, execution, arg0)
-		return entryFailure
+		if !argumentDecoded0 {
+			return gosraop.InvocationResult{
+				Err: decodeErr,
+			}
+		}
+		proxy.target.delete(targetArg0)
+		return gosraop.InvocationResult{
+			Values: []gosraop.Value{},
+			Err:    entryFailure,
+		}
+	})
+	if invocationResult.Err != nil && len(invocationResult.Values) == 0 {
+		entryFailure = invocationResult.Err
+		return
 	}
-	failure := iocaop.Run(iocaop.Options{
-		Context:   entryContext,
-		Host:      proxy.host,
-		Signature: proxy.method6Signature,
-	}, executeInvocation)
-	entryFailure = failure
+	if len(invocationResult.Values) != 0 {
+		entryFailure = &gosraop.Error{
+			Code:   gosraop.InvalidResult,
+			Method: proxy.method6Signature.Identity(),
+		}
+		return
+	}
+	entryFailure = invocationResult.Err
 	return
 }
 
@@ -5880,90 +5357,49 @@ func (proxy *iocProxy3) prepare(arg0 *ioc13e11a3478.Context) {
 }
 
 func (proxy *iocProxy3) IocHTTPprepare(entryContext context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-	executeInvocation := func(execution context.Context, call *iocaop.Call) error {
-		entries := proxy.method7.Entries()
-		parameters := proxy.method7Signature.Parameters()
-		_ = parameters
-		var invoke func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error)
-		invoke = func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-			// Only the end of the entered chain calls the raw target. Explicit
-			// Replay may reach it again through a fresh downstream traversal.
-			if index == len(entries) {
-				originalRequest := arg0.Request
-				// Native handlers and their service calls must see the effective
-				// AOP Context; restore the adapter's request when this entry exits.
-				arg0.Request = originalRequest.WithContext(execution)
-				defer func() {
-					arg0.Request = originalRequest
-				}()
-				proxy.target.prepare(arg0)
-				return nil
-			}
-			entry := entries[index]
-			resource, resolveErr := entry.Resolve(execution)
-			if resolveErr != nil {
-				entryFailure = resolveErr
-				return
-			}
-			node := call.Node(execution, []gosraop.Argument{
-				{
-					Parameter: parameters[0],
-					Value:     arg0,
-				},
-			})
+	parameters := proxy.method7Signature.Parameters()
 
-			executeAdvice := func(execution context.Context) error {
-				switch entry.ID() {
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAround5dbb84935d1c3ad3(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
+	invocationResult := proxy.method7.Invoke(entryContext, []gosraop.Argument{
+		gosraop.NewArgument(parameters[0], gosraop.ValueOf(arg0)),
+	}, func(execution context.Context, businessArguments []gosraop.Argument) gosraop.InvocationResult {
+		var decodeErr error
 
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAroundc5cbaaca73331d9e(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
-
-				default:
-					panic(&gosraop.Error{
-						Code: gosraop.ProtocolMisuse,
-					})
-				}
-				return entryFailure
-			}
-			callErr := node.Execute(executeAdvice, resource.Cleanup)
-			entryFailure = callErr
-			return
+		originalRequest := arg0.Request
+		arg0.Request = originalRequest.WithContext(execution)
+		defer func() {
+			arg0.Request = originalRequest
+		}()
+		var targetArg0 *ioc13e11a3478.Context
+		argumentDecoded0 := false
+		var sourceArg0_0 *ioc13e11a3478.Context
+		sourceArg0_0, decodeErr = gosraop.ValueAs[*ioc13e11a3478.Context](businessArguments[0].Value())
+		if decodeErr == nil {
+			targetArg0 = sourceArg0_0
+			argumentDecoded0 = true
 		}
-		entryFailure = invoke(0, execution, arg0)
-		return entryFailure
+		if !argumentDecoded0 {
+			return gosraop.InvocationResult{
+				Err: decodeErr,
+			}
+		}
+		proxy.target.prepare(targetArg0)
+		return gosraop.InvocationResult{
+			Values: []gosraop.Value{},
+			Err:    entryFailure,
+		}
+	})
+	if invocationResult.Err != nil && len(invocationResult.Values) == 0 {
+		entryFailure = invocationResult.Err
+		return
 	}
-	failure := iocaop.Run(iocaop.Options{
-		Context:   entryContext,
-		Host:      proxy.host,
-		Signature: proxy.method7Signature,
-	}, executeInvocation)
-	entryFailure = failure
+	if len(invocationResult.Values) != 0 {
+		entryFailure = &gosraop.Error{
+			Code:   gosraop.InvalidResult,
+			Method: proxy.method7Signature.Identity(),
+		}
+		return
+	}
+	entryFailure = invocationResult.Err
 	return
 }
 
@@ -5974,90 +5410,49 @@ func (proxy *iocProxy3) ready(arg0 *ioc13e11a3478.Context) {
 }
 
 func (proxy *iocProxy3) IocHTTPready(entryContext context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-	executeInvocation := func(execution context.Context, call *iocaop.Call) error {
-		entries := proxy.method8.Entries()
-		parameters := proxy.method8Signature.Parameters()
-		_ = parameters
-		var invoke func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error)
-		invoke = func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-			// Only the end of the entered chain calls the raw target. Explicit
-			// Replay may reach it again through a fresh downstream traversal.
-			if index == len(entries) {
-				originalRequest := arg0.Request
-				// Native handlers and their service calls must see the effective
-				// AOP Context; restore the adapter's request when this entry exits.
-				arg0.Request = originalRequest.WithContext(execution)
-				defer func() {
-					arg0.Request = originalRequest
-				}()
-				proxy.target.ready(arg0)
-				return nil
-			}
-			entry := entries[index]
-			resource, resolveErr := entry.Resolve(execution)
-			if resolveErr != nil {
-				entryFailure = resolveErr
-				return
-			}
-			node := call.Node(execution, []gosraop.Argument{
-				{
-					Parameter: parameters[0],
-					Value:     arg0,
-				},
-			})
+	parameters := proxy.method8Signature.Parameters()
 
-			executeAdvice := func(execution context.Context) error {
-				switch entry.ID() {
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAround5dbb84935d1c3ad3(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
+	invocationResult := proxy.method8.Invoke(entryContext, []gosraop.Argument{
+		gosraop.NewArgument(parameters[0], gosraop.ValueOf(arg0)),
+	}, func(execution context.Context, businessArguments []gosraop.Argument) gosraop.InvocationResult {
+		var decodeErr error
 
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAroundc5cbaaca73331d9e(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
-
-				default:
-					panic(&gosraop.Error{
-						Code: gosraop.ProtocolMisuse,
-					})
-				}
-				return entryFailure
-			}
-			callErr := node.Execute(executeAdvice, resource.Cleanup)
-			entryFailure = callErr
-			return
+		originalRequest := arg0.Request
+		arg0.Request = originalRequest.WithContext(execution)
+		defer func() {
+			arg0.Request = originalRequest
+		}()
+		var targetArg0 *ioc13e11a3478.Context
+		argumentDecoded0 := false
+		var sourceArg0_0 *ioc13e11a3478.Context
+		sourceArg0_0, decodeErr = gosraop.ValueAs[*ioc13e11a3478.Context](businessArguments[0].Value())
+		if decodeErr == nil {
+			targetArg0 = sourceArg0_0
+			argumentDecoded0 = true
 		}
-		entryFailure = invoke(0, execution, arg0)
-		return entryFailure
+		if !argumentDecoded0 {
+			return gosraop.InvocationResult{
+				Err: decodeErr,
+			}
+		}
+		proxy.target.ready(targetArg0)
+		return gosraop.InvocationResult{
+			Values: []gosraop.Value{},
+			Err:    entryFailure,
+		}
+	})
+	if invocationResult.Err != nil && len(invocationResult.Values) == 0 {
+		entryFailure = invocationResult.Err
+		return
 	}
-	failure := iocaop.Run(iocaop.Options{
-		Context:   entryContext,
-		Host:      proxy.host,
-		Signature: proxy.method8Signature,
-	}, executeInvocation)
-	entryFailure = failure
+	if len(invocationResult.Values) != 0 {
+		entryFailure = &gosraop.Error{
+			Code:   gosraop.InvalidResult,
+			Method: proxy.method8Signature.Identity(),
+		}
+		return
+	}
+	entryFailure = invocationResult.Err
 	return
 }
 
@@ -6068,90 +5463,49 @@ func (proxy *iocProxy3) collect(arg0 *ioc13e11a3478.Context) {
 }
 
 func (proxy *iocProxy3) IocHTTPcollect(entryContext context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-	executeInvocation := func(execution context.Context, call *iocaop.Call) error {
-		entries := proxy.method9.Entries()
-		parameters := proxy.method9Signature.Parameters()
-		_ = parameters
-		var invoke func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error)
-		invoke = func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-			// Only the end of the entered chain calls the raw target. Explicit
-			// Replay may reach it again through a fresh downstream traversal.
-			if index == len(entries) {
-				originalRequest := arg0.Request
-				// Native handlers and their service calls must see the effective
-				// AOP Context; restore the adapter's request when this entry exits.
-				arg0.Request = originalRequest.WithContext(execution)
-				defer func() {
-					arg0.Request = originalRequest
-				}()
-				proxy.target.collect(arg0)
-				return nil
-			}
-			entry := entries[index]
-			resource, resolveErr := entry.Resolve(execution)
-			if resolveErr != nil {
-				entryFailure = resolveErr
-				return
-			}
-			node := call.Node(execution, []gosraop.Argument{
-				{
-					Parameter: parameters[0],
-					Value:     arg0,
-				},
-			})
+	parameters := proxy.method9Signature.Parameters()
 
-			executeAdvice := func(execution context.Context) error {
-				switch entry.ID() {
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAround5dbb84935d1c3ad3(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
+	invocationResult := proxy.method9.Invoke(entryContext, []gosraop.Argument{
+		gosraop.NewArgument(parameters[0], gosraop.ValueOf(arg0)),
+	}, func(execution context.Context, businessArguments []gosraop.Argument) gosraop.InvocationResult {
+		var decodeErr error
 
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAroundc5cbaaca73331d9e(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
-
-				default:
-					panic(&gosraop.Error{
-						Code: gosraop.ProtocolMisuse,
-					})
-				}
-				return entryFailure
-			}
-			callErr := node.Execute(executeAdvice, resource.Cleanup)
-			entryFailure = callErr
-			return
+		originalRequest := arg0.Request
+		arg0.Request = originalRequest.WithContext(execution)
+		defer func() {
+			arg0.Request = originalRequest
+		}()
+		var targetArg0 *ioc13e11a3478.Context
+		argumentDecoded0 := false
+		var sourceArg0_0 *ioc13e11a3478.Context
+		sourceArg0_0, decodeErr = gosraop.ValueAs[*ioc13e11a3478.Context](businessArguments[0].Value())
+		if decodeErr == nil {
+			targetArg0 = sourceArg0_0
+			argumentDecoded0 = true
 		}
-		entryFailure = invoke(0, execution, arg0)
-		return entryFailure
+		if !argumentDecoded0 {
+			return gosraop.InvocationResult{
+				Err: decodeErr,
+			}
+		}
+		proxy.target.collect(targetArg0)
+		return gosraop.InvocationResult{
+			Values: []gosraop.Value{},
+			Err:    entryFailure,
+		}
+	})
+	if invocationResult.Err != nil && len(invocationResult.Values) == 0 {
+		entryFailure = invocationResult.Err
+		return
 	}
-	failure := iocaop.Run(iocaop.Options{
-		Context:   entryContext,
-		Host:      proxy.host,
-		Signature: proxy.method9Signature,
-	}, executeInvocation)
-	entryFailure = failure
+	if len(invocationResult.Values) != 0 {
+		entryFailure = &gosraop.Error{
+			Code:   gosraop.InvalidResult,
+			Method: proxy.method9Signature.Identity(),
+		}
+		return
+	}
+	entryFailure = invocationResult.Err
 	return
 }
 
@@ -6162,89 +5516,48 @@ func (proxy *iocProxy3) cancel(arg0 *ioc13e11a3478.Context) {
 }
 
 func (proxy *iocProxy3) IocHTTPcancel(entryContext context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-	executeInvocation := func(execution context.Context, call *iocaop.Call) error {
-		entries := proxy.method10.Entries()
-		parameters := proxy.method10Signature.Parameters()
-		_ = parameters
-		var invoke func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error)
-		invoke = func(index int, execution context.Context, arg0 *ioc13e11a3478.Context) (entryFailure error) {
-			// Only the end of the entered chain calls the raw target. Explicit
-			// Replay may reach it again through a fresh downstream traversal.
-			if index == len(entries) {
-				originalRequest := arg0.Request
-				// Native handlers and their service calls must see the effective
-				// AOP Context; restore the adapter's request when this entry exits.
-				arg0.Request = originalRequest.WithContext(execution)
-				defer func() {
-					arg0.Request = originalRequest
-				}()
-				proxy.target.cancel(arg0)
-				return nil
-			}
-			entry := entries[index]
-			resource, resolveErr := entry.Resolve(execution)
-			if resolveErr != nil {
-				entryFailure = resolveErr
-				return
-			}
-			node := call.Node(execution, []gosraop.Argument{
-				{
-					Parameter: parameters[0],
-					Value:     arg0,
-				},
-			})
+	parameters := proxy.method10Signature.Parameters()
 
-			executeAdvice := func(execution context.Context) error {
-				switch entry.ID() {
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.NewAuthentication.Authenticate":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAround5dbb84935d1c3ad3(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
+	invocationResult := proxy.method10.Invoke(entryContext, []gosraop.Argument{
+		gosraop.NewArgument(parameters[0], gosraop.ValueOf(arg0)),
+	}, func(execution context.Context, businessArguments []gosraop.Argument) gosraop.InvocationResult {
+		var decodeErr error
 
-				case "github.com/longxi-go/ioc/examples/coffee/internal/aspect.RequestLog.Log":
-					var downstream struct {
-						entryFailure error
-					}
-					point := iocaop.Common(node, func(effective context.Context) error {
-						downstream.entryFailure = invoke(index+1, effective, arg0)
-						return downstream.entryFailure
-					})
-					mappedError := iocc1972df22f.IocAroundc5cbaaca73331d9e(resource.Value, execution, point)
-					// An admitted continuation may still be unwinding. Join it
-					// before reading its tuple or applying the outer error map.
-					node.Close()
-					entryFailure = downstream.entryFailure
-					entryFailure = mappedError
-
-				default:
-					panic(&gosraop.Error{
-						Code: gosraop.ProtocolMisuse,
-					})
-				}
-				return entryFailure
-			}
-			callErr := node.Execute(executeAdvice, resource.Cleanup)
-			entryFailure = callErr
-			return
+		originalRequest := arg0.Request
+		arg0.Request = originalRequest.WithContext(execution)
+		defer func() {
+			arg0.Request = originalRequest
+		}()
+		var targetArg0 *ioc13e11a3478.Context
+		argumentDecoded0 := false
+		var sourceArg0_0 *ioc13e11a3478.Context
+		sourceArg0_0, decodeErr = gosraop.ValueAs[*ioc13e11a3478.Context](businessArguments[0].Value())
+		if decodeErr == nil {
+			targetArg0 = sourceArg0_0
+			argumentDecoded0 = true
 		}
-		entryFailure = invoke(0, execution, arg0)
-		return entryFailure
+		if !argumentDecoded0 {
+			return gosraop.InvocationResult{
+				Err: decodeErr,
+			}
+		}
+		proxy.target.cancel(targetArg0)
+		return gosraop.InvocationResult{
+			Values: []gosraop.Value{},
+			Err:    entryFailure,
+		}
+	})
+	if invocationResult.Err != nil && len(invocationResult.Values) == 0 {
+		entryFailure = invocationResult.Err
+		return
 	}
-	failure := iocaop.Run(iocaop.Options{
-		Context:   entryContext,
-		Host:      proxy.host,
-		Signature: proxy.method10Signature,
-	}, executeInvocation)
-	entryFailure = failure
+	if len(invocationResult.Values) != 0 {
+		entryFailure = &gosraop.Error{
+			Code:   gosraop.InvalidResult,
+			Method: proxy.method10Signature.Identity(),
+		}
+		return
+	}
+	entryFailure = invocationResult.Err
 	return
 }

@@ -12,25 +12,36 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// +annotation:import:alias=self,path="github.com/longxi-go/ioc/examples/aop"
 package main
 
-import "github.com/longxi-go/gosr/pkg/aop"
+import (
+	"github.com/longxi-go/gosr/pkg/aop"
+)
 
-// Observe optionally records each entered downstream attempt. Observation grants
-// no Proceed/Next rights: the framework advances even when this method returns
-// nil. The binding sits inside Retry, so a three-attempt retry produces three
-// exits rather than one whole-operation exit. Removing this binding does not
-// alter authorization, normalization, retries or business results.
+// OrderObserver records exits for annotated calls inside the retry boundary.
+// Its optional callback cannot advance, veto or replace the business invocation.
+// +at:ioc:Component
+// +at:aop:Aspect:group=orders
+type OrderObserver struct {
+	// +at:ioc:Inject
+	counts *InvocationCounts
+}
+
+// audited names the operation metadata selected by Observe.
+// +at:aop:Pointcut="@annotation(self.Audited)"
+func (*OrderObserver) audited() {}
+
+// Observe counts returned attempts, including attempts that return an error.
+// Panics and goroutine termination are excluded from the returned-attempt count.
 // +at:aop:Observe:value="audited()",order=100
-func (a *OrderAspect) Observe(observation aop.Observation) aop.ObservationExitFunc {
+func (a *OrderObserver) Observe(observation aop.Observation) aop.ObservationExitFunc {
 	metadata := observation.Signature().Lookup[Audited]()
 	if !metadata.IsSome() || metadata.Unwrap().Value == "" {
-		// No exit work is requested; the framework still invokes downstream.
 		return nil
 	}
+
 	return func(outcome aop.Outcome) {
-		// Returned includes non-nil errors. Failed transient and permanent
-		// attempts count as returned observations, just as successful attempts do.
 		if outcome.State() == aop.Returned {
 			a.counts.observations.Add(1)
 		}

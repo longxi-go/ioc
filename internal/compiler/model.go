@@ -116,6 +116,7 @@ type condition = bean.Condition
 type packageModel struct {
 	Overrides       []*recipe
 	AOP             *aopPackage
+	AOPValueOrigins []types.Type
 	Annotations     *sourceannotation.SourceCompiler
 	Path, Name, Dir string
 	Recipes         []*recipe

@@ -5,15 +5,15 @@ sequenceDiagram
     participant Caller as 调用方
     participant Proxy as 生成代理
     participant Host as 容器所有者
-    participant Advice
+    participant Interceptor as MethodInterceptor
     participant Target as 目标方法
     Caller->>Proxy: Orders.Get(ctx, id)
     Proxy->>Host: 获取实际目标的调用许可
-    Proxy->>Advice: Around(ctx, point, id)
-    Advice->>Proxy: point.Next()(ctx, replacementID)
+    Proxy->>Interceptor: Invoke(MethodInvocation)
+    Interceptor->>Proxy: ProceedWith(ctx, replacement arguments)
     Proxy->>Target: Get(effectiveContext, replacementID)
-    Target-->>Advice: 完整返回元组
-    Advice-->>Proxy: 原始或映射后的元组
+    Target-->>Interceptor: InvocationResult
+    Interceptor-->>Proxy: 原始或映射后的 InvocationResult
     Proxy->>Host: 节点清理完成后释放许可
     Proxy-->>Caller: 完整返回元组
 ```
@@ -49,23 +49,22 @@ type Audit struct{}
 // +at:aop:Pointcut="execution(Orders.Get)"
 func (*Audit) reads() {}
 
-type GetFunc = func(context.Context, string) (Order, error)
-
 // +at:aop:Around:value="reads()",order=100
-func (*Audit) AroundGet(ctx context.Context, point aop.TypedJoinPoint[GetFunc], id string) (Order, error) {
-    return point.Next()(ctx, id)
+func (*Audit) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+	return invocation.Proceed()
 }
 ```
 
-具名 Next 函数与业务方法的参数、返回类型及可变参数标记完全一致。Around 将
-JoinPoint 放在首位标准 Context 之后；没有首位 Context 时放在最前。例如
-`Name() string` 对应 `AroundName(point aop.TypedJoinPoint[NameFunc]) string`。
-已选方法与 Advice 不兼容时生成失败，框架不按 Advice 签名静默过滤选择结果。
+所有 Around 绑定使用同一个 `MethodInterceptor.Invoke` 签名，与被拦截方法的 Go
+签名无关。生成桥接把声明的参数和非 error 返回值放入 `aop.Value` 槽，并在目标
+方法边界生成普通的静态 Go 赋值。需要修改参数时，拦截器使用 `aop.ValueAs[T]`
+读取参数，以 `argument.WithValue(aop.ValueOf(value))` 替换槽位，再将生效的
+Context 和参数快照传给 `ProceedWith`。调用方原有的值参数不会被修改。
 
-通用 Around 使用 `(context.Context, aop.ProceedingJoinPoint) error` 和
-`point.Proceed(ctx)`。普通业务方法必须具有首位 Context 与末位 error 才能使用
-此形式。不推进时可以返回拒绝错误，业务结果槽为零值；未推进却返回 nil 不能
-伪造多结果方法的成功，框架返回 `aop:invalid_result`。
+`InvocationResult.Values` 保存完整的非 error 返回元组，`Err` 对应方法必需的末尾
+`error` 返回值。非 nil `Err` 且 `Values` 为空会短路剩余调用链，并为其他返回值提供
+零值。成功短路必须提供所有声明的非 error 返回值。返回元组形状不兼容时，分发器会
+以 `aop:invalid_result` 拒绝。
 
 ## 观测通知 {#observation}
 
@@ -111,9 +110,10 @@ panic 或 goroutine 的终止行为。
 注解共同构成有效元数据。等值注解折叠并保留来源位置，冲突属性导致生成失败；
 可重复性不意味着跨声明自动求并集。
 
-`point.Signature().Lookup[audit.Audited]()` 返回具体注解值。
-`point.Args()` 提供带有静态类型描述的浅快照。参数替换通过类型化 Next 显式传递，
-不使用全链可变参数表；指针、map 和 slice 的修改遵循 Go 的共享语义。
+`invocation.Signature().Lookup[audit.Audited]()` 返回具体注解值。
+`invocation.Arguments()` 提供带有静态类型描述的浅快照。替换参数后，将参数快照
+传给 `ProceedWith`；框架不提供全链可变参数表。指针、map 和 slice 的修改遵循 Go
+的共享语义。
 
 ## 代理发布与生命周期 {#proxy-publication-and-lifecycle}
 
@@ -148,9 +148,11 @@ singleton `BeforeAssemblyProcessor` 与 `AfterAssemblyProcessor` 分别在排序
 
 ## 失败与重放 {#failure-and-replay}
 
-普通 Next 只能调用一次，Advice 退出后失效。并发、重复、外部 Context 或过期
-调用触发 `aop:protocol_misuse` panic。允许派生 Context 添加数据，但必需的取消、
-deadline 与所有者约束始终保留，`context.WithoutCancel` 也不能移除这些控制。
+普通 Proceed 只能调用一次，拦截器退出后失效。并发、重复、外部 Context 或过期
+调用通过 `InvocationResult.Err` 返回 `aop:protocol_misuse` 类型化错误；框架不以
+panic 表示协议误用。目标方法或 Advice 主动触发的 panic 仍按 Go 的传播语义处理。
+允许派生 Context 添加数据，但必需的取消、deadline 与所有者约束始终保留，
+`context.WithoutCancel` 也不能移除这些控制。
 
 没有显式映射时保留业务部分结果和 error。框架释放资源后继续传播原始 panic。
 观测结束回调接收稳定的 Returned、Panicked 或 Aborted Outcome；已有 panic 展开
@@ -158,8 +160,8 @@ deadline 与所有者约束始终保留，`context.WithoutCancel` 也不能移�
 默认诊断使用 slog；托管 context 选项的 `context.WithAOPReporter` 可以替换报告器，
 诊断不进入 Advice 或业务事件。
 
-Replay 使用 `ReplayJoinPoint[F]`，仅支持首位 Context／末位 error 方法。
-`point.Replay()(ctx, args...)` 每次重建下游节点。`pkg/aop.Retry` 要求正数总尝试
+Replay 使用可选的 `aop.ReplayMethodInvocation`，仅支持首位 Context／末位 error 方法。
+`Replay(ctx, arguments)` 每次重建下游节点。`pkg/aop.RetryInvocation` 要求正数总尝试
 上限与显式错误谓词，仅重试符合条件的非 nil error，不恢复 panic，也不重试
 Aborted。嵌套预算相互独立。退避可取消，下次尝试前重新检查所有者和清理门禁。
 正常耗尽返回最后元组与原 error，实际中断才增加停止原因。尝试清理失败会禁止
@@ -167,13 +169,16 @@ Aborted。嵌套预算相互独立。退避可取消，下次尝试前重新检�
 
 ## HTTP 入口 {#http-entry}
 
-Gin 适配器在每次入口显式绑定原生 Exchange。Controller 或下游 Service 的 Advice
-均可通过 `web.Lookup(ctx)` 查询；Controller Advice 添加的 Context 值会传入原生
-请求及下游业务调用。
+Gin 适配器将有效的 `*http.Request` 和 Gin 响应 writer 映射为 Gosr 的
+`web.Request`、`web.Response` 接口。Controller 或下游 Service 的 Advice 均可通过
+`web.Lookup(ctx)` 查询；绑定沿用请求 Context，并在同步入口返回时失效。Gosr 不向
+Advice 暴露 Gin 或 `net/http` 类型。
 
 Gin 原生方法保持 `func(*gin.Context)`。生成的路由桥接使用独立的 Context/error
 入口，让通用 Around 能在调用 Controller 之前拒绝请求。此类原生入口使用方法
-注解 Pointcut。适配器在增强链展开完成后停止后续 handler，再调用配置的
-`router.BoundaryOptions.Policy`；默认返回 HTTP 500。响应已提交时仅报告，不重复
-写入。Service error 被忽略时不会自动变成入口拒绝，Controller 的错误处理仍须
-显式编写。
+注解 Pointcut。直接响应提交且 AOP 调用链展开后，适配器会中止后续 Gin handler。
+Advice 可以暂存状态码，并写入或提交直接响应；当声明的返回类型允许短路时，不调用
+`Proceed`/`Next`。单独设置状态码不会提交响应。提交前传播的错误交由
+`router.BoundaryOptions.Policy` 映射，默认返回 HTTP 500。策略在提交前失败时，框架
+会报告错误并使用通用 500 响应；提交后发生错误时只报告，不覆盖已有响应。Service
+error 被忽略时不会自动变成入口拒绝，Controller 的错误处理仍须显式编写。

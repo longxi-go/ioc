@@ -9,17 +9,27 @@ import (
 	"github.com/longxi-go/ioc"
 )
 
-type getFunc = func(context.Context, string) (library.Order, error)
-
 // +at:ioc:Component
 // +at:aop:Aspect
 type Audit struct{}
 
 // +at:aop:Around:value="execution(library.Orders.Get)",order=-100
-func (*Audit) Around(ctx context.Context, point aop.TypedJoinPoint[getFunc], id string) (library.Order, error) {
-	value, err := point.Next()(ctx, id)
+func (*Audit) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+	result := invocation.Proceed()
+	if result.Err != nil {
+		return result
+	}
+	value, err := aop.ValueAs[library.Order](result.Values[0])
+	if err != nil {
+		return aop.InvocationResult{
+			Err: err,
+		}
+	}
 	value.ID = "application:" + value.ID
-	return value, err
+	return aop.InvocationResult{
+		Values: []aop.Value{aop.ValueOf(value)},
+		Err:    result.Err,
+	}
 }
 
 func main() {

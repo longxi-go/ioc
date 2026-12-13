@@ -20,6 +20,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/longxi-go/gosr/pkg/web"
 	"github.com/longxi-go/ioc/examples/coffee/internal/model"
 	"github.com/longxi-go/ioc/examples/coffee/internal/security"
 	"github.com/longxi-go/ioc/examples/coffee/internal/view"
@@ -87,4 +88,11 @@ func authenticationChallenge(header http.Header, status int) {
 	if status == http.StatusUnauthorized {
 		header.Set(authenticateHeader, basicChallenge)
 	}
+}
+
+func exchangeChallenge(header web.Header, status int) error {
+	if status == http.StatusUnauthorized {
+		return header.Set(authenticateHeader, basicChallenge)
+	}
+	return nil
 }

@@ -19,21 +19,17 @@ import "go/types"
 // Contract spellings identify Gosr declarations during source analysis. Emission
 // reuses these names; runtime dispatch never resolves a declaration by string.
 const (
-	joinPointPackage    = "github.com/longxi-go/gosr/pkg/aop"
-	typedJoinPointType  = "TypedJoinPoint"
-	replayJoinPointType = "ReplayJoinPoint"
-	commonJoinPointType = "ProceedingJoinPoint"
-	observationType     = "Observation"
-	observationExitType = "ObservationExitFunc"
-	outcomeType         = "Outcome"
-	assemblyTypeName    = "Assembly"
+	joinPointPackage      = "github.com/longxi-go/gosr/pkg/aop"
+	methodInvocationType  = "MethodInvocation"
+	methodInterceptorType = "MethodInterceptor"
+	invocationResultType  = "InvocationResult"
+	observationType       = "Observation"
+	observationExitType   = "ObservationExitFunc"
+	outcomeType           = "Outcome"
+	assemblyTypeName      = "Assembly"
 )
 
 const (
-	// Each typed JoinPoint carries one callable type argument, not a list
-	// of business argument types.
-	joinPointFunctionTypeArgumentCount = 1
-
 	// An observation exit receives only Outcome and returns no replacement
 	// value or error: it observes completion rather than mapping the result.
 	observationExitParameterCount = 1
@@ -63,29 +59,6 @@ func trailingError(signature *types.Signature) bool {
 
 func standardError(t types.Type) bool {
 	return types.Identical(t, types.Universe.Lookup(errorTypeName).Type())
-}
-
-func advicePointIndex(signature *types.Signature) int {
-	if leadingContext(signature) {
-		return 1
-	}
-	return 0
-}
-
-// A typed continuation is one of the two exact Gosr generic interfaces, with
-// one callable type argument. Similar method sets do not grant that capability.
-func typedAdvicePoint(signature *types.Signature) (*types.Named, bool) {
-	index := advicePointIndex(signature)
-	if signature.Params().Len() <= index {
-		return nil, false
-	}
-	pointType := signature.Params().At(index).Type()
-	supported := isAOPType(pointType, typedJoinPointType) || isAOPType(pointType, replayJoinPointType)
-	if !supported {
-		return nil, false
-	}
-	point := types.Unalias(pointType).(*types.Named)
-	return point, point.TypeArgs().Len() == joinPointFunctionTypeArgumentCount
 }
 
 // ObservationExitFunc is a function alias. Unaliasing must accept another alias

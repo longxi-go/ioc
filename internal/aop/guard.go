@@ -30,42 +30,45 @@ type guard struct {
 	running   sync.WaitGroup
 }
 
-func (g *guard) check() {
+func (g *guard) check() error {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if !g.active {
-		panic(&aop.Error{
+		return &aop.Error{
 			Code: aop.ProtocolMisuse,
-		})
+		}
 	}
+	return nil
 }
 
-func (g *guard) enter() {
+func (g *guard) enter() error {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if !g.active || g.used || g.replaying {
-		panic(&aop.Error{
+		return &aop.Error{
 			Code: aop.ProtocolMisuse,
-		})
+		}
 	}
 	// Commit the single-use permit while holding the same lock as close;
 	// Close must never miss work admitted just before it starts waiting.
 	g.used = true
 	g.running.Add(1)
+	return nil
 }
 
-func (g *guard) enterReplay() {
+func (g *guard) enterReplay() error {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if !g.active || g.used || g.busy {
-		panic(&aop.Error{
+		return &aop.Error{
 			Code: aop.ProtocolMisuse,
-		})
+		}
 	}
 	// replaying permanently excludes ordinary Next; busy excludes only an
 	// overlapping attempt, so a completed Replay may be followed by another.
 	g.replaying, g.busy = true, true
 	g.running.Add(1)
+	return nil
 }
 
 func (g *guard) finishReplay() {

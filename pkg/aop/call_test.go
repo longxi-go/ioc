@@ -26,6 +26,7 @@ import (
 
 type admissionHost struct {
 	released atomic.Bool
+	release  func()
 }
 
 func (h *admissionHost) Admit(ctx context.Context) (aop.Admission, error) {
@@ -33,6 +34,9 @@ func (h *admissionHost) Admit(ctx context.Context) (aop.Admission, error) {
 		Context: ctx,
 		Release: func() {
 			h.released.Store(true)
+			if h.release != nil {
+				h.release()
+			}
 		},
 	}, nil
 }
@@ -45,7 +49,10 @@ func TestCallRequiresAdmissionAndPreservesResults(t *testing.T) {
 		Context: ctx,
 		Host:    host,
 	}, func(ctx context.Context, call *aop.Call) error {
-		node := call.Node(ctx, nil)
+		node, err := call.Node(ctx, nil)
+		if err != nil {
+			return err
+		}
 		defer node.Close()
 		cancel(cause)
 		return node.Step(context.WithoutCancel(ctx), func(context.Context) error {
@@ -61,12 +68,18 @@ func TestCallRequiresAdmissionAndPreservesResults(t *testing.T) {
 func TestContinuationIsSingleUseAndExpiresWithAdvice(t *testing.T) {
 	host := &admissionHost{}
 	var retained *aop.Node
+	var retainedContext context.Context
 	count := 0
 	err := aop.Run(aop.Options{
 		Context: context.Background(),
 		Host:    host,
 	}, func(ctx context.Context, call *aop.Call) error {
-		retained = call.Node(ctx, nil)
+		var err error
+		retained, err = call.Node(ctx, nil)
+		if err != nil {
+			return err
+		}
+		retainedContext = ctx
 		defer retained.Close()
 		work := func(context.Context) error {
 			count++
@@ -75,26 +88,172 @@ func TestContinuationIsSingleUseAndExpiresWithAdvice(t *testing.T) {
 		if err := retained.Step(ctx, work); err != nil {
 			return err
 		}
-		assertMisuse(t, func() {
-			_ = retained.Step(ctx, work)
-		})
+		if err := retained.Step(ctx, work); !errors.Is(err, &contract.Error{
+			Code: contract.ProtocolMisuse,
+		}) {
+			return errors.New("second continuation did not return protocol misuse")
+		}
 		return nil
 	})
 	if err != nil || count != 1 {
 		t.Fatal("continuation repeated", err, count)
 	}
-	assertMisuse(t, func() {
-		_ = retained.Args()
-	})
+	if len(retained.Arguments()) != 0 {
+		t.Fatal("closed node changed its detached argument snapshot")
+	}
+	if err := retained.Step(retainedContext, func(context.Context) error {
+		t.Fatal("expired continuation executed")
+		return nil
+	}); !errors.Is(err, &contract.Error{
+		Code: contract.ProtocolMisuse,
+	}) {
+		t.Fatalf("late continuation error = %v, want ProtocolMisuse", err)
+	}
 }
 
-func assertMisuse(t *testing.T, work func()) {
-	t.Helper()
-	defer func() {
-		failure, ok := recover().(*contract.Error)
-		if !ok || failure.Code != contract.ProtocolMisuse {
-			t.Fatalf("missing typed protocol panic: %#v", failure)
-		}
+func TestCallNodeRejectsForeignContextWithError(t *testing.T) {
+	err := aop.Run(aop.Options{
+		Context: context.Background(),
+		Host:    &admissionHost{},
+	}, func(_ context.Context, call *aop.Call) error {
+		_, err := call.Node(context.Background(), nil)
+		return err
+	})
+	if !errors.Is(err, &contract.Error{
+		Code: contract.ProtocolMisuse,
+	}) {
+		t.Fatalf("foreign Context error = %v, want ProtocolMisuse", err)
+	}
+}
+
+func TestRunReturnsProtocolErrorsForInvalidInputs(t *testing.T) {
+	host := &admissionHost{}
+	cases := []struct {
+		name    string
+		options aop.Options
+		work    aop.WorkFunc
+	}{
+		{
+			name: "nil context",
+			options: aop.Options{
+				Host: host,
+			},
+			work: func(context.Context, *aop.Call) error {
+				return nil
+			},
+		},
+		{
+			name: "nil host",
+			options: aop.Options{
+				Context: context.Background(),
+			},
+			work: func(context.Context, *aop.Call) error {
+				return nil
+			},
+		},
+		{
+			name: "nil work",
+			options: aop.Options{
+				Context: context.Background(),
+				Host:    host,
+			},
+		},
+	}
+	for _, test := range cases {
+		t.Run(test.name, func(t *testing.T) {
+			err := aop.Run(test.options, test.work)
+			if !errors.Is(err, &contract.Error{
+				Code: contract.ProtocolMisuse,
+			}) {
+				t.Fatalf("error = %v, want ProtocolMisuse", err)
+			}
+		})
+	}
+	released := &atomic.Bool{}
+	err := aop.Run(aop.Options{
+		Context: context.Background(),
+		Host: malformedAdmissionHost{
+			release: func() {
+				released.Store(true)
+			},
+		},
+	}, func(context.Context, *aop.Call) error {
+		return nil
+	})
+	if !errors.Is(err, &contract.Error{
+		Code: contract.ProtocolMisuse,
+	}) || !released.Load() {
+		t.Fatalf("invalid admission was not rejected and released: %v, released=%t", err, released.Load())
+	}
+}
+
+func TestRunReturnsReleasePanicAsCleanupError(t *testing.T) {
+	releasePanic := errors.New("release failed")
+	host := &admissionHost{
+		release: func() {
+			panic(releasePanic)
+		},
+	}
+	err := aop.Run(aop.Options{
+		Context: context.Background(),
+		Host:    host,
+	}, func(context.Context, *aop.Call) error {
+		return nil
+	})
+	if !errors.Is(err, &contract.Error{
+		Code: contract.CleanupFailed,
+	}) || !errors.Is(err, releasePanic) {
+		t.Fatalf("release panic error = %v, want CleanupFailed wrapping the cause", err)
+	}
+	if !host.released.Load() {
+		t.Fatal("release callback did not run")
+	}
+}
+
+func TestRunPreservesBusinessPanicWhenAdmissionReleasePanics(t *testing.T) {
+	businessPanic := errors.New("business panic")
+	releasePanic := errors.New("release panic")
+	reported := make(chan contract.Diagnostic, 1)
+	host := &admissionHost{
+		release: func() {
+			panic(releasePanic)
+		},
+	}
+	var recovered any
+	func() {
+		defer func() {
+			recovered = recover()
+		}()
+		_ = aop.Run(aop.Options{
+			Context: context.Background(),
+			Host:    host,
+			Reporter: func(diagnostic contract.Diagnostic) {
+				reported <- diagnostic
+			},
+		}, func(context.Context, *aop.Call) error {
+			panic(businessPanic)
+		})
 	}()
-	work()
+	if recovered != businessPanic {
+		t.Fatalf("recovered panic = %v, want original business panic", recovered)
+	}
+	select {
+	case diagnostic := <-reported:
+		failure, ok := diagnostic.Failure.(error)
+		if diagnostic.Phase != contract.Cleanup || !ok || !errors.Is(failure, releasePanic) {
+			t.Fatalf("cleanup diagnostic = %+v", diagnostic)
+		}
+	default:
+		t.Fatal("release panic was not reported")
+	}
+}
+
+type malformedAdmissionHost struct {
+	release func()
+}
+
+func (h malformedAdmissionHost) Admit(context.Context) (aop.Admission, error) {
+	return aop.Admission{
+		Release: h.release,
+	}, nil
 }

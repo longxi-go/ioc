@@ -16,41 +16,63 @@ package aop
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	contract "github.com/longxi-go/gosr/pkg/aop"
 )
 
+func TestReplayNilNodeReturnsProtocolMisuse(t *testing.T) {
+	result := Replay(nil, context.Background(), nil)
+	if !errors.Is(result.Err, &contract.Error{
+		Code: contract.ProtocolMisuse,
+	}) {
+		t.Fatalf("nil node replay error = %v, want ProtocolMisuse", result.Err)
+	}
+}
+
 func TestCompletedInvocationDetachesTerminalNotification(t *testing.T) {
-	parent := New(Options{
+	parent, err := New(Options{
 		Context: context.Background(),
 	})
-	err := parent.Execute(func(ctx context.Context) error {
-		child := New(Options{
+	if err != nil {
+		t.Fatal(err)
+	}
+	result := parent.ExecuteResult(func(ctx context.Context) contract.InvocationResult {
+		child, err := New(Options{
 			Context: ctx,
 		})
-		if err := child.Execute(func(context.Context) error {
-			return nil
-		}, nil); err != nil {
-			return err
+		if err != nil {
+			return contract.InvocationResult{
+				Err: err,
+			}
+		}
+		childResult := child.ExecuteResult(func(context.Context) contract.InvocationResult {
+			return contract.InvocationResult{}
+		}, nil)
+		if childResult.Err != nil {
+			return childResult
 		}
 		select {
 		case <-child.replayContext.Done():
 		default:
 			t.Fatal("completed invocation retained live replay cancellation resources")
 		}
-		return nil
+		return contract.InvocationResult{}
 	}, nil)
+	if result.Err != nil {
+		t.Fatal(result.Err)
+	}
+	independent, err := New(Options{
+		Context: parent.bound,
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	independent := New(Options{
-		Context: parent.bound,
-	})
 	if independent.parent != nil {
 		t.Fatal("expired invocation became a new call's active ancestor")
 	}
-	_ = independent.Execute(func(context.Context) error {
-		return nil
+	_ = independent.ExecuteResult(func(context.Context) contract.InvocationResult {
+		return contract.InvocationResult{}
 	}, []contract.CleanupFunc{})
 }
