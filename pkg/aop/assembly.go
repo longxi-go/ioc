@@ -54,7 +54,7 @@ type Chain struct {
 // and admission; bindings are statically selected identities, not live instances.
 // Use AssembleMethod when processors need the selected method's Signature.
 func Assemble(ctx context.Context, registry Registry, bindings []Binding) (Chain, error) {
-	return AssembleMethod(ctx, registry, contract.Signature{}, bindings)
+	return AssembleMethod(ctx, registry, contract.FunctionSignature{}, bindings)
 }
 
 // AssembleMethod runs optional processors around validation, sorting and freezing.

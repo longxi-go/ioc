@@ -114,7 +114,7 @@ func (proxy *{{$proxy.Name}}) {{.NativeEntry}}(entryContext context.Context{{if 
 	if err != nil {
 		return nil, err
 	}
-{{end}}	proxy.{{.Field}}Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
+{{end}}	proxy.{{.Field}}Signature, err = gosraop.NewFunctionSignature(gosraop.FunctionSignatureDefinition{
 {{if .Records}}		Metadata: {{.Field}}Metadata,
 {{end}}		Identity: gosraop.MethodIdentity{BeanID: {{printf "%q" $variant.Bean}}, Name: {{printf "%q" .Name}}},
 		HasContext: {{.HasContext}},

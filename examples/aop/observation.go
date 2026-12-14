@@ -36,7 +36,7 @@ func (*OrderObserver) audited() {}
 // Panics and goroutine termination are excluded from the returned-attempt count.
 // +at:aop:Observe:value="audited()",order=100
 func (a *OrderObserver) Observe(observation aop.Observation) aop.ObservationExitFunc {
-	metadata := observation.Signature().Lookup[Audited]()
+	metadata := aop.Lookup[Audited](observation.Signature())
 	if !metadata.IsSome() || metadata.Unwrap().Value == "" {
 		return nil
 	}

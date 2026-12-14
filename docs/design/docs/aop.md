@@ -128,8 +128,10 @@ Interface and implementation annotations form the effective metadata. Equivalent
 occurrences fold with retained source positions; conflicting values fail
 generation. Repeatability does not imply union across declarations.
 
-`invocation.Signature().Lookup[audit.Audited]()` retrieves a concrete annotation
-value. `invocation.Arguments()` returns shallow snapshots with static type
+`aop.Lookup[audit.Audited](invocation.Signature())` retrieves a concrete
+annotation value. `Signature` is an interface and Gosr's `FunctionSignature` is
+its compiler-described implementation. The query is a package function because
+Go interfaces cannot declare generic methods. `invocation.Arguments()` returns shallow snapshots with static type
 descriptors. Replace an argument by updating its `Argument` value and pass the
 snapshot to `ProceedWith`; there is no global mutable argument list. Pointer,
 map and slice mutations retain Go's normal visibility.

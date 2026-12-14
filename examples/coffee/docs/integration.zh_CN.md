@@ -249,7 +249,7 @@ type Orders interface {
 
 `authorization.go` 的 `orders` 注解别名指向 `internal/model`。Order 较小的 Advice
 先进入，因此 HTTP 操作归属包围鉴权，用例授权包围目标。`PermissionAuthorization.Invoke`
-通过 `invocation.Signature().Lookup[policy.RequiresPermission]()` 读取类型化属性，不使用反射。
+通过 `aop.Lookup[policy.RequiresPermission](invocation.Signature())` 读取类型化属性，不使用反射。
 
 `TransitionAuthorization` 使用 `aop.ValueAs[model.Change]` 读取参数。它根据该类型
 值选择 prepare、ready、collect 或 cancel 权限，再把参数快照传给 `ProceedWith`；

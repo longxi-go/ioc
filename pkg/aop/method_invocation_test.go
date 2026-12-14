@@ -321,7 +321,7 @@ func (*invocationHost) Resolve(context.Context, string) (aop.Resource, error) {
 func methodSignature(t *testing.T, hasContext bool) contract.Signature {
 	t.Helper()
 	parameters := []contract.Parameter{methodParameter(t, 0, "id")}
-	signature, err := contract.NewSignature(contract.FunctionSignature{
+	signature, err := contract.NewFunctionSignature(contract.FunctionSignatureDefinition{
 		Identity: contract.MethodIdentity{
 			BeanID: methodIdentityBean,
 			Name:   methodIdentityName,

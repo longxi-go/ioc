@@ -137,7 +137,7 @@ replace results or reject calls. Its callback receives no Next or Replay
 capability; the framework advances downstream after the entry method returns.
 Returning nil omits exit work and does not short-circuit the target.
 
-This observer uses `Signature().Lookup[Audited]()` and installs an exit callback
+This observer uses `aop.Lookup[Audited](observation.Signature())` and installs an exit callback
 only when the annotation exists and has a non-empty label. Its counter includes
 Returned errors as well as successful returns. The two transient failures and
 final success therefore produce three observations. Panicked and Aborted exits

@@ -475,7 +475,7 @@ func newiocProxy0(ctx context.Context, value any, host iocaop.Registry) (any, er
 	if err != nil {
 		return nil, err
 	}
-	proxy.method0Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
+	proxy.method0Signature, err = gosraop.NewFunctionSignature(gosraop.FunctionSignatureDefinition{
 		Metadata: method0Metadata,
 		Identity: gosraop.MethodIdentity{
 			BeanID: "github.com/longxi-go/ioc/examples/coffee/internal/service.New",
@@ -539,7 +539,7 @@ func newiocProxy0(ctx context.Context, value any, host iocaop.Registry) (any, er
 	if err != nil {
 		return nil, err
 	}
-	proxy.method1Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
+	proxy.method1Signature, err = gosraop.NewFunctionSignature(gosraop.FunctionSignatureDefinition{
 		Metadata: method1Metadata,
 		Identity: gosraop.MethodIdentity{
 			BeanID: "github.com/longxi-go/ioc/examples/coffee/internal/service.New",
@@ -603,7 +603,7 @@ func newiocProxy0(ctx context.Context, value any, host iocaop.Registry) (any, er
 	if err != nil {
 		return nil, err
 	}
-	proxy.method2Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
+	proxy.method2Signature, err = gosraop.NewFunctionSignature(gosraop.FunctionSignatureDefinition{
 		Metadata: method2Metadata,
 		Identity: gosraop.MethodIdentity{
 			BeanID: "github.com/longxi-go/ioc/examples/coffee/internal/service.New",
@@ -667,7 +667,7 @@ func newiocProxy0(ctx context.Context, value any, host iocaop.Registry) (any, er
 	if err != nil {
 		return nil, err
 	}
-	proxy.method3Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
+	proxy.method3Signature, err = gosraop.NewFunctionSignature(gosraop.FunctionSignatureDefinition{
 		Metadata: method3Metadata,
 		Identity: gosraop.MethodIdentity{
 			BeanID: "github.com/longxi-go/ioc/examples/coffee/internal/service.New",
@@ -725,7 +725,7 @@ func newiocProxy0(ctx context.Context, value any, host iocaop.Registry) (any, er
 	if err != nil {
 		return nil, err
 	}
-	proxy.method4Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
+	proxy.method4Signature, err = gosraop.NewFunctionSignature(gosraop.FunctionSignatureDefinition{
 		Identity: gosraop.MethodIdentity{
 			BeanID: "github.com/longxi-go/ioc/examples/coffee/internal/service.New",
 			Name:   "Transition",
@@ -788,7 +788,7 @@ func newiocProxy0(ctx context.Context, value any, host iocaop.Registry) (any, er
 	if err != nil {
 		return nil, err
 	}
-	proxy.method5Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
+	proxy.method5Signature, err = gosraop.NewFunctionSignature(gosraop.FunctionSignatureDefinition{
 		Metadata: method5Metadata,
 		Identity: gosraop.MethodIdentity{
 			BeanID: "github.com/longxi-go/ioc/examples/coffee/internal/service.New",

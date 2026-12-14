@@ -379,7 +379,7 @@ func newiocProxy2(ctx context.Context, value any, host iocaop.Registry) (any, er
 	if err != nil {
 		return nil, err
 	}
-	proxy.method0Signature, err = gosraop.NewSignature(gosraop.FunctionSignature{
+	proxy.method0Signature, err = gosraop.NewFunctionSignature(gosraop.FunctionSignatureDefinition{
 		Metadata: method0Metadata,
 		Identity: gosraop.MethodIdentity{
 			BeanID: "github.com/longxi-go/ioc/examples/aop.Memory",

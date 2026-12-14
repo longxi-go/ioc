@@ -110,8 +110,9 @@ panic 或 goroutine 的终止行为。
 注解共同构成有效元数据。等值注解折叠并保留来源位置，冲突属性导致生成失败；
 可重复性不意味着跨声明自动求并集。
 
-`invocation.Signature().Lookup[audit.Audited]()` 返回具体注解值。
-`invocation.Arguments()` 提供带有静态类型描述的浅快照。替换参数后，将参数快照
+`aop.Lookup[audit.Audited](invocation.Signature())` 返回具体注解值。`Signature` 是
+接口，Gosr 的 `FunctionSignature` 是其编译期描述实现。由于 Go 接口不能声明泛型方法，
+查询采用包级函数。`invocation.Arguments()` 提供带有静态类型描述的浅快照。替换参数后，将参数快照
 传给 `ProceedWith`；框架不提供全链可变参数表。指针、map 和 slice 的修改遵循 Go
 的共享语义。
 

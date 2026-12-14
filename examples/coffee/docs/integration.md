@@ -284,7 +284,7 @@ an import cycle. Both depend on the independent model contract instead.
 The `orders` annotation alias in `authorization.go` resolves to `internal/model`.
 Lower order enters first: HTTP attribution surrounds authentication; use-case
 authorization surrounds its target. `PermissionAuthorization.Invoke` reads the
-typed attribute with `invocation.Signature().Lookup[policy.RequiresPermission]()`,
+typed attribute with `aop.Lookup[policy.RequiresPermission](invocation.Signature())`,
 without reflection.
 
 `TransitionAuthorization` reads `model.Change` with `aop.ValueAs[model.Change]`.

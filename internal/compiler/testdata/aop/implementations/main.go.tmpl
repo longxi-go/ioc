@@ -50,7 +50,7 @@ type Audit struct{}
 
 // +at:aop:Around="@annotation(self.Audited)"
 func (*Audit) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
-	metadata := invocation.Signature().Lookup[Audited]().Unwrap()
+	metadata := aop.Lookup[Audited](invocation.Signature()).Unwrap()
 	result := invocation.Proceed()
 	if result.Err != nil {
 		return result

@@ -94,7 +94,7 @@ func auditedObservation(t *testing.T, label string) aop.Observation {
 	if err != nil {
 		t.Fatal(err)
 	}
-	signature, err := aop.NewSignature(aop.FunctionSignature{
+	signature, err := aop.NewFunctionSignature(aop.FunctionSignatureDefinition{
 		Identity: aop.MethodIdentity{
 			BeanID: "orders",
 			Name:   "Get",

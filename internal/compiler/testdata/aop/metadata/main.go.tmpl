@@ -36,7 +36,7 @@ type Audit struct{}
 
 // +at:aop:Around="@annotation(self.Audited)"
 func (*Audit) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
-	metadata := invocation.Signature().Lookup[Audited]().Unwrap()
+	metadata := aop.Lookup[Audited](invocation.Signature()).Unwrap()
 	for _, usage := range invocation.Signature().Annotations().Usages() {
 		if usage.Definition == metadata.Identity() && len(usage.Sources) != 2 {
 			return aop.InvocationResult{

@@ -122,7 +122,7 @@ ioctl generate --entry ./examples/aop --roots ./examples/aop/...
 回调没有 Next 或 Replay 能力，入口方法返回后由框架推进下游。返回 nil 仅省略
 退出阶段的工作，不会短路目标。
 
-此观测方法使用 `Signature().Lookup[Audited]()` 查询注解，仅在注解存在且标签非空时
+此观测方法使用 `aop.Lookup[Audited](observation.Signature())` 查询注解，仅在注解存在且标签非空时
 安装结束回调。计数既包含成功返回，也包含 Returned error，因此两次临时失败与
 最后一次成功产生三次观测。Panicked 和 Aborted 是独立状态，此示例的回调不统计
 这两种退出。

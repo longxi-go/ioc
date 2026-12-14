@@ -36,7 +36,7 @@ type PermissionAuthorization struct{}
 // executes. Missing metadata fails closed rather than inventing a permission.
 // +at:aop:Around:value="@annotation(policy.RequiresPermission)",order=-100
 func (*PermissionAuthorization) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
-	requirement := invocation.Signature().Lookup[policy.RequiresPermission]()
+	requirement := aop.Lookup[policy.RequiresPermission](invocation.Signature())
 	if !requirement.IsSome() {
 		return aop.InvocationResult{
 			Err: reject(invocation.Context(), security.ErrForbidden),
