@@ -31,7 +31,7 @@ const (
 
 func TestChainInvokeUsesOneInterceptorContractAndProceedWith(t *testing.T) {
 	host := &invocationHost{}
-	interceptor := interceptorFunc(func(invocation contract.MethodInvocation) contract.InvocationResult {
+	interceptor := interceptorFunc(func(invocation contract.FunctionInvocation) contract.InvocationResult {
 		arguments := invocation.Arguments()
 		value, err := contract.ValueAs[string](arguments[0].Value())
 		if err != nil {
@@ -47,7 +47,7 @@ func TestChainInvokeUsesOneInterceptorContractAndProceedWith(t *testing.T) {
 			ID:        "orders.Normalize",
 			Bean:      "normalize",
 			Singleton: true,
-			Adapt: func(any) (contract.MethodInterceptor, error) {
+			Adapt: func(any) (contract.FunctionInterceptor, error) {
 				return interceptor, nil
 			},
 		},
@@ -89,8 +89,8 @@ func TestChainInvokeAllowsAroundShortCircuit(t *testing.T) {
 			ID:        "orders.Authorize",
 			Bean:      "authorize",
 			Singleton: true,
-			Adapt: func(any) (contract.MethodInterceptor, error) {
-				return interceptorFunc(func(contract.MethodInvocation) contract.InvocationResult {
+			Adapt: func(any) (contract.FunctionInterceptor, error) {
+				return interceptorFunc(func(contract.FunctionInvocation) contract.InvocationResult {
 					return contract.InvocationResult{
 						Err: denied,
 					}
@@ -123,8 +123,8 @@ func TestChainInvokeRejectsSecondProceed(t *testing.T) {
 			ID:        "orders.Twice",
 			Bean:      "twice",
 			Singleton: true,
-			Adapt: func(any) (contract.MethodInterceptor, error) {
-				return interceptorFunc(func(invocation contract.MethodInvocation) contract.InvocationResult {
+			Adapt: func(any) (contract.FunctionInterceptor, error) {
+				return interceptorFunc(func(invocation contract.FunctionInvocation) contract.InvocationResult {
 					invocation.Proceed()
 					result := invocation.Proceed()
 					secondErr = result.Err
@@ -158,14 +158,14 @@ func TestChainInvokeRejectsSecondProceed(t *testing.T) {
 
 func TestChainInvokeReturnsErrorForLateProceed(t *testing.T) {
 	host := &invocationHost{}
-	var retained contract.MethodInvocation
+	var retained contract.FunctionInvocation
 	chain, err := aop.AssembleMethod(context.Background(), host, methodSignature(t, false), []aop.Binding{
 		{
 			ID:        "orders.Retain",
 			Bean:      "retain",
 			Singleton: true,
-			Adapt: func(any) (contract.MethodInterceptor, error) {
-				return interceptorFunc(func(invocation contract.MethodInvocation) contract.InvocationResult {
+			Adapt: func(any) (contract.FunctionInterceptor, error) {
+				return interceptorFunc(func(invocation contract.FunctionInvocation) contract.InvocationResult {
 					retained = invocation
 					return invocation.Proceed()
 				}), nil
@@ -203,8 +203,8 @@ func TestChainInvokeReturnsErrorForConcurrentProceed(t *testing.T) {
 			ID:        "orders.Concurrent",
 			Bean:      "concurrent",
 			Singleton: true,
-			Adapt: func(any) (contract.MethodInterceptor, error) {
-				return interceptorFunc(func(invocation contract.MethodInvocation) contract.InvocationResult {
+			Adapt: func(any) (contract.FunctionInterceptor, error) {
+				return interceptorFunc(func(invocation contract.FunctionInvocation) contract.InvocationResult {
 					first := make(chan contract.InvocationResult, 1)
 					go func() {
 						first <- invocation.Proceed()
@@ -298,9 +298,9 @@ func TestChainInvokeReturnsReleasePanicAsCleanupError(t *testing.T) {
 	}
 }
 
-type interceptorFunc func(contract.MethodInvocation) contract.InvocationResult
+type interceptorFunc func(contract.FunctionInvocation) contract.InvocationResult
 
-func (f interceptorFunc) Invoke(invocation contract.MethodInvocation) contract.InvocationResult {
+func (f interceptorFunc) Invoke(invocation contract.FunctionInvocation) contract.InvocationResult {
 	return f(invocation)
 }
 

@@ -27,7 +27,7 @@ func (*Memory) IsNil(_ context.Context, reader io.Reader) (bool, error) {
 type Audit struct{}
 
 // +at:aop:Around="execution(Readers.IsNil)"
-func (*Audit) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+func (*Audit) Invoke(invocation aop.FunctionInvocation) aop.InvocationResult {
 	arguments := invocation.Arguments()
 	return invocation.ProceedWith(invocation.Context(), []aop.Argument{
 		arguments[0].WithValue(bridge.ReadCloser()),

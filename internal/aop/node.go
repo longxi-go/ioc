@@ -139,7 +139,7 @@ func (n *Node) Execute(work func(context.Context) error, cleanup contract.Cleanu
 }
 
 // Args is retained for internal container diagnostics; application advice uses
-// the public MethodInvocation.Arguments contract.
+// the public FunctionInvocation.Arguments contract.
 func (n *Node) Args() []contract.Argument {
 	return n.Arguments()
 }
@@ -206,7 +206,7 @@ func (n *Node) ReplayError(ctx context.Context, callbacks ReplayCallbacks) error
 }
 
 // Observe is an internal adapter for infrastructure callbacks. Generated
-// application chains adapt Observer to MethodInterceptor through ObserverInterceptor.
+// application chains adapt Observer to FunctionInterceptor through ObserverInterceptor.
 func (n *Node) Observe(observer contract.Observer, work func(context.Context) error) error {
 	if observer == nil || work == nil {
 		return &contract.Error{

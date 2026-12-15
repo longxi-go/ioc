@@ -32,11 +32,11 @@ type RetryAspect struct{}
 // interceptor, so authorization and normalization run once while inner observers
 // and the target run once per attempt.
 // +at:aop:Around:value="@annotation(self.Audited)",order=0
-func (*RetryAspect) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+func (*RetryAspect) Invoke(invocation aop.FunctionInvocation) aop.InvocationResult {
 	if selectedScenario(invocation.Context()) != retryScenario {
 		return invocation.Proceed()
 	}
-	replay, ok := invocation.(aop.ReplayMethodInvocation)
+	replay, ok := invocation.(aop.ReplayFunctionInvocation)
 	if !ok {
 		return aop.InvocationResult{
 			Err: &aop.Error{

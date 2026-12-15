@@ -27,7 +27,7 @@ import (
 
 const (
 	invalidBindingMessage     = "AOP binding requires unique identity, Aspect definition and registry"
-	invalidInterceptorMessage = "resolved AOP Bean does not provide a compatible MethodInterceptor"
+	invalidInterceptorMessage = "resolved AOP Bean does not provide a compatible FunctionInterceptor"
 )
 
 // Entry retains a frozen ordering key and either a compatible direct instance
@@ -184,12 +184,12 @@ func (e Entry) Resolve(ctx context.Context) (Resource, error) {
 }
 
 // Interceptor adapts the resource selected for this invocation. A missing
-// adapter requires the Bean itself to implement the public MethodInterceptor.
-func (e Entry) Interceptor(value any) (contract.MethodInterceptor, error) {
+// adapter requires the Bean itself to implement the public FunctionInterceptor.
+func (e Entry) Interceptor(value any) (contract.FunctionInterceptor, error) {
 	if e.binding.Adapt != nil {
 		return e.binding.Adapt(value)
 	}
-	interceptor, ok := value.(contract.MethodInterceptor)
+	interceptor, ok := value.(contract.FunctionInterceptor)
 	if !ok {
 		return nil, &contract.Error{
 			Code:    contract.AssemblyFailed,

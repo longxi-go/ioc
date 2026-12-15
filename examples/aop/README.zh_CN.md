@@ -90,12 +90,12 @@ ioctl generate --entry ./examples/aop --roots ./examples/aop/...
 
 | 绑定 | Order | 调用行为 |
 | --- | --- | --- |
-| `Authorize` | -200 | `MethodInterceptor`；拒绝场景返回 `errDenied`，不调用 `Proceed` |
+| `Authorize` | -200 | `FunctionInterceptor`；拒绝场景返回 `errDenied`，不调用 `Proceed` |
 | `Normalize` | -100 | 使用 `ValueAs[string]` 读取 ID、替换参数槽，再调用一次 `ProceedWith` |
-| `Retry` | 0 | 仅重试场景使用 `ReplayMethodInvocation`；总尝试次数上限为三次 |
+| `Retry` | 0 | 仅重试场景使用 `ReplayFunctionInvocation`；总尝试次数上限为三次 |
 | `Observe` | 100 | 观测通知；读取 `Audited`，统计状态为 `aop.Returned` 的退出 |
 
-所有 Around 方法均实现相同的 `aop.MethodInterceptor` 契约，与被拦截方法的签名
+所有 Around 方法均实现相同的 `aop.FunctionInterceptor` 契约，与被拦截方法的签名
 无关。生成代理保留业务方法声明的签名，并在拦截器边界把参数和非 error 返回值放入
 带静态类型信息的 `aop.Value` 槽。Normalize 将更新后的参数快照传给下游，不修改
 共享参数表。Context 身份、取消及所有者约束遵循 [AOP 契约][aop-example-reference]。

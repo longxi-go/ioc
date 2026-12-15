@@ -1,7 +1,7 @@
 # ioc Gin 适配器
 
 为静态生成的 ioc Controller 提供 Gin 原生路由。本模块独立版本化，要求
-Go 1.27、Gin 1.12 和 ioc v0.7.0。根 ioc 模块不依赖 Gin。
+Go 1.27、Gin 1.12 和 ioc v0.7.2。根 ioc 模块不依赖 Gin。
 [English](README.md)。
 
 ```mermaid
@@ -19,8 +19,8 @@ flowchart LR
 安装生成器并添加运行时依赖：
 
 ```sh
-go install github.com/longxi-go/ioc/adaptors/gin/cmd/ginctl@v0.7.0
-go get github.com/longxi-go/ioc/adaptors/gin/pkg/router@v0.7.0
+go install github.com/longxi-go/ioc/adaptors/gin/cmd/ginctl@v0.7.1
+go get github.com/longxi-go/ioc/adaptors/gin/pkg/router@v0.7.1
 ginctl generate --entry ./cmd/app --roots ./internal/...
 ginctl check --entry ./cmd/app --roots ./internal/...
 ```
@@ -96,4 +96,4 @@ Request Header 只读；Response 状态码和 Header 在提交前均可修改。
 HTTP 响应。
 
 参见 [HTTP 使用指南](https://longxi-go.github.io/ioc/zh/http/) 和
-[v0.7.0 发布说明](docs/releases/v0.7.0.md)。
+[v0.7.1 发布说明](docs/releases/v0.7.1.md)。

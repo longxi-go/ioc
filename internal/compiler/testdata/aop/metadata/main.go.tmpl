@@ -35,7 +35,7 @@ func (*Memory) Get(_ context.Context, id string) (string, error) {
 type Audit struct{}
 
 // +at:aop:Around="@annotation(self.Audited)"
-func (*Audit) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+func (*Audit) Invoke(invocation aop.FunctionInvocation) aop.InvocationResult {
 	metadata := aop.Lookup[Audited](invocation.Signature()).Unwrap()
 	for _, usage := range invocation.Signature().Annotations().Usages() {
 		if usage.Definition == metadata.Identity() && len(usage.Sources) != 2 {

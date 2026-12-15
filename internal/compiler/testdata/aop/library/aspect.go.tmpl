@@ -23,7 +23,7 @@ func NewAudit() *audit {
 type audit struct{}
 
 // +at:aop:Around="execution(Orders.Get)"
-func (*audit) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+func (*audit) Invoke(invocation aop.FunctionInvocation) aop.InvocationResult {
 	result := invocation.Proceed()
 	if result.Err != nil {
 		return result

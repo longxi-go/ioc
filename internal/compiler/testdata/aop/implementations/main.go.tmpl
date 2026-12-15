@@ -49,7 +49,7 @@ func (*Remote) Get(_ context.Context, id string) (string, error) {
 type Audit struct{}
 
 // +at:aop:Around="@annotation(self.Audited)"
-func (*Audit) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+func (*Audit) Invoke(invocation aop.FunctionInvocation) aop.InvocationResult {
 	metadata := aop.Lookup[Audited](invocation.Signature()).Unwrap()
 	result := invocation.Proceed()
 	if result.Err != nil {

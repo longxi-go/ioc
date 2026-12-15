@@ -5,11 +5,11 @@ sequenceDiagram
     participant Caller
     participant Proxy as Generated proxy
     participant Host as Container owner
-    participant Interceptor as MethodInterceptor
+    participant Interceptor as FunctionInterceptor
     participant Target
     Caller->>Proxy: Orders.Get(ctx, id)
     Proxy->>Host: Admit actual target owner
-    Proxy->>Interceptor: Invoke(MethodInvocation)
+    Proxy->>Interceptor: Invoke(FunctionInvocation)
     Interceptor->>Proxy: ProceedWith(ctx, replacement arguments)
     Proxy->>Target: Get(effectiveContext, replacementID)
     Target-->>Interceptor: InvocationResult
@@ -54,12 +54,12 @@ type Audit struct{}
 func (*Audit) reads() {}
 
 // +at:aop:Around:value="reads()",order=100
-func (*Audit) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+func (*Audit) Invoke(invocation aop.FunctionInvocation) aop.InvocationResult {
 	return invocation.Proceed()
 }
 ```
 
-Every Around binding uses the same `MethodInterceptor.Invoke` signature,
+Every Around binding uses the same `FunctionInterceptor.Invoke` signature,
 independent of the intercepted method's Go signature. Generated bridges pack
 declared arguments and non-error results into `aop.Value` slots and emit ordinary
 typed Go assignments at the target boundary. An interceptor that changes an
@@ -195,7 +195,7 @@ callbacks are isolated; remaining cleanup still runs. The default diagnostic sin
 uses slog; `context.WithAOPReporter` on managed context options replaces it without
 entering Advice or business events.
 
-Replay requires the optional `aop.ReplayMethodInvocation` capability and a leading
+Replay requires the optional `aop.ReplayFunctionInvocation` capability and a leading
 Context/trailing error method. Call `Replay(ctx, arguments)` for fresh downstream
 nodes. `pkg/aop.RetryInvocation`
 requires a positive total attempt limit and an explicit error predicate. It retries

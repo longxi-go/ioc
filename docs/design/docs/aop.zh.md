@@ -5,11 +5,11 @@ sequenceDiagram
     participant Caller as 调用方
     participant Proxy as 生成代理
     participant Host as 容器所有者
-    participant Interceptor as MethodInterceptor
+    participant Interceptor as FunctionInterceptor
     participant Target as 目标方法
     Caller->>Proxy: Orders.Get(ctx, id)
     Proxy->>Host: 获取实际目标的调用许可
-    Proxy->>Interceptor: Invoke(MethodInvocation)
+    Proxy->>Interceptor: Invoke(FunctionInvocation)
     Interceptor->>Proxy: ProceedWith(ctx, replacement arguments)
     Proxy->>Target: Get(effectiveContext, replacementID)
     Target-->>Interceptor: InvocationResult
@@ -50,12 +50,12 @@ type Audit struct{}
 func (*Audit) reads() {}
 
 // +at:aop:Around:value="reads()",order=100
-func (*Audit) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+func (*Audit) Invoke(invocation aop.FunctionInvocation) aop.InvocationResult {
 	return invocation.Proceed()
 }
 ```
 
-所有 Around 绑定使用同一个 `MethodInterceptor.Invoke` 签名，与被拦截方法的 Go
+所有 Around 绑定使用同一个 `FunctionInterceptor.Invoke` 签名，与被拦截方法的 Go
 签名无关。生成桥接把声明的参数和非 error 返回值放入 `aop.Value` 槽，并在目标
 方法边界生成普通的静态 Go 赋值。需要修改参数时，拦截器使用 `aop.ValueAs[T]`
 读取参数，以 `argument.WithValue(aop.ValueOf(value))` 替换槽位，再将生效的
@@ -161,7 +161,7 @@ panic 表示协议误用。目标方法或 Advice 主动触发的 panic 仍按 G
 默认诊断使用 slog；托管 context 选项的 `context.WithAOPReporter` 可以替换报告器，
 诊断不进入 Advice 或业务事件。
 
-Replay 使用可选的 `aop.ReplayMethodInvocation`，仅支持首位 Context／末位 error 方法。
+Replay 使用可选的 `aop.ReplayFunctionInvocation`，仅支持首位 Context／末位 error 方法。
 `Replay(ctx, arguments)` 每次重建下游节点。`pkg/aop.RetryInvocation` 要求正数总尝试
 上限与显式错误谓词，仅重试符合条件的非 nil error，不恢复 panic，也不重试
 Aborted。嵌套预算相互独立。退避可取消，下次尝试前重新检查所有者和清理门禁。

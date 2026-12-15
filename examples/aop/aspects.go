@@ -21,7 +21,7 @@ import (
 	"github.com/longxi-go/gosr/pkg/aop"
 )
 
-// AuthorizationAspect demonstrates a short-circuiting MethodInterceptor.
+// AuthorizationAspect demonstrates a short-circuiting FunctionInterceptor.
 // The denial scenario returns an error without entering the remaining chain.
 // +at:ioc:Component
 // +at:aop:Aspect:group=orders
@@ -30,7 +30,7 @@ type AuthorizationAspect struct{}
 // Invoke rejects before normalization, observation or target execution when the
 // scenario requests a denial. Other calls continue through the same invocation.
 // +at:aop:Around:value="@annotation(self.Audited)",order=-200
-func (*AuthorizationAspect) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+func (*AuthorizationAspect) Invoke(invocation aop.FunctionInvocation) aop.InvocationResult {
 	if selectedScenario(invocation.Context()) == deniedScenario {
 		return aop.InvocationResult{
 			Err: errDenied,
@@ -49,7 +49,7 @@ type NormalizationAspect struct{}
 // Invoke trims the order ID and supplies the example's default for blank input.
 // The target receives the replacement; the caller's original string is unchanged.
 // +at:aop:Around:value="@annotation(self.Audited)",order=-100
-func (*NormalizationAspect) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+func (*NormalizationAspect) Invoke(invocation aop.FunctionInvocation) aop.InvocationResult {
 	arguments := invocation.Arguments()
 	if len(arguments) != orderIDArgumentCount {
 		return aop.InvocationResult{

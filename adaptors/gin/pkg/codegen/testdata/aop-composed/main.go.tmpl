@@ -62,7 +62,7 @@ type Authentication struct{}
 
 // Invoke authenticates the native HTTP entry before it can call the business target.
 // +at:aop:Around:value="@annotation(self.Secured)"
-func (*Authentication) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+func (*Authentication) Invoke(invocation aop.FunctionInvocation) aop.InvocationResult {
 	for _, usage := range invocation.Signature().Annotations().Usages() {
 		if usage.Definition.Name == "Secured" && len(usage.Sources) != 2 {
 			panic("interface and implementation provenance lost")
@@ -84,7 +84,7 @@ type ServiceTrace struct{}
 
 // Invoke observes only the Orders.Get service method and advances it once.
 // +at:aop:Around:value="execution(Orders.Get)"
-func (*ServiceTrace) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+func (*ServiceTrace) Invoke(invocation aop.FunctionInvocation) aop.InvocationResult {
 	ctx := invocation.Context()
 	if !web.Lookup(ctx).IsSome() {
 		return aop.InvocationResult{

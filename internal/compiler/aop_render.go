@@ -39,7 +39,7 @@ func (e *emitter) aopBody(model *packageModel) (string, error) {
 		}
 	}
 	// 2. Retain Pointcut declaration anchors. Advice methods implement the shared
-	// MethodInterceptor or Observer contract directly; no typed bridge is emitted.
+	// FunctionInterceptor or Observer contract directly; no typed bridge is emitted.
 	if model.AOP != nil {
 		for method, annotations := range model.AOP.methods {
 			if _, marked := aopUsage(annotations, schemas.PointcutName); marked {

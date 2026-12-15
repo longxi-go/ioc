@@ -34,7 +34,7 @@ func (*Memory) Get(_ context.Context, id string) (string, error) {
 type Authentication struct{}
 
 // +at:aop:Around="execution(Orders.Get)"
-func (*Authentication) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+func (*Authentication) Invoke(invocation aop.FunctionInvocation) aop.InvocationResult {
 	go func() {
 		<-entered
 		close(release)

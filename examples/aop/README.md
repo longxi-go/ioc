@@ -96,12 +96,12 @@ Run the sample tests with `go test -race ./examples/aop`.
 
 | Binding | Order | Invocation behavior |
 | --- | --- | --- |
-| `Authorize` | -200 | `MethodInterceptor`; returns `errDenied` without `Proceed` in the denied scenario |
+| `Authorize` | -200 | `FunctionInterceptor`; returns `errDenied` without `Proceed` in the denied scenario |
 | `Normalize` | -100 | Reads the ID with `ValueAs[string]`, replaces the argument slot and calls `ProceedWith` once |
-| `Retry` | 0 | Uses `ReplayMethodInvocation` only in the retry scenario; the policy allows three total attempts |
+| `Retry` | 0 | Uses `ReplayFunctionInvocation` only in the retry scenario; the policy allows three total attempts |
 | `Observe` | 100 | Observation; reads `Audited` and counts exits whose state is `aop.Returned` |
 
-All Around methods implement the same `aop.MethodInterceptor` contract regardless
+All Around methods implement the same `aop.FunctionInterceptor` contract regardless
 of the intercepted method signature. The generated proxy retains the declared
 business signature and packs its arguments and non-error results into typed
 `aop.Value` slots for the interceptor boundary. Normalize passes the updated

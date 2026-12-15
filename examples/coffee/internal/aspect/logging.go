@@ -29,7 +29,7 @@ type RequestLog struct{}
 // Invoke surrounds authentication so rejected requests still identify their entry.
 // It never logs Args, headers or error strings, which may contain credentials.
 // +at:aop:Around:value="@annotation(policy.RequestLogged)",order=-300
-func (*RequestLog) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+func (*RequestLog) Invoke(invocation aop.FunctionInvocation) aop.InvocationResult {
 	access.Operation(invocation.Context(), invocation.Signature().Identity().BeanID+"."+invocation.Signature().Name())
 	return invocation.Proceed()
 }

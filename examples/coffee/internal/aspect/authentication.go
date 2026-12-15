@@ -40,7 +40,7 @@ func NewAuthentication(verifier security.Verifier) *Authentication {
 // Invoke may short-circuit a protected HTTP entry without writing a response.
 // The adapter applies its ErrorHandler only after the generated chain unwinds.
 // +at:aop:Around:value="@annotation(policy.Authenticated)",order=-200
-func (a *Authentication) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+func (a *Authentication) Invoke(invocation aop.FunctionInvocation) aop.InvocationResult {
 	ctx := invocation.Context()
 	exchange := web.Lookup(ctx)
 	if !exchange.IsSome() {

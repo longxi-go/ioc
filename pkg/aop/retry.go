@@ -86,12 +86,12 @@ func Retry(ctx context.Context, options RetryOptions, attempt RetryAttemptFunc) 
 	return last
 }
 
-// RetryInvocation applies the same policy to a public MethodInvocation while
+// RetryInvocation applies the same policy to a public FunctionInvocation while
 // retaining the last complete values for the generated method bridge.
 func RetryInvocation(
 	ctx context.Context,
 	options RetryOptions,
-	invocation contract.ReplayMethodInvocation,
+	invocation contract.ReplayFunctionInvocation,
 	arguments []contract.Argument,
 ) contract.InvocationResult {
 	if invocation == nil {

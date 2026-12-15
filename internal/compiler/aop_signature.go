@@ -17,24 +17,24 @@ package compiler
 import "go/types"
 
 const (
-	methodInterceptorParameterCount = 1
-	methodInterceptorResultCount    = 1
+	functionInterceptorParameterCount = 1
+	functionInterceptorResultCount    = 1
 )
 
 // compatibleAdvice requires the common non-generic SPI signature. A target's
-// business parameters and return tuple are carried by MethodInvocation Values.
+// business parameters and return tuple are carried by FunctionInvocation Values.
 func compatibleAdvice(advice, _ *types.Func) bool {
-	return advice.Name() == methodInterceptorMethod && methodInterceptorSignature(advice.Type().(*types.Signature))
+	return advice.Name() == interceptorMethodName && functionInterceptorSignature(advice.Type().(*types.Signature))
 }
 
-const methodInterceptorMethod = "Invoke"
+const interceptorMethodName = "Invoke"
 
-func methodInterceptorSignature(signature *types.Signature) bool {
+func functionInterceptorSignature(signature *types.Signature) bool {
 	if signature.Variadic() || signature.TypeParams().Len() != 0 ||
-		signature.Params().Len() != methodInterceptorParameterCount ||
-		signature.Results().Len() != methodInterceptorResultCount {
+		signature.Params().Len() != functionInterceptorParameterCount ||
+		signature.Results().Len() != functionInterceptorResultCount {
 		return false
 	}
-	return isAOPType(signature.Params().At(0).Type(), methodInvocationType) &&
+	return isAOPType(signature.Params().At(0).Type(), functionInvocationType) &&
 		isAOPType(signature.Results().At(0).Type(), invocationResultType)
 }

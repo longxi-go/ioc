@@ -14,7 +14,7 @@ import (
 type Audit struct{}
 
 // +at:aop:Around:value="execution(library.Orders.Get)",order=-100
-func (*Audit) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+func (*Audit) Invoke(invocation aop.FunctionInvocation) aop.InvocationResult {
 	result := invocation.Proceed()
 	if result.Err != nil {
 		return result

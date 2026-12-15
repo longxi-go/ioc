@@ -281,8 +281,8 @@ func TestGeneratedAOPRetainsTypedVariadicTupleAndOwner(t *testing.T) {
 	}
 }
 
-func TestGeneratedMethodInterceptorHandlesDifferentBusinessSignatures(t *testing.T) {
-	dir := fixture(t, fixtureSource(t, "aop/method-interceptor/main.go.tmpl"))
+func TestGeneratedFunctionInterceptorHandlesDifferentBusinessSignatures(t *testing.T) {
+	dir := fixture(t, fixtureSource(t, "aop/function-interceptor/main.go.tmpl"))
 	if _, err := Run(context.Background(), Options{
 		Dir: dir,
 	}); err != nil {
@@ -297,7 +297,7 @@ func TestGeneratedMethodInterceptorHandlesDifferentBusinessSignatures(t *testing
 	output, err := command.CombinedOutput()
 	want := "audit:42+ <nil>\n8 <nil>\n<nil>"
 	if err != nil || strings.TrimSpace(string(output)) != want {
-		t.Fatalf("common MethodInterceptor dispatch: %v\nwant: %s\ngot: %s", err, want, output)
+		t.Fatalf("common FunctionInterceptor dispatch: %v\nwant: %s\ngot: %s", err, want, output)
 	}
 }
 

@@ -23,7 +23,7 @@ const (
 
 // AdaptObserver bridges the read-only Observer contract to the common method
 // interceptor chain. It is used by statically generated observer bindings.
-func AdaptObserver(value any) (contract.MethodInterceptor, error) {
+func AdaptObserver(value any) (contract.FunctionInterceptor, error) {
 	observer, ok := value.(contract.Observer)
 	if !ok {
 		return nil, &contract.Error{
@@ -37,8 +37,8 @@ func AdaptObserver(value any) (contract.MethodInterceptor, error) {
 // ObserverInterceptor adapts read-only observation to the common method chain.
 // It calls Proceed once after observer entry and reports a secondary exit panic
 // without replacing a downstream panic or goroutine termination.
-func ObserverInterceptor(observer contract.Observer) contract.MethodInterceptor {
-	return contract.MethodInterceptorFunc(func(invocation contract.MethodInvocation) (result contract.InvocationResult) {
+func ObserverInterceptor(observer contract.Observer) contract.FunctionInterceptor {
+	return contract.FunctionInterceptorFunc(func(invocation contract.FunctionInvocation) (result contract.InvocationResult) {
 		onExit := observer.Observe(contract.NewObservation(
 			invocation.Signature(),
 			invocation.Arguments(),

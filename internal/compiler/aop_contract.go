@@ -19,14 +19,14 @@ import "go/types"
 // Contract spellings identify Gosr declarations during source analysis. Emission
 // reuses these names; runtime dispatch never resolves a declaration by string.
 const (
-	joinPointPackage      = "github.com/longxi-go/gosr/pkg/aop"
-	methodInvocationType  = "MethodInvocation"
-	methodInterceptorType = "MethodInterceptor"
-	invocationResultType  = "InvocationResult"
-	observationType       = "Observation"
-	observationExitType   = "ObservationExitFunc"
-	outcomeType           = "Outcome"
-	assemblyTypeName      = "Assembly"
+	joinPointPackage        = "github.com/longxi-go/gosr/pkg/aop"
+	functionInvocationType  = "FunctionInvocation"
+	functionInterceptorType = "FunctionInterceptor"
+	invocationResultType    = "InvocationResult"
+	observationType         = "Observation"
+	observationExitType     = "ObservationExitFunc"
+	outcomeType             = "Outcome"
+	assemblyTypeName        = "Assembly"
 )
 
 const (

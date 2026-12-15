@@ -1,7 +1,7 @@
 # ioc Gin adapter
 
 Native Gin routing for statically generated ioc controllers. This independently
-versioned module requires Go 1.27, Gin 1.12 and ioc v0.7.0. Root ioc remains
+versioned module requires Go 1.27, Gin 1.12 and ioc v0.7.2. Root ioc remains
 independent of Gin. [简体中文](README.zh_CN.md).
 
 ```mermaid
@@ -19,8 +19,8 @@ flowchart LR
 Install the generator and add the runtime dependency:
 
 ```sh
-go install github.com/longxi-go/ioc/adaptors/gin/cmd/ginctl@v0.7.0
-go get github.com/longxi-go/ioc/adaptors/gin/pkg/router@v0.7.0
+go install github.com/longxi-go/ioc/adaptors/gin/cmd/ginctl@v0.7.1
+go get github.com/longxi-go/ioc/adaptors/gin/pkg/router@v0.7.1
 ginctl generate --entry ./cmd/app --roots ./internal/...
 ginctl check --entry ./cmd/app --roots ./internal/...
 ```
@@ -106,4 +106,4 @@ race detection and lint. Formatting uses the pinned golayout dependency. Tests
 compile consumer modules and exercise HTTP responses through generated routes.
 
 See the [HTTP guide](https://longxi-go.github.io/ioc/http/) and
-[v0.7.0 release notes](docs/releases/v0.7.0.md).
+[v0.7.1 release notes](docs/releases/v0.7.1.md).

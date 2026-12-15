@@ -33,7 +33,7 @@ type roundTripFunc = func(*http.Request) (*http.Response, error)
 type Trace struct{}
 
 // +at:aop:Around="execution(http.RoundTripper.RoundTrip)"
-func (*Trace) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+func (*Trace) Invoke(invocation aop.FunctionInvocation) aop.InvocationResult {
 	request, err := aop.ValueAs[*http.Request](invocation.Arguments()[0].Value())
 	if err != nil {
 		return aop.InvocationResult{

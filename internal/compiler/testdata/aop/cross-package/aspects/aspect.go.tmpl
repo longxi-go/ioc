@@ -10,7 +10,7 @@ import (
 type audit struct{}
 
 // +at:aop:Around="execution(contracts.Reader.Find)"
-func (*audit) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+func (*audit) Invoke(invocation aop.FunctionInvocation) aop.InvocationResult {
 	input, err := aop.ValueAs[contracts.Input](invocation.Arguments()[0].Value())
 	if err != nil {
 		return aop.InvocationResult{

@@ -29,8 +29,8 @@ type Resource struct {
 
 // InterceptorAdapter turns the resolved Bean value into the Gosr invocation
 // contract. Generated adapters capture a statically checked advice method;
-// direct MethodInterceptor Beans can use the identity adapter.
-type InterceptorAdapter func(any) (contract.MethodInterceptor, error)
+// direct FunctionInterceptor Beans can use the identity adapter.
+type InterceptorAdapter func(any) (contract.FunctionInterceptor, error)
 
 // Registry resolves statically identified Aspect definitions. Active distinguishes
 // an excluded conditional definition from a failed active advice construction.

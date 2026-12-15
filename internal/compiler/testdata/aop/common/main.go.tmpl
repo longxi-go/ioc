@@ -28,7 +28,7 @@ func (*Memory) Get(_ context.Context, id string) (string, error) {
 type Authentication struct{}
 
 // +at:aop:Around="execution(Orders.Get)"
-func (*Authentication) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+func (*Authentication) Invoke(invocation aop.FunctionInvocation) aop.InvocationResult {
 	identifier, err := aop.ValueAs[string](invocation.Arguments()[0].Value())
 	if err != nil {
 		return aop.InvocationResult{

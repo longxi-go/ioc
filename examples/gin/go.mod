@@ -4,9 +4,9 @@ go 1.27.0
 
 require (
 	github.com/gin-gonic/gin v1.12.0
-	github.com/longxi-go/gosr v0.6.1
-	github.com/longxi-go/ioc v0.7.0
-	github.com/longxi-go/ioc/adaptors/gin v0.7.0
+	github.com/longxi-go/gosr v0.6.2
+	github.com/longxi-go/ioc v0.7.2
+	github.com/longxi-go/ioc/adaptors/gin v0.7.1
 )
 
 require (

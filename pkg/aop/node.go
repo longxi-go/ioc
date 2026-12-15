@@ -96,7 +96,7 @@ type ReplayAttempt struct {
 }
 
 // ReplayError is used by runtime tests and infrastructure adapters without a
-// generated typed method target. Application AOP uses ReplayMethodInvocation.
+// generated typed method target. Application AOP uses ReplayFunctionInvocation.
 func (n *Node) Replay(ctx context.Context, attempt ReplayAttempt) error {
 	return n.core.ReplayError(ctx, engine.ReplayCallbacks{
 		Work:     attempt.Work,

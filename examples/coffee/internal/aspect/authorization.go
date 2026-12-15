@@ -35,7 +35,7 @@ type PermissionAuthorization struct{}
 // Invoke reads the generated permission requirement and denies before the target
 // executes. Missing metadata fails closed rather than inventing a permission.
 // +at:aop:Around:value="@annotation(policy.RequiresPermission)",order=-100
-func (*PermissionAuthorization) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+func (*PermissionAuthorization) Invoke(invocation aop.FunctionInvocation) aop.InvocationResult {
 	requirement := aop.Lookup[policy.RequiresPermission](invocation.Signature())
 	if !requirement.IsSome() {
 		return aop.InvocationResult{
@@ -59,7 +59,7 @@ type TransitionAuthorization struct{}
 // Invoke checks the typed Change argument before the repository can mutate state.
 // Cancellation or denial leaves both storage and committed-order events untouched.
 // +at:aop:Around:value="execution(orders.Orders.Transition)",order=-100
-func (*TransitionAuthorization) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+func (*TransitionAuthorization) Invoke(invocation aop.FunctionInvocation) aop.InvocationResult {
 	arguments := invocation.Arguments()
 	if len(arguments) != transitionArgumentCount {
 		return aop.InvocationResult{

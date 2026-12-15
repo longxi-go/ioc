@@ -15,7 +15,7 @@ type Store interface {
 type Audit struct{}
 
 // +at:aop:Around="execution(Store.Get)"
-func (*Audit) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+func (*Audit) Invoke(invocation aop.FunctionInvocation) aop.InvocationResult {
 	return invocation.Proceed()
 }
 

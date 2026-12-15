@@ -26,7 +26,7 @@ import (
 )
 
 const (
-	invalidAdviceSignatureMessage      = "interceptor method must implement Invoke(MethodInvocation) InvocationResult"
+	invalidAdviceSignatureMessage      = "interceptor method must implement Invoke(FunctionInvocation) InvocationResult"
 	invalidObservationSignatureMessage = "observation signature requires func(Observation) ObservationExitFunc"
 
 	// Observe accepts one entry snapshot and returns one optional exit callback.
@@ -99,7 +99,7 @@ func validateAspectDeclarations(model *packageModel) error {
 
 func validAdviceDeclaration(method *types.Func) bool {
 	signature := method.Type().(*types.Signature)
-	return method.Name() == methodInterceptorMethod && methodInterceptorSignature(signature)
+	return method.Name() == interceptorMethodName && functionInterceptorSignature(signature)
 }
 
 func validObserverDeclaration(method *types.Func) bool {

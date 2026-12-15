@@ -29,7 +29,7 @@ type Audit struct{}
 func (*Audit) reads() {}
 
 // +at:aop:Around:value="reads()",order=0
-func (*Audit) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+func (*Audit) Invoke(invocation aop.FunctionInvocation) aop.InvocationResult {
 	arguments := invocation.Arguments()
 	if invocation.Signature().Name() != "Get" || len(arguments) != 2 {
 		return aop.InvocationResult{

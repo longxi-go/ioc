@@ -88,11 +88,11 @@ including targets, defaults, repeatability and invalid combinations.
 | Events | Typed synchronous listeners, instance ordering and lifecycle barriers |
 | Configuration | Built-in Nemo Environment, Gosr interface injection, startup snapshot conditions and profiles |
 | HTTP | Controller and route annotations, typed Gin bridges and request scope integration in a separate adapter module |
-| AOP | Static method Pointcuts, a common MethodInterceptor chain, typed argument slots, observation and owner-controlled replay |
+| AOP | Static method Pointcuts, a common FunctionInterceptor chain, typed argument slots, observation and owner-controlled replay |
 | Composition | Library-owned adapters/metadata, application-owned entry plan and query dispatch |
 
 [Generated AOP](docs/design/docs/aop.md) covers Aspect, Pointcut, Around,
-`MethodInvocation`, `ProceedWith`, observation and HTTP entry behavior. The [AOP application](docs/design/docs/examples/aop.md)
+`FunctionInvocation`, `ProceedWith`, observation and HTTP entry behavior. The [AOP application](docs/design/docs/examples/aop.md)
 contains an executable annotation-driven chain.
 
 Conditional registrations use explicit attributes:

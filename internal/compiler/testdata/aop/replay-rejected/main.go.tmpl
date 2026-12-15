@@ -41,8 +41,8 @@ type Audit struct{}
 func (*Audit) reads() {}
 
 // +at:aop:Around:value="reads()",order=0
-func (*Audit) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
-	replay, ok := invocation.(aop.ReplayMethodInvocation)
+func (*Audit) Invoke(invocation aop.FunctionInvocation) aop.InvocationResult {
+	replay, ok := invocation.(aop.ReplayFunctionInvocation)
 	if !ok {
 		return aop.InvocationResult{
 			Err: errors.New("replay capability is unavailable"),

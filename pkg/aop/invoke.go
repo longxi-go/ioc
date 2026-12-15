@@ -115,11 +115,11 @@ func (c Chain) invokeAt(
 			Err: errors.Join(err, cleanupOwned(call, resource.Cleanup)),
 		}
 	}
-	var invocation contract.MethodInvocation = node
+	var invocation contract.FunctionInvocation = node
 	if c.signature.HasContext() {
 		invocation = replayInvocation{
-			MethodInvocation: node,
-			node:             node,
+			FunctionInvocation: node,
+			node:               node,
 		}
 	}
 	result := node.ExecuteResult(func() contract.InvocationResult {
@@ -194,7 +194,7 @@ func (c Chain) reporter() contract.ReportFunc {
 }
 
 type replayInvocation struct {
-	contract.MethodInvocation
+	contract.FunctionInvocation
 	node *engine.Node
 }
 

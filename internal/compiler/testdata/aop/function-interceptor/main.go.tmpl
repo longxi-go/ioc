@@ -38,7 +38,7 @@ type Audit struct{}
 func (*Audit) orders() {}
 
 // +at:aop:Around:value="orders()"
-func (*Audit) Invoke(invocation aop.MethodInvocation) aop.InvocationResult {
+func (*Audit) Invoke(invocation aop.FunctionInvocation) aop.InvocationResult {
 	arguments := invocation.Arguments()
 	switch invocation.Signature().Name() {
 	case "Get":
